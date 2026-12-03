@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#030712" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>VINYLION — The Daily Music Rarity Dive</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -31,6 +34,19 @@
     .font-mono-num {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
+    }
+    html, body {
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input, a, [role="button"] {
+      touch-action: manipulation;
+    }
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    @media (max-width: 639px) {
+      .glass-panel { backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
     }
     #oceanCanvas {
       position: fixed;
@@ -283,13 +299,13 @@
   <canvas id="oceanCanvas" aria-hidden="true"></canvas>
 
   <!-- Toast Container -->
-  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <div id="toastContainer" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none safe-bottom"></div>
 
   <!-- Main Shell -->
-  <div class="relative z-10 min-h-screen flex flex-col">
+  <div class="relative z-10 min-h-[100dvh] flex flex-col">
     <!-- Top Header -->
-    <header class="sticky top-0 z-30 border-b border-slate-700/40 bg-slate-950/75 backdrop-blur-md">
-      <div class="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <header class="sticky top-0 z-30 border-b border-slate-700/40 bg-slate-950/80 backdrop-blur-md safe-top">
+      <div class="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
         <!-- Brand -->
         <button id="brandBtn" type="button" class="flex items-center gap-2.5 group focus:outline-none">
           <div class="relative w-9 h-9 rounded-full bg-gradient-to-tr from-sky-500 via-indigo-500 to-fuchsia-500 p-[2px] shadow-lg shadow-sky-500/20">
@@ -328,47 +344,47 @@
         </nav>
 
         <!-- Utility Buttons -->
-        <div class="flex items-center gap-1.5">
-          <button id="soundToggleBtn" type="button" title="Toggle Sound" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Toggle Sound">
+        <div class="flex items-center gap-0.5 sm:gap-1.5">
+          <button id="soundToggleBtn" type="button" title="Toggle Sound" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Toggle Sound">
             <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
             <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>
           </button>
-          <button id="statsBtn" type="button" title="Your Stats" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Your Stats">
+          <button id="statsBtn" type="button" title="Your Stats" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Your Stats">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6"/></svg>
           </button>
-          <button id="howToBtn" type="button" title="How to Play" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="How to Play">
+          <button id="howToBtn" type="button" title="How to Play" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="How to Play">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           </button>
-          <button id="settingsBtn" type="button" title="Settings" class="p-2 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Settings">
+          <button id="settingsBtn" type="button" title="Settings" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Settings">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           </button>
         </div>
       </div>
 
       <!-- Mobile Nav Tabs -->
-      <div class="md:hidden border-t border-slate-800/70 px-3 py-1.5 flex items-center justify-around gap-1 bg-slate-950/60">
-        <button data-nav="daily" class="nav-tab flex-1 py-1.5 rounded-lg text-xs font-semibold text-center transition-all">Daily</button>
-        <button data-nav="unlimited" class="nav-tab flex-1 py-1.5 rounded-lg text-xs font-semibold text-center transition-all">Unlimited</button>
-        <button data-nav="packs" class="nav-tab flex-1 py-1.5 rounded-lg text-xs font-semibold text-center transition-all">Packs</button>
-        <button data-nav="archive" class="nav-tab flex-1 py-1.5 rounded-lg text-xs font-semibold text-center transition-all">Archive</button>
+      <div id="mobileNavBar" class="md:hidden border-t border-slate-800/70 px-2.5 py-1.5 flex items-center justify-around gap-1 bg-slate-950/75">
+        <button data-nav="daily" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Daily</button>
+        <button data-nav="unlimited" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Unlimited</button>
+        <button data-nav="packs" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Packs</button>
+        <button data-nav="archive" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Archive</button>
       </div>
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-8">
+    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-8">
       <div id="appRoot"></div>
     </main>
 
     <!-- Compact Footer -->
-    <footer class="relative z-10 border-t border-slate-800/60 py-4 px-4 text-center text-xs text-slate-500">
+    <footer class="relative z-10 border-t border-slate-800/60 py-3 sm:py-4 px-4 text-center text-[11px] sm:text-xs text-slate-500 safe-bottom">
       VINYLION · 7 music prompts, 25 seconds each. The rarer your pick, the deeper you dive.
     </footer>
   </div>
 
   <!-- Modal Overlay -->
-  <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div id="modalBox" class="glass-panel rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 sm:p-6 relative pop-in">
-      <button id="modalCloseBtn" type="button" class="absolute top-4 right-4 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors" aria-label="Close modal">
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
+    <div id="modalBox" class="glass-panel rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[88dvh] overflow-y-auto p-5 sm:p-6 pb-7 sm:pb-6 relative pop-in safe-bottom">
+      <button id="modalCloseBtn" type="button" class="absolute top-3.5 right-3.5 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors" aria-label="Close modal">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
       <div id="modalContent"></div>
@@ -3242,23 +3258,23 @@
       const zone = getRankInfo(totalPts);
       const displayM = Math.round(state.diverAnim.displayDepth);
       return `
-        <div class="glass-card rounded-2xl px-4 py-3 backdrop-blur-xl bg-slate-950/60 border border-sky-400/25 shadow-2xl flex flex-col gap-2.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-baseline gap-1.5">
-              <span id="liveDepthOdometer" class="font-mono-num text-xl sm:text-2xl font-extrabold text-white">${displayM.toLocaleString()}</span>
-              <span class="text-xs font-bold text-sky-400">m</span>
-              <span class="text-slate-600 mx-1">·</span>
-              <span class="font-mono-num text-xs font-semibold text-slate-300">${totalPts} / 700 pts</span>
+        <div class="glass-card rounded-2xl px-3 py-2 sm:px-4 sm:py-3 backdrop-blur-xl bg-slate-950/65 border border-sky-400/25 shadow-2xl flex flex-col gap-2 sm:gap-2.5">
+          <div class="flex items-center justify-between gap-1.5 flex-wrap">
+            <div class="flex items-baseline gap-1">
+              <span id="liveDepthOdometer" class="font-mono-num text-lg sm:text-2xl font-extrabold text-white">${displayM.toLocaleString()}</span>
+              <span class="text-[11px] sm:text-xs font-bold text-sky-400">m</span>
+              <span class="text-slate-600 mx-0.5 sm:mx-1">·</span>
+              <span class="font-mono-num text-[11px] sm:text-xs font-semibold text-slate-300">${totalPts}/700 pts</span>
             </div>
-            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/75 border border-slate-700/70">
-              <span class="w-1.5 h-1.5 rounded-full" style="background:${zone.color}"></span>
-              <span id="liveZoneBadge" class="font-mono-num text-[10px] font-bold tracking-wider uppercase" style="color:${zone.color}">${displayM < 15 ? 'OCEAN SURFACE · 0M' : zone.name.toUpperCase()}</span>
+            <div class="flex items-center gap-1.5 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full bg-slate-950/75 border border-slate-700/70 max-w-full">
+              <span class="w-1.5 h-1.5 rounded-full shrink-0" style="background:${zone.color}"></span>
+              <span id="liveZoneBadge" class="font-mono-num text-[9px] sm:text-[10px] font-bold tracking-wider uppercase truncate" style="color:${zone.color}">${displayM < 15 ? 'SURFACE · 0M' : zone.name.toUpperCase()}</span>
             </div>
           </div>
-          <div class="relative h-2 rounded-full bg-slate-950/80 border border-slate-700/60 overflow-hidden">
+          <div class="relative h-1.5 sm:h-2 rounded-full bg-slate-950/80 border border-slate-700/60 overflow-hidden">
             <div class="h-full rounded-full transition-all duration-700 ease-out bg-gradient-to-r from-sky-400 via-teal-400 via-amber-400 to-fuchsia-500" style="width:${Math.max(4, pct)}%"></div>
           </div>
-          <div class="flex items-center gap-1.5">
+          <div class="flex items-center gap-1 sm:gap-1.5">
             ${Array.from({ length: totalSteps }, (_, i) => {
               const res = state.activeDive?.results[i];
               let cls = 'bg-slate-900/75 border-slate-700/80 text-slate-400';
@@ -3269,7 +3285,7 @@
               } else if (i === currentStep) {
                 cls = 'bg-sky-500/25 border-sky-400 text-sky-200 ring-2 ring-sky-400/30';
               }
-              return `<div class="flex-1 h-7 rounded-lg border flex items-center justify-center text-xs font-bold transition-all ${cls}">${label}</div>`;
+              return `<div class="flex-1 h-6 sm:h-7 rounded-lg border flex items-center justify-center text-[11px] sm:text-xs font-bold transition-all ${cls}">${label}</div>`;
             }).join('')}
           </div>
         </div>
@@ -3284,7 +3300,7 @@
       return `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <!-- Hero Card -->
-          <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-6 sm:p-8 pop-in overflow-hidden">
+          <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-5 sm:p-8 pop-in overflow-hidden">
             <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-4">
               <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400 animate-pulse"></span>
               <span>Daily Dive #${today.number}</span>
@@ -3298,18 +3314,18 @@
               Answer <strong class="text-white">7 music prompts</strong> in 25 seconds each. Obvious Top 40 hits keep you near the surface—dig for rare B-sides and deep cuts to plunge down to <strong class="text-sky-300 font-mono-num">7,000m</strong>.
             </p>
 
-            <div class="mt-6 flex flex-wrap items-center gap-3">
-              <button id="startDailyBtn" type="button" class="btn-neon px-6 py-3.5 rounded-2xl font-display font-extrabold text-base text-white flex items-center gap-2">
+            <div class="mt-5 sm:mt-6 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+              <button id="startDailyBtn" type="button" class="btn-neon w-full sm:w-auto px-6 py-3.5 rounded-2xl font-display font-extrabold text-base text-white flex items-center justify-center gap-2">
                 <span>${completed ? 'View Today\'s Recap' : 'Start Daily Dive'}</span>
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
               </button>
-              <button id="quickUnlimitedBtn" type="button" class="px-5 py-3.5 rounded-2xl font-bold text-sm bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-slate-600/50 hover:border-sky-400/40 transition-all">
+              <button id="quickUnlimitedBtn" type="button" class="w-full sm:w-auto px-5 py-3.5 rounded-2xl font-bold text-sm bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-slate-600/50 hover:border-sky-400/40 transition-all text-center">
                 Play Unlimited
               </button>
             </div>
 
             ${completed ? `
-              <div class="mt-5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex items-center justify-between gap-3">
+              <div class="mt-5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Completed Today</div>
                   <div class="text-sm text-slate-200 mt-0.5 font-medium">
@@ -3321,18 +3337,18 @@
             ` : ''}
 
             <!-- Quick Stats Strip -->
-            <div class="mt-6 pt-5 border-t border-slate-700/50 grid grid-cols-3 gap-3 text-center">
-              <div class="rounded-xl bg-slate-900/60 p-3 border border-slate-800">
-                <div class="font-mono-num text-xl font-bold text-sky-300">${state.stats.streak}</div>
-                <div class="text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Daily Streak</div>
+            <div class="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-slate-700/50 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+              <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
+                <div class="font-mono-num text-lg sm:text-xl font-bold text-sky-300">${state.stats.streak}</div>
+                <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Streak</div>
               </div>
-              <div class="rounded-xl bg-slate-900/60 p-3 border border-slate-800">
-                <div class="font-mono-num text-xl font-bold text-fuchsia-300">${(state.stats.bestScore * 10).toLocaleString()}m</div>
-                <div class="text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Deepest Dive</div>
+              <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
+                <div class="font-mono-num text-lg sm:text-xl font-bold text-fuchsia-300">${(state.stats.bestScore * 10).toLocaleString()}m</div>
+                <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Deepest</div>
               </div>
-              <div class="rounded-xl bg-slate-900/60 p-3 border border-slate-800">
-                <div class="font-mono-num text-xl font-bold text-teal-300">${state.stats.divesCompleted}</div>
-                <div class="text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Dives Played</div>
+              <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
+                <div class="font-mono-num text-lg sm:text-xl font-bold text-teal-300">${state.stats.divesCompleted}</div>
+                <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Dives</div>
               </div>
             </div>
           </section>
@@ -3504,16 +3520,16 @@
       const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
 
       return `
-        <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100vh-11rem)] gap-4">
+        <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-9.25rem)] sm:min-h-[calc(100dvh-11rem)] gap-3 sm:gap-4">
           <div class="w-full">
             ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
           </div>
 
           <!-- Open Full-Screen Ocean Window Spacer (lets the boat, hook & creatures shine!) -->
-          <div class="flex-1 min-h-[140px] sm:min-h-[180px] pointer-events-none"></div>
+          <div class="flex-1 min-h-[76px] sm:min-h-[180px] pointer-events-none"></div>
 
           <!-- Stylized Floating Prompt & Answer Pop-Up -->
-          <div id="promptCard" class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
+          <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
             <div class="flex items-center justify-between gap-2 mb-4">
               <div class="flex items-center gap-2">
                 <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${promptObj.pack}</span>
@@ -3534,7 +3550,7 @@
               </div>
             ` : ''}
 
-            <h2 class="text-xl sm:text-2xl font-extrabold text-white leading-snug">
+            <h2 class="text-lg sm:text-2xl font-extrabold text-white leading-snug">
               ${promptObj.prompt}
             </h2>
             <p class="text-xs text-slate-400 mt-1.5">Think rare! Minor typos &amp; alternate titles are accepted.</p>
@@ -3586,8 +3602,11 @@
                   <input
                     id="guessInput"
                     type="text"
+                    enterkeyhint="go"
+                    autocapitalize="off"
+                    autocorrect="off"
                     placeholder="Type a rare song, artist, or term..."
-                    class="sonar-input flex-1 px-4 py-3.5 rounded-2xl bg-slate-950/90 border border-sky-400/30 focus:border-sky-300 focus:outline-none text-white placeholder-slate-500 text-base font-semibold"
+                    class="sonar-input flex-1 px-4 py-3 sm:py-3.5 rounded-2xl bg-slate-950/90 border border-sky-400/30 focus:border-sky-300 focus:outline-none text-white placeholder-slate-500 text-base font-semibold"
                     autocomplete="off"
                     spellcheck="false"
                   />
@@ -3596,11 +3615,11 @@
                   </button>
                 </div>
                 <div id="wrongFeedback" class="hidden text-xs sm:text-sm font-bold text-rose-300 bg-rose-500/15 border border-rose-500/40 rounded-xl px-3.5 py-2 pop-in"></div>
-                <div class="flex items-center justify-between pt-1">
-                  <button id="quitDiveBtn" type="button" class="text-xs text-slate-500 hover:text-slate-300 transition-colors">
+                <div class="flex items-center justify-between pt-0.5">
+                  <button id="quitDiveBtn" type="button" class="text-xs text-slate-400 hover:text-slate-200 py-1.5 px-2 -ml-2 rounded-lg transition-colors">
                     Exit dive
                   </button>
-                  <button id="skipPromptBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-rose-300 transition-colors">
+                  <button id="skipPromptBtn" type="button" class="text-xs font-semibold text-slate-300 hover:text-rose-300 py-1.5 px-2 -mr-2 rounded-lg transition-colors">
                     Skip prompt (0 pts) →
                   </button>
                 </div>
@@ -3671,17 +3690,17 @@
       };
       const st = styles[last.pts] || styles[30];
       return `
-        <div class="relative flex flex-col items-center justify-center text-center py-4 select-none pointer-events-none">
-          <div class="absolute left-1/2 top-1/2 w-40 h-40 rounded-full border-2 ${st.ring} burst-ring"></div>
-          ${st.ring2 ? `<div class="absolute left-1/2 top-1/2 w-28 h-28 rounded-full border-2 ${st.ring2} burst-ring" style="animation-delay:0.14s"></div>` : ''}
-          <div class="${st.anim} flex flex-col items-center">
-            <div class="font-mono-num text-[11px] sm:text-xs font-bold tracking-[0.24em] uppercase text-white/90 drop-shadow mb-1">
+        <div class="relative flex flex-col items-center justify-center text-center py-2 sm:py-4 select-none pointer-events-none max-w-full">
+          <div class="absolute left-1/2 top-1/2 w-28 h-28 sm:w-40 sm:h-40 rounded-full border-2 ${st.ring} burst-ring"></div>
+          ${st.ring2 ? `<div class="absolute left-1/2 top-1/2 w-20 h-20 sm:w-28 sm:h-28 rounded-full border-2 ${st.ring2} burst-ring" style="animation-delay:0.14s"></div>` : ''}
+          <div class="${st.anim} flex flex-col items-center max-w-[92vw]">
+            <div class="font-mono-num text-[10px] sm:text-xs font-bold tracking-[0.22em] uppercase text-white/90 drop-shadow mb-1">
               ${st.kicker}
             </div>
-            <div class="font-display text-3xl sm:text-5xl font-extrabold uppercase tracking-tight bg-gradient-to-r ${st.textGrad} bg-clip-text text-transparent ${st.glow} leading-none px-2">
+            <div class="font-display text-2xl sm:text-5xl font-extrabold uppercase tracking-tight bg-gradient-to-r ${st.textGrad} bg-clip-text text-transparent ${st.glow} leading-tight px-2 break-words">
               ${tier.name}!
             </div>
-            <div class="mt-2.5 inline-flex items-center gap-2 px-3.5 py-1 rounded-full border backdrop-blur-md font-mono-num text-xs sm:text-sm font-bold shadow-lg ${st.sub}">
+            <div class="mt-2 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 rounded-full border backdrop-blur-md font-mono-num text-[11px] sm:text-sm font-bold shadow-lg ${st.sub}">
               <span>+${last.pts} PTS</span>
               <span class="opacity-50">·</span>
               <span>+${last.meters.toLocaleString()}M DEEPER</span>
@@ -3701,18 +3720,18 @@
       const gems = promptObj.answers.filter(a => a[1] === 100).map(a => a[0]);
 
       return `
-        <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100vh-11rem)] gap-4">
+        <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-9.25rem)] sm:min-h-[calc(100dvh-11rem)] gap-3 sm:gap-4">
           <div class="w-full">
             ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
           </div>
 
           <!-- Center-Screen Stylized Rarity Splash over the Live Plunging Ocean! -->
-          <div class="flex-1 min-h-[160px] sm:min-h-[200px] flex items-center justify-center pointer-events-none">
+          <div class="flex-1 min-h-[112px] sm:min-h-[200px] flex items-center justify-center pointer-events-none">
             ${renderCenterRarityBanner(last, tier)}
           </div>
 
           <!-- Stylized Floating Result Pop-Up -->
-          <div class="glass-panel rounded-3xl p-6 sm:p-7 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in ${
+          <div class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in ${
             last.pts === 0 ? 'fail-shake' : last.pts === 100 ? 'legendary-glow' : last.pts >= 60 ? 'success-glow' : ''
           }">
             <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 relative z-10">
@@ -3729,7 +3748,7 @@
             <div class="mt-2">
               ${last.matched ? `
                 <div class="text-2xl sm:text-3xl font-extrabold text-white">${last.canonical}</div>
-                <div class="mt-2 flex items-center justify-center gap-3 text-sm">
+                <div class="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-xs sm:text-sm">
                   <span class="font-mono-num font-bold text-sky-300">+${last.pts} pts</span>
                   <span class="text-slate-600">·</span>
                   <span class="font-mono-num font-bold text-teal-300">+${last.meters.toLocaleString()}m deeper</span>
@@ -3768,12 +3787,12 @@
       const totalMeters = totalPts * 10;
       const rank = getRankInfo(totalPts);
       const pct = computePercentile(totalPts);
-      const iconStrip = dive.results.map(r => `<span class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shadow-md ${TIERS[r.pts].css}">${getTierIcon(r.pts, 'w-5 h-5')}</span>`).join('');
+      const iconStrip = dive.results.map(r => `<span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shadow-md ${TIERS[r.pts].css}">${getTierIcon(r.pts, 'w-4 h-4 sm:w-5 sm:h-5')}</span>`).join('');
 
       return `
         <div class="max-w-2xl mx-auto space-y-5 pop-in">
           <!-- Open Panoramic Top Spacer for Full-Screen Boat & Caught Fish Reveal -->
-          <div class="h-52 sm:h-64 flex items-start justify-center pt-2 pointer-events-none">
+          <div class="h-40 sm:h-64 flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
             <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
               <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
               <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `CAUGHT: ${dive.caughtFish.rarity.toUpperCase()}!` : 'DIVE COMPLETE'}</span>
@@ -3781,8 +3800,8 @@
           </div>
 
           <!-- Stylized Floating Recap Pop-Up -->
-          <section class="glass-panel rounded-3xl overflow-hidden text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.82)]">
-            <div class="p-6 sm:p-8">
+          <section class="glass-panel rounded-2xl sm:rounded-3xl overflow-hidden text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.82)]">
+            <div class="p-4 sm:p-8">
             <div class="text-xs uppercase tracking-widest text-slate-400 font-semibold">${dive.title} · ${dive.subtitle}</div>
             <div class="mt-3 font-mono-num text-4xl sm:text-5xl font-extrabold text-white">
               ${totalMeters.toLocaleString()}<span class="text-xl text-sky-400 ml-1">m</span>
@@ -3797,7 +3816,7 @@
               <span class="text-slate-300">${rank.name}</span>
             </div>
 
-            <div class="mt-5 flex items-center justify-center gap-2 flex-wrap">${iconStrip}</div>
+            <div class="mt-4 sm:mt-5 flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">${iconStrip}</div>
 
             ${dive.caughtFish ? `
               <div class="mt-5 max-w-md mx-auto p-4 rounded-2xl bg-slate-900/80 border border-sky-400/30 text-left flex items-center gap-4 shadow-lg">
@@ -3815,15 +3834,15 @@
               </div>
             ` : ''}
 
-            <div class="mt-6 flex flex-wrap justify-center gap-2.5">
-              <button id="copyShareBtn" type="button" class="px-5 py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 hover:brightness-110 transition-all flex items-center gap-2">
+            <div class="mt-5 sm:mt-6 flex flex-col sm:flex-row sm:flex-wrap justify-center gap-2 sm:gap-2.5">
+              <button id="copyShareBtn" type="button" class="w-full sm:w-auto px-5 py-3.5 sm:py-3 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 hover:brightness-110 transition-all flex items-center justify-center gap-2">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
                 Copy Scorecard
               </button>
-              <button id="recapUnlimitedBtn" type="button" class="px-5 py-3 rounded-xl font-semibold text-sm bg-slate-800/85 hover:bg-slate-700 text-white border border-slate-600/50 transition-colors">
+              <button id="recapUnlimitedBtn" type="button" class="w-full sm:w-auto px-5 py-3.5 sm:py-3 rounded-xl font-semibold text-sm bg-slate-800/85 hover:bg-slate-700 text-white border border-slate-600/50 transition-colors">
                 Play Unlimited Dive
               </button>
-              <button id="recapPacksBtn" type="button" class="px-5 py-3 rounded-xl font-semibold text-sm bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/60 transition-colors">
+              <button id="recapPacksBtn" type="button" class="w-full sm:w-auto px-5 py-3.5 sm:py-3 rounded-xl font-semibold text-sm bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/60 transition-colors">
                 Themed Packs
               </button>
             </div>
@@ -3831,8 +3850,8 @@
           </section>
 
           <!-- Prompt Breakdown & "See What You Missed" -->
-          <section class="glass-panel rounded-3xl p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-4">
+          <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
               <h2 class="text-base font-bold text-white">Dive Breakdown &amp; Accepted Answers</h2>
               <span class="text-xs text-slate-400">Tap any round to see what you missed</span>
             </div>
@@ -3970,7 +3989,17 @@
 
       const input = document.getElementById('guessInput');
       if (input) {
-        input.focus();
+        if (window.innerWidth >= 640) {
+          input.focus();
+        }
+        input.addEventListener('focus', () => {
+          if (window.innerWidth < 640) {
+            setTimeout(() => {
+              const card = document.getElementById('promptCard');
+              if (card) card.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            }, 260);
+          }
+        });
       }
       document.getElementById('guessForm')?.addEventListener('submit', e => {
         e.preventDefault();
