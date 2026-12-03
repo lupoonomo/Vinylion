@@ -23,7 +23,7 @@
       background: #030712;
       color: #f1f5f9;
       min-height: 100vh;
-      overflow-x: hidden;
+      overflow-x: clip;
       margin: 0;
       letter-spacing: -0.01em;
     }
@@ -36,8 +36,6 @@
       font-variant-numeric: tabular-nums;
     }
     html, body {
-      overflow-x: hidden;
-      overscroll-behavior-y: none;
       -webkit-tap-highlight-color: transparent;
     }
     button, input, a, [role="button"] {
@@ -307,10 +305,10 @@
     <header class="sticky top-0 z-30 border-b border-slate-700/40 bg-slate-950/80 backdrop-blur-md safe-top">
       <div class="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
         <!-- Brand -->
-        <button id="brandBtn" type="button" class="flex items-center gap-2.5 group focus:outline-none">
-          <div class="relative w-9 h-9 rounded-full bg-gradient-to-tr from-sky-500 via-indigo-500 to-fuchsia-500 p-[2px] shadow-lg shadow-sky-500/20">
+        <button id="brandBtn" type="button" class="flex items-center gap-2 sm:gap-2.5 group focus:outline-none min-w-0">
+          <div class="relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-gradient-to-tr from-sky-500 via-indigo-500 to-fuchsia-500 p-[2px] shadow-lg shadow-sky-500/20">
             <div class="w-full h-full rounded-full bg-slate-950 flex items-center justify-center spin-vinyl">
-              <svg viewBox="0 0 32 32" class="w-6 h-6" fill="none">
+              <svg viewBox="0 0 32 32" class="w-5 h-5 sm:w-6 sm:h-6" fill="none">
                 <circle cx="16" cy="16" r="13" stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.7" />
                 <circle cx="16" cy="16" r="9" stroke="#818cf8" stroke-width="1" stroke-dasharray="3 2" />
                 <circle cx="16" cy="16" r="4" fill="#f472b6" />
@@ -320,7 +318,7 @@
           </div>
           <div class="text-left">
             <div class="flex items-center gap-2">
-              <span class="font-display text-lg sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent leading-none">
+              <span class="font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent leading-none">
                 VINYLION
               </span>
               <span class="hidden sm:inline-flex items-end gap-[2px] h-3.5" aria-hidden="true">
@@ -329,7 +327,7 @@
                 <span class="eq-bar h-full bg-fuchsia-400" style="animation-delay:0.44s"></span>
               </span>
             </div>
-            <div class="font-mono-num text-[9px] sm:text-[10px] text-sky-300/70 tracking-[0.18em] uppercase font-bold mt-0.5">
+            <div class="font-mono-num text-[8px] sm:text-[10px] text-sky-300/70 tracking-[0.12em] sm:tracking-[0.18em] uppercase font-bold mt-0.5 whitespace-nowrap">
               Sonic Depth Trivia
             </div>
           </div>
@@ -345,17 +343,17 @@
 
         <!-- Utility Buttons -->
         <div class="flex items-center gap-0.5 sm:gap-1.5">
-          <button id="soundToggleBtn" type="button" title="Toggle Sound" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Toggle Sound">
+          <button id="soundToggleBtn" type="button" title="Toggle Sound" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Toggle Sound">
             <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
             <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>
           </button>
-          <button id="statsBtn" type="button" title="Your Stats" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Your Stats">
+          <button id="statsBtn" type="button" title="Your Stats" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Your Stats">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6"/></svg>
           </button>
-          <button id="howToBtn" type="button" title="How to Play" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="How to Play">
+          <button id="howToBtn" type="button" title="How to Play" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="How to Play">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           </button>
-          <button id="settingsBtn" type="button" title="Settings" class="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Settings">
+          <button id="settingsBtn" type="button" title="Settings" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Settings">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           </button>
         </div>
@@ -2288,9 +2286,10 @@
       if (waterlineY > -14) {
         c.moveTo(0, h);
         c.lineTo(0, waterlineY);
-        for (let x = 0; x <= w; x += 18) {
-          const wy = waterlineY + Math.sin(x * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(x * 0.011 - (ts || 0) * 0.002) * 2.5;
-          c.lineTo(x, wy);
+        for (let x = 0; x <= w + 18; x += 18) {
+          const px = Math.min(x, w);
+          const wy = waterlineY + Math.sin(px * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(px * 0.011 - (ts || 0) * 0.002) * 2.5;
+          c.lineTo(px, wy);
         }
         c.lineTo(w, h);
         c.closePath();
@@ -2444,20 +2443,22 @@
         c.strokeStyle = 'rgba(186, 230, 253, 0.38)';
         c.lineWidth = 2.2;
         c.beginPath();
-        for (let x = 0; x <= w; x += 18) {
-          const wy = waterlineY - 3 + Math.sin(x * 0.017 - (ts || 0) * 0.0028) * 4;
-          if (x === 0) c.moveTo(x, wy);
-          else c.lineTo(x, wy);
+        for (let x = 0; x <= w + 18; x += 18) {
+          const px = Math.min(x, w);
+          const wy = waterlineY - 3 + Math.sin(px * 0.017 - (ts || 0) * 0.0028) * 4;
+          if (x === 0) c.moveTo(px, wy);
+          else c.lineTo(px, wy);
         }
         c.stroke();
 
         c.strokeStyle = 'rgba(240, 249, 255, 0.85)';
         c.lineWidth = 2.8;
         c.beginPath();
-        for (let x = 0; x <= w; x += 18) {
-          const wy = waterlineY + Math.sin(x * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(x * 0.011 - (ts || 0) * 0.002) * 2.5;
-          if (x === 0) c.moveTo(x, wy);
-          else c.lineTo(x, wy);
+        for (let x = 0; x <= w + 18; x += 18) {
+          const px = Math.min(x, w);
+          const wy = waterlineY + Math.sin(px * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(px * 0.011 - (ts || 0) * 0.002) * 2.5;
+          if (x === 0) c.moveTo(px, wy);
+          else c.lineTo(px, wy);
         }
         c.stroke();
 
@@ -3315,9 +3316,9 @@
             </p>
 
             <div class="mt-5 sm:mt-6 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
-              <button id="startDailyBtn" type="button" class="btn-neon w-full sm:w-auto px-6 py-3.5 rounded-2xl font-display font-extrabold text-base text-white flex items-center justify-center gap-2">
+              <button id="startDailyBtn" type="button" class="btn-neon w-full sm:w-auto px-5 sm:px-6 py-3.5 rounded-2xl font-display font-extrabold text-sm sm:text-base text-white flex items-center justify-center gap-2 whitespace-nowrap">
                 <span>${completed ? 'View Today\'s Recap' : 'Start Daily Dive'}</span>
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+                <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
               </button>
               <button id="quickUnlimitedBtn" type="button" class="w-full sm:w-auto px-5 py-3.5 rounded-2xl font-bold text-sm bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-slate-600/50 hover:border-sky-400/40 transition-all text-center">
                 Play Unlimited
@@ -3325,14 +3326,14 @@
             </div>
 
             ${completed ? `
-              <div class="mt-5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-wrap items-center justify-between gap-3">
-                <div>
-                  <div class="text-xs uppercase tracking-wider text-emerald-300 font-semibold">Completed Today</div>
-                  <div class="text-sm text-slate-200 mt-0.5 font-medium">
-                    ${(completed.score * 10).toLocaleString()}m · ${completed.score}/700 pts (${getRankInfo(completed.score).rank})
+              <div class="mt-4 sm:mt-5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+                <div class="min-w-0">
+                  <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Completed Today</div>
+                  <div class="text-xs sm:text-sm text-slate-200 mt-0.5 font-medium leading-snug">
+                    <span class="font-mono-num font-bold text-white">${(completed.score * 10).toLocaleString()}m</span> · ${completed.score}/700 pts · ${getRankInfo(completed.score).rank}
                   </div>
                 </div>
-                <div class="flex items-center gap-1">${completed.results.map(r => `<span class="w-6 h-6 rounded-md flex items-center justify-center bg-slate-950/70 border border-slate-700/60">${getTierIcon(r.pts, 'w-4 h-4')}</span>`).join('')}</div>
+                <div class="grid grid-cols-7 gap-1.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-1 shrink-0">${completed.results.map(r => `<span class="h-8 sm:w-6 sm:h-6 rounded-lg sm:rounded-md flex items-center justify-center bg-slate-950/75 border border-slate-700/60">${getTierIcon(r.pts, 'w-4 h-4')}</span>`).join('')}</div>
               </div>
             ` : ''}
 
@@ -3343,7 +3344,7 @@
                 <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Streak</div>
               </div>
               <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
-                <div class="font-mono-num text-lg sm:text-xl font-bold text-fuchsia-300">${(state.stats.bestScore * 10).toLocaleString()}m</div>
+                <div class="font-mono-num text-base sm:text-xl font-bold text-fuchsia-300 truncate">${(state.stats.bestScore * 10).toLocaleString()}m</div>
                 <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Deepest</div>
               </div>
               <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
@@ -3354,21 +3355,21 @@
           </section>
 
           <!-- Rarity Tier Guide Card -->
-          <aside class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 pop-in">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-sm font-bold uppercase tracking-wider text-slate-300">Rarity Scoring Tiers</h2>
-              <span class="text-xs text-slate-400">1 pt = 10m depth</span>
+          <aside class="lg:col-span-5 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 pop-in">
+            <div class="flex items-center justify-between flex-wrap gap-1 mb-3.5 sm:mb-4">
+              <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">Rarity Scoring Tiers</h2>
+              <span class="text-[11px] sm:text-xs text-slate-400">1 pt = 10m depth</span>
             </div>
             <div class="space-y-2">
               ${[100, 85, 60, 30, 15, 10, 0].map(pts => {
                 const t = TIERS[pts];
                 return `
-                  <div class="tier-row flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800/90">
+                  <div class="tier-row flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800/90">
                     <div class="flex items-center gap-2.5 min-w-0">
                       <span class="w-7 h-7 rounded-lg bg-slate-950/80 border border-slate-700/60 flex items-center justify-center shrink-0">${getTierIcon(pts, 'w-4 h-4')}</span>
                       <div class="min-w-0">
-                        <div class="text-xs sm:text-sm font-bold text-white truncate">${t.name}</div>
-                        <div class="text-[11px] text-slate-400 truncate">${t.desc}</div>
+                        <div class="text-xs sm:text-sm font-bold text-white leading-tight">${t.name}</div>
+                        <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${t.desc}</div>
                       </div>
                     </div>
                     <div class="text-right shrink-0">
@@ -3495,9 +3496,9 @@
                     </div>
                     <h2 class="text-lg font-bold text-white mt-2.5">${idx === 0 ? 'Today\'s Daily Dive' : d.title}</h2>
                     ${comp ? `
-                      <div class="mt-2 flex items-center justify-between text-xs text-slate-300 bg-slate-900/70 px-3 py-2 rounded-xl border border-slate-800">
+                      <div class="mt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-300 bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800">
                         <span class="font-mono-num font-bold text-emerald-300">${(comp.score * 10).toLocaleString()}m (${comp.score} pts)</span>
-                        <span class="flex items-center gap-1">${comp.results.map(r => getTierIcon(r.pts, 'w-3.5 h-3.5')).join('')}</span>
+                        <span class="grid grid-cols-7 gap-1 w-full sm:w-auto sm:flex sm:items-center sm:gap-1">${comp.results.map(r => `<span class="h-6 sm:w-5 sm:h-5 rounded bg-slate-950/70 flex items-center justify-center">${getTierIcon(r.pts, 'w-3.5 h-3.5')}</span>`).join('')}</span>
                       </div>
                     ` : `
                       <p class="text-xs text-slate-400 mt-2">7 curated music prompts · Not yet played</p>
