@@ -69,7 +69,7 @@ function clearTimer() {
 }
 
 function getPromptById(id) {
-  return PROMPTS.find(p => p.id === id);
+  return DAILY_PROMPTS.find(p => p.id === id) || PROMPTS.find(p => p.id === id);
 }
 
 function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
