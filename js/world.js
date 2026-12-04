@@ -309,24 +309,26 @@ function drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFac
     }
   }
 
-  // Shimmering Water Horizon Band for Metropolis river, Golden Bay, Yamuna River & Pacific Ocean
+  // Shimmering Distant Water Horizon Band (behind the shoreline embankment so houses & buildings sit on solid ground)
   for (let i = 0; i < nearPts.length - 1; i++) {
     const pt = nearPts[i];
     const wCfg = pt.blend.primary.water;
     if (!wCfg) continue;
     const wc = lerpColor(wCfg.day, wCfg.night, nightFactor);
-    const waterH = (pt.blend.id === 'ocean' || pt.blend.id === 'bay') ? 19 : 13;
-    c.fillStyle = `rgba(${wc[0]}, ${wc[1]}, ${wc[2]}, ${pt.blend.t > 0 ? 0.55 : 0.78})`;
-    c.fillRect(pt.x, streetY - waterH, stepX + 1, waterH);
+    const waterTop = (pt.blend.id === 'ocean' || pt.blend.id === 'bay') ? streetY - 24 : streetY - 19;
+    const waterBot = streetY - 12;
+    const waterH = waterBot - waterTop;
+    c.fillStyle = `rgba(${wc[0]}, ${wc[1]}, ${wc[2]}, ${pt.blend.t > 0 ? 0.52 : 0.72})`;
+    c.fillRect(pt.x, waterTop, stepX + 1, waterH);
 
     // Subtle water shimmer highlights & tiny distant sailboat on bays/oceans
     if (i % 5 === 0) {
       const glintX = pt.x + ((ts || 0) * 0.015 % 16);
       c.fillStyle = `rgba(224, 242, 254, ${0.32 - nightFactor * 0.12})`;
-      c.fillRect(glintX, streetY - waterH + 5, 10, 1.4);
+      c.fillRect(glintX, waterTop + 4, 10, 1.4);
     }
     if ((pt.blend.id === 'bay' || pt.blend.id === 'ocean') && i % 16 === 6) {
-      const sailY = streetY - waterH + 4;
+      const sailY = waterTop + 5;
       c.fillStyle = nightFactor > 0.5 ? 'rgba(226, 232, 240, 0.55)' : 'rgba(255, 255, 255, 0.82)';
       c.beginPath();
       c.moveTo(pt.x, sailY); c.lineTo(pt.x + 3, sailY - 10); c.lineTo(pt.x + 8, sailY);
@@ -334,6 +336,10 @@ function drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFac
       c.fill();
     }
   }
+
+  // Solid ground / shoreline embankment right behind the sidewalk so all houses & landmarks rest on terra firma
+  c.fillStyle = makeHorizontalBiomeGrad('nearDay', 'nearNight', 0.92);
+  c.fillRect(0, streetY - 12, w, 4);
 
   // Soft Highland Mist / Rainforest Haze / Drifting Sakura Petals
   const centerBiome = getBiomeBlendAt(distM).id;
@@ -877,7 +883,7 @@ function buildWorldHouses() {
       scale: 0.54 + nextRand() * 0.13,
       variant: Math.floor(nextRand() * 3),
       flip: nextRand() < 0.5 ? 1 : -1,
-      yOffset: -19 - Math.floor(nextRand() * 4),
+      yOffset: -10 - Math.floor(nextRand() * 3),
       foliage: nextRand() < 0.38 ? Math.floor(nextRand() * 3) : -1,
       seed: Math.floor(nextRand() * 1000)
     });
