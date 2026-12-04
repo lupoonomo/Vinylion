@@ -338,7 +338,7 @@ function drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFac
 }
 
 function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts, nearAmt = 0) {
-  const sc = lm.scale || 1;
+  const sc = (lm.scale || 1) * 1.05;
   const lit = nightFactor > 0.35;
   c.save();
   c.globalAlpha = 1;
