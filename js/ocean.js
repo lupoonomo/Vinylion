@@ -255,11 +255,12 @@ function initDiveCreatures() {
     { depthM: 6480, type: 'siphonophore', size: 46, layer: 0.72, dir: -1 },
     { depthM: 6650, type: 'angler',       size: 28, layer: 0.78, dir: 1 },
     { depthM: 6810, type: 'narwhal',      size: 46, layer: 0.48, dir: -1 },
-    { depthM: 6950, type: 'squid',        size: 44, layer: 0.62, dir: -1 }
+    { depthM: 6950, type: 'squid',        size: 44, layer: 0.62, dir: -1 },
+    { depthM: 7100, type: 'blue-whale',   size: 145, layer: 0.42, dir: 1 }
   ];
 
   const speedMults = {
-    whale: 0.5, narwhal: 0.65, seahorse: 0.55, nautilus: 0.65,
+    whale: 0.5, 'blue-whale': 0.36, narwhal: 0.65, seahorse: 0.55, nautilus: 0.65,
     siphonophore: 0.55, dumbo: 0.7, puffer: 0.75,
     shark: 1.3, hammerhead: 1.25, swordfish: 1.55, dolphin: 1.45, orca: 1.25
   };
@@ -894,6 +895,82 @@ function drawCreatureSilhouette(c, cr, ts, depthRatio) {
     c.moveTo(s * 0.9, -s * 0.03);
     c.lineTo(s * 1.75, -s * 0.08);
     c.stroke();
+  } else if (cr.type === 'blue-whale') {
+    c.scale(cr.dir, 1);
+    const tailWag = Math.sin(ts * 0.0014 + cr.phase) * 5.5;
+
+    // Subtle abyssal sapphire aura so the colossal whale emerges from the 7,000m dark
+    const aura = c.createRadialGradient(0, 0, s * 0.25, 0, 0, s * 1.65);
+    aura.addColorStop(0, 'rgba(37, 99, 235, 0.28)');
+    aura.addColorStop(0.55, 'rgba(14, 165, 233, 0.12)');
+    aura.addColorStop(1, 'rgba(14, 165, 233, 0)');
+    c.fillStyle = aura;
+    c.beginPath();
+    c.ellipse(0, 0, s * 1.65, s * 0.7, 0, 0, Math.PI * 2);
+    c.fill();
+
+    // Massive streamlined blue whale body
+    c.fillStyle = 'rgba(29, 78, 216, 0.78)';
+    c.strokeStyle = 'rgba(96, 165, 250, 0.48)';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(s * 1.32, s * 0.04);
+    c.quadraticCurveTo(s * 1.1, -s * 0.28, s * 0.15, -s * 0.27);
+    c.quadraticCurveTo(-s * 0.48, -s * 0.24, -s * 1.25, -s * 0.05 + tailWag * 0.45);
+    c.lineTo(-s * 1.62, -s * 0.34 + tailWag);
+    c.lineTo(-s * 1.4, tailWag * 0.5);
+    c.lineTo(-s * 1.58, s * 0.28 + tailWag);
+    c.lineTo(-s * 1.22, s * 0.07 + tailWag * 0.35);
+    c.quadraticCurveTo(-s * 0.45, s * 0.24, s * 0.35, s * 0.25);
+    c.quadraticCurveTo(s * 1.05, s * 0.24, s * 1.32, s * 0.04);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Small far-back dorsal fin
+    c.fillStyle = 'rgba(30, 64, 175, 0.88)';
+    c.beginPath();
+    c.moveTo(-s * 0.42, -s * 0.19);
+    c.quadraticCurveTo(-s * 0.52, -s * 0.34, -s * 0.62, -s * 0.17);
+    c.closePath();
+    c.fill();
+
+    // Subtle paler blue underside & ventral throat pleats
+    c.strokeStyle = 'rgba(147, 197, 253, 0.35)';
+    c.lineWidth = 1.2;
+    for (let g = 0; g < 5; g++) {
+      const gy = s * (0.08 + g * 0.028);
+      c.beginPath();
+      c.moveTo(s * 1.12 - g * 4, gy);
+      c.quadraticCurveTo(s * 0.72, gy + s * 0.03, s * 0.36, gy);
+      c.stroke();
+    }
+
+    // Mottled pale-blue dorsal markings
+    c.fillStyle = 'rgba(125, 211, 252, 0.26)';
+    for (const [mx, my, mr] of [[0.55, -0.11, 3.2], [0.22, -0.14, 4.0], [-0.15, -0.10, 3.4], [-0.48, -0.07, 2.8], [0.75, -0.06, 2.4]]) {
+      c.beginPath();
+      c.ellipse(s * mx, s * my, mr * 1.4, mr * 0.75, -0.1, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    // Long swept-back pectoral flipper
+    c.fillStyle = 'rgba(30, 58, 138, 0.9)';
+    c.strokeStyle = 'rgba(125, 211, 252, 0.4)';
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(s * 0.45, s * 0.13);
+    c.quadraticCurveTo(s * 0.12, s * 0.56, -s * 0.18, s * 0.46);
+    c.quadraticCurveTo(s * 0.08, s * 0.26, s * 0.18, s * 0.14);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Calm glowing eye
+    c.fillStyle = 'rgba(186, 230, 253, 0.9)';
+    c.beginPath();
+    c.arc(s * 0.96, s * 0.01, 2.5, 0, Math.PI * 2);
+    c.fill();
   }
   c.restore();
 }
@@ -1129,13 +1206,15 @@ function drawOcean(ts) {
   // 4. Parallax Sea Creature Silhouettes across the full screen
   const sortedCreatures = [...da.creatures].sort((a, b) => a.layer - b.layer);
   for (const cr of sortedCreatures) {
+    const xPad = cr.type === 'blue-whale' ? 0.36 : 0.12;
+    const yPad = cr.type === 'blue-whale' ? 180 : 80;
     if (!state.settings.reducedMotion) {
       cr.xFrac += cr.dir * cr.speed * dt;
-      if (cr.xFrac < -0.12) cr.xFrac = 1.12;
-      if (cr.xFrac > 1.12) cr.xFrac = -0.12;
+      if (cr.xFrac < -xPad) cr.xFrac = 1 + xPad;
+      if (cr.xFrac > 1 + xPad) cr.xFrac = -xPad;
     }
     const cy = diverY + (cr.depthM - depthM) * (pxPerMeter * (0.65 + cr.layer * 0.35));
-    if (cy < -80 || cy > h + 80) continue;
+    if (cy < -yPad || cy > h + yPad) continue;
     const cx = cr.xFrac * w;
     const bob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0014 + cr.phase) * 5;
     c.save();
