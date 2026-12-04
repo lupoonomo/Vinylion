@@ -882,7 +882,7 @@ function openStatsModal() {
         <h3 class="text-xs uppercase tracking-wider text-slate-400 font-bold">Deep-Sea Catch Log</h3>
         <span class="text-xs font-mono-num text-sky-300 font-bold">${Object.keys(state.stats.caughtSpecies || {}).length} / ${CATCH_CATALOG.length} Caught</span>
       </div>
-      <div class="grid grid-cols-2 gap-1.5 max-h-48 overflow-y-auto pr-1">
+      <div class="grid grid-cols-2 gap-1.5 max-h-72 overflow-y-auto pr-1">
         ${CATCH_CATALOG.map(f => {
           const cnt = (state.stats.caughtSpecies || {})[f.id] || 0;
           return `
@@ -892,7 +892,7 @@ function openStatsModal() {
               <span class="w-8 h-8 shrink-0 flex items-center justify-center ${cnt > 0 ? '' : 'opacity-25 brightness-0 invert'}">${getCatchSVG(f, 'w-8 h-8')}</span>
               <div class="min-w-0 flex-1">
                 <div class="font-semibold truncate">${cnt > 0 ? f.name : '???'}</div>
-                <div class="text-[10px] font-mono-num text-slate-400">${f.rarity} · ${f.minM}m+</div>
+                <div class="text-[10px] font-mono-num" style="color:${cnt > 0 ? f.color : '#64748b'}">${f.rarity} · ${f.minM}m+</div>
               </div>
               ${cnt > 0 ? `<span class="font-mono-num text-[10px] text-sky-300">×${cnt}</span>` : ''}
             </div>

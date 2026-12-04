@@ -64,33 +64,69 @@ function getRankInfo(totalPts) {
   return DEPTH_ZONES[DEPTH_ZONES.length - 1];
 }
 
-// --- 20 Varieties of Fish & Deep-Sea Creatures (Rarer the Deeper You Go!) ---
+// --- 50 Varieties of Fish & Deep-Sea Creatures (Rarer the Deeper You Go!) ---
 const CATCH_CATALOG = [
-  { id: 'vinyl-boot',   name: 'Soggy Vinyl Boot',      emoji: '🥾', rarity: 'Common',    minM: 0,    maxM: 120,  color: '#94a3b8', body: '#64748b', accent: '#cbd5e1', desc: 'Stuck right on the radio surface.' },
-  { id: 'sardine',      name: 'Silver Sardine',        emoji: '🐟', rarity: 'Common',    minM: 100,  maxM: 320,  color: '#94a3b8', body: '#93c5fd', accent: '#e0f2fe', desc: 'Travels in mainstream Top 40 schools.' },
-  { id: 'clownfish',    name: 'Reef Clownfish',        emoji: '🐠', rarity: 'Common',    minM: 250,  maxM: 520,  color: '#94a3b8', body: '#fb923c', accent: '#fff7ed', desc: 'Bright, cheerful, and easy to spot.' },
-  { id: 'blue-tang',    name: 'Pacific Blue Tang',     emoji: '🐟', rarity: 'Common',    minM: 450,  maxM: 750,  color: '#94a3b8', body: '#38bdf8', accent: '#fde047', desc: 'Glides along sunny pop playlists.' },
+  // Common (0m – 750m)
+  { id: 'vinyl-boot',   name: 'Soggy Vinyl Boot',       emoji: '🥾', rarity: 'Common',    minM: 0,    maxM: 120,  color: '#94a3b8', body: '#64748b', accent: '#cbd5e1', desc: 'Stuck right on the radio surface.' },
+  { id: 'hermit-crab',  name: 'Vinyl Hermit Crab',      emoji: '🦀', rarity: 'Common',    minM: 0,    maxM: 220,  color: '#94a3b8', body: '#f97316', accent: '#fed7aa', desc: 'Scuttles along the shore wearing a cracked 45rpm cap.' },
+  { id: 'anchovy',      name: 'Neon Anchovy',           emoji: '🐟', rarity: 'Common',    minM: 80,   maxM: 340,  color: '#94a3b8', body: '#60a5fa', accent: '#dbeafe', desc: 'Darts in shimmering surface harmonies near the boat.' },
+  { id: 'sardine',      name: 'Silver Sardine',         emoji: '🐟', rarity: 'Common',    minM: 100,  maxM: 320,  color: '#94a3b8', body: '#93c5fd', accent: '#e0f2fe', desc: 'Travels in mainstream Top 40 schools.' },
+  { id: 'moon-jelly',   name: 'Moon Jellyfish',         emoji: '🪼', rarity: 'Common',    minM: 200,  maxM: 480,  color: '#94a3b8', body: '#a5b4fc', accent: '#e0e7ff', desc: 'Drifts gently to slow radio ballads just below the waves.' },
+  { id: 'clownfish',    name: 'Reef Clownfish',         emoji: '🐠', rarity: 'Common',    minM: 250,  maxM: 520,  color: '#94a3b8', body: '#fb923c', accent: '#fff7ed', desc: 'Bright, cheerful, and easy to spot.' },
+  { id: 'seahorse',     name: 'Golden Seahorse',        emoji: '🐴', rarity: 'Common',    minM: 350,  maxM: 620,  color: '#94a3b8', body: '#facc15', accent: '#fef08a', desc: 'Clings to kelp like a treble clef in shallow pop waters.' },
+  { id: 'blue-tang',    name: 'Pacific Blue Tang',      emoji: '🐟', rarity: 'Common',    minM: 450,  maxM: 750,  color: '#94a3b8', body: '#38bdf8', accent: '#fde047', desc: 'Glides along sunny pop playlists.' },
+  { id: 'sea-star',     name: 'Rockstar Sea Star',      emoji: '⭐', rarity: 'Common',    minM: 500,  maxM: 750,  color: '#94a3b8', body: '#fb7185', accent: '#ffe4e6', desc: 'Five-pointed surface celebrity basking on sunlit reefs.' },
 
-  { id: 'pufferfish',   name: 'Spiny Pufferfish',      emoji: '🐡', rarity: 'Uncommon',  minM: 650,  maxM: 1050, color: '#38bdf8', body: '#facc15', accent: '#fef08a', desc: 'Puffs up whenever you try a Too Clever pick.' },
-  { id: 'lionfish',     name: 'Striped Lionfish',      emoji: '🐠', rarity: 'Uncommon',  minM: 900,  maxM: 1350, color: '#38bdf8', body: '#f87171', accent: '#fecaca', desc: 'Flashy fins from the shallow B-side reef.' },
-  { id: 'sea-turtle',   name: 'Green Sea Turtle',      emoji: '🐢', rarity: 'Uncommon',  minM: 1150, maxM: 1600, color: '#38bdf8', body: '#34d399', accent: '#a7f3d0', desc: 'Cruising calmly through FM Twilight.' },
-  { id: 'mahi-mahi',    name: 'Golden Mahi-Mahi',      emoji: '🐟', rarity: 'Uncommon',  minM: 1400, maxM: 1850, color: '#38bdf8', body: '#2dd4bf', accent: '#fde047', desc: 'Fast swimmer with electric-gold scales.' },
+  // Uncommon (650m – 1850m)
+  { id: 'parrotfish',   name: 'Rainbow Parrotfish',     emoji: '🐠', rarity: 'Uncommon',  minM: 650,  maxM: 1020, color: '#38bdf8', body: '#2dd4bf', accent: '#f472b6', desc: 'Grazes coral grooves in vivid synth-pop hues.' },
+  { id: 'pufferfish',   name: 'Spiny Pufferfish',       emoji: '🐡', rarity: 'Uncommon',  minM: 650,  maxM: 1050, color: '#38bdf8', body: '#facc15', accent: '#fef08a', desc: 'Puffs up whenever you try a Too Clever pick.' },
+  { id: 'cuttlefish',   name: 'Flamboyant Cuttlefish',  emoji: '🦑', rarity: 'Uncommon',  minM: 850,  maxM: 1280, color: '#38bdf8', body: '#e879f9', accent: '#fde047', desc: 'Pulses equalizer waves across its shimmering skin.' },
+  { id: 'lionfish',     name: 'Striped Lionfish',       emoji: '🐠', rarity: 'Uncommon',  minM: 900,  maxM: 1350, color: '#38bdf8', body: '#f87171', accent: '#fecaca', desc: 'Flashy fins from the shallow B-side reef.' },
+  { id: 'moray-eel',    name: 'Electric Moray Eel',     emoji: '🐍', rarity: 'Uncommon',  minM: 1050, maxM: 1500, color: '#38bdf8', body: '#4ade80', accent: '#bef264', desc: 'Coils inside reef crevices humming low-end riffs.' },
+  { id: 'sea-turtle',   name: 'Green Sea Turtle',       emoji: '🐢', rarity: 'Uncommon',  minM: 1150, maxM: 1600, color: '#38bdf8', body: '#34d399', accent: '#a7f3d0', desc: 'Cruising calmly through FM Twilight.' },
+  { id: 'sea-otter',    name: 'Vinyl-Cracking Otter',   emoji: '🦦', rarity: 'Uncommon',  minM: 1250, maxM: 1700, color: '#38bdf8', body: '#b45309', accent: '#fde68a', desc: 'Floats on its back spinning pocket shells like 7-inch records.' },
+  { id: 'mahi-mahi',    name: 'Golden Mahi-Mahi',       emoji: '🐟', rarity: 'Uncommon',  minM: 1400, maxM: 1850, color: '#38bdf8', body: '#2dd4bf', accent: '#fde047', desc: 'Fast swimmer with electric-gold scales.' },
+  { id: 'flying-fish',  name: 'Glider Flying Fish',     emoji: '🐟', rarity: 'Uncommon',  minM: 1480, maxM: 1850, color: '#38bdf8', body: '#38bdf8', accent: '#e0f2fe', desc: 'Skims between FM Twilight and surface choruses.' },
 
-  { id: 'bluefin-tuna', name: 'Giant Bluefin Tuna',    emoji: '🐟', rarity: 'Rare',      minM: 1700, maxM: 2250, color: '#2dd4bf', body: '#2563eb', accent: '#93c5fd', desc: 'A prized catch from open twilight waters.' },
-  { id: 'hammerhead',   name: 'Hammerhead Shark',      emoji: '🦈', rarity: 'Rare',      minM: 2050, maxM: 2650, color: '#2dd4bf', body: '#64748b', accent: '#bae6fd', desc: 'Senses hidden basslines from miles away.' },
-  { id: 'manta-ray',    name: 'Shadow Manta Ray',      emoji: '🛸', rarity: 'Rare',      minM: 2400, maxM: 3000, color: '#2dd4bf', body: '#0ea5e9', accent: '#5eead4', desc: 'Glides silently across the B-Side Reef.' },
-  { id: 'nautilus',     name: 'Chambered Nautilus',    emoji: '🐚', rarity: 'Rare',      minM: 2750, maxM: 3350, color: '#2dd4bf', body: '#f59e0b', accent: '#fde68a', desc: 'An ancient spiral shell, much like a vinyl groove.' },
+  // Rare (1700m – 3350m)
+  { id: 'swordfish',    name: 'Cobalt Swordfish',       emoji: '🗡️', rarity: 'Rare',      minM: 1700, maxM: 2180, color: '#2dd4bf', body: '#0284c7', accent: '#bae6fd', desc: 'Slices through B-Side currents faster than a needle drop.' },
+  { id: 'bluefin-tuna', name: 'Giant Bluefin Tuna',     emoji: '🐟', rarity: 'Rare',      minM: 1700, maxM: 2250, color: '#2dd4bf', body: '#2563eb', accent: '#93c5fd', desc: 'A prized catch from open twilight waters.' },
+  { id: 'orca',         name: 'Echo Orca',              emoji: '🐋', rarity: 'Rare',      minM: 1980, maxM: 2520, color: '#2dd4bf', body: '#1e293b', accent: '#f8fafc', desc: 'Hunts hidden tracks with razor-sharp sonar harmonies.' },
+  { id: 'hammerhead',   name: 'Hammerhead Shark',       emoji: '🦈', rarity: 'Rare',      minM: 2050, maxM: 2650, color: '#2dd4bf', body: '#64748b', accent: '#bae6fd', desc: 'Senses hidden basslines from miles away.' },
+  { id: 'sawfish',      name: 'Bass-Fret Sawfish',      emoji: '🦈', rarity: 'Rare',      minM: 2300, maxM: 2850, color: '#2dd4bf', body: '#0d9488', accent: '#99f6e4', desc: 'Carries a serrated fretboard rostrum across the reef floor.' },
+  { id: 'manta-ray',    name: 'Shadow Manta Ray',       emoji: '🛸', rarity: 'Rare',      minM: 2400, maxM: 3000, color: '#2dd4bf', body: '#0ea5e9', accent: '#5eead4', desc: 'Glides silently across the B-Side Reef.' },
+  { id: 'horseshoe-crab', name: 'Fossil Horseshoe Crab', emoji: '🦀', rarity: 'Rare',    minM: 2600, maxM: 3150, color: '#2dd4bf', body: '#92400e', accent: '#fcd34d', desc: 'Armored prehistoric collector still spinning original pressings.' },
+  { id: 'nautilus',     name: 'Chambered Nautilus',     emoji: '🐚', rarity: 'Rare',      minM: 2750, maxM: 3350, color: '#2dd4bf', body: '#f59e0b', accent: '#fde68a', desc: 'An ancient spiral shell, much like a vinyl groove.' },
+  { id: 'sunfish',      name: 'Ocean Sunfish',          emoji: '🐟', rarity: 'Rare',      minM: 2900, maxM: 3350, color: '#2dd4bf', body: '#64748b', accent: '#cbd5e1', desc: 'A colossal floating vinyl platter drifting through midwater.' },
 
-  { id: 'coelacanth',   name: 'Ancient Coelacanth',    emoji: '🦕', rarity: 'Epic',      minM: 3100, maxM: 3750, color: '#fb923c', body: '#3b82f6', accent: '#a5f3fc', desc: 'A living fossil from forgotten vinyl pressings.' },
-  { id: 'vampire-squid',name: 'Vampire Squid',         emoji: '🦑', rarity: 'Epic',      minM: 3500, maxM: 4150, color: '#fb923c', body: '#be123c', accent: '#fda4af', desc: 'Draped in velvet crimson in the midnight dark.' },
-  { id: 'oarfish',      name: 'Giant Ribbon Oarfish',  emoji: '🐉', rarity: 'Epic',      minM: 3900, maxM: 4550, color: '#fb923c', body: '#e2e8f0', accent: '#f43f5e', desc: 'A shimmering silver sea serpent of deep cuts.' },
-  { id: 'goblin-shark', name: 'Deep Goblin Shark',     emoji: '🦈', rarity: 'Epic',      minM: 4300, maxM: 4950, color: '#fb923c', body: '#f472b6', accent: '#fbcfe8', desc: 'Rarely seen above the Midnight Trench.' },
+  // Epic (3100m – 4950m)
+  { id: 'narwhal',      name: 'Deep-Tusk Narwhal',      emoji: '🦄', rarity: 'Epic',      minM: 3100, maxM: 3650, color: '#fb923c', body: '#475569', accent: '#fde047', desc: 'Tunes into sub-zero frequencies with its spiral ivory antenna.' },
+  { id: 'coelacanth',   name: 'Ancient Coelacanth',     emoji: '🦕', rarity: 'Epic',      minM: 3100, maxM: 3750, color: '#fb923c', body: '#3b82f6', accent: '#a5f3fc', desc: 'A living fossil from forgotten vinyl pressings.' },
+  { id: 'frilled-shark',name: 'Midnight Frilled Shark',  emoji: '🦈', rarity: 'Epic',      minM: 3450, maxM: 4020, color: '#fb923c', body: '#7c2d12', accent: '#fdba74', desc: 'Serpentine relic with ruffled gills from forgotten LP sleeves.' },
+  { id: 'vampire-squid',name: 'Vampire Squid',          emoji: '🦑', rarity: 'Epic',      minM: 3500, maxM: 4150, color: '#fb923c', body: '#be123c', accent: '#fda4af', desc: 'Draped in velvet crimson in the midnight dark.' },
+  { id: 'dumbo-octopus',name: 'Velvet Dumbo Octopus',   emoji: '🐙', rarity: 'Epic',      minM: 3800, maxM: 4400, color: '#fb923c', body: '#fb7185', accent: '#fecdd3', desc: 'Flaps ear-like fins to downtempo beats in the Midnight Trench.' },
+  { id: 'oarfish',      name: 'Giant Ribbon Oarfish',   emoji: '🐉', rarity: 'Epic',      minM: 3900, maxM: 4550, color: '#fb923c', body: '#e2e8f0', accent: '#f43f5e', desc: 'A shimmering silver sea serpent of deep cuts.' },
+  { id: 'gulper-eel',   name: 'Pelican Gulper Eel',     emoji: '🐍', rarity: 'Epic',      minM: 4150, maxM: 4720, color: '#fb923c', body: '#312e81', accent: '#f472b6', desc: 'Unfurls a massive jaw like an oversized gramophone horn.' },
+  { id: 'goblin-shark', name: 'Deep Goblin Shark',      emoji: '🦈', rarity: 'Epic',      minM: 4300, maxM: 4950, color: '#fb923c', body: '#f472b6', accent: '#fbcfe8', desc: 'Rarely seen above the Midnight Trench.' },
+  { id: 'spider-crab',  name: 'Giant Spider Crab',      emoji: '🦀', rarity: 'Epic',      minM: 4480, maxM: 4950, color: '#fb923c', body: '#ea580c', accent: '#fed7aa', desc: 'Long-limbed crate guardian stalking the twilight seafloor.' },
 
-  { id: 'anglerfish',   name: 'Abyssal Anglerfish',    emoji: '🏮', rarity: 'Legendary', minM: 4700, maxM: 5500, color: '#e879f9', body: '#4c1d95', accent: '#fde047', desc: 'Carries its own golden spotlight in pitch darkness.' },
-  { id: 'colossal-squid',name:'Colossal Squid',        emoji: '🦑', rarity: 'Legendary', minM: 5250, maxM: 6050, color: '#e879f9', body: '#9d174d', accent: '#f0abfc', desc: 'Titan of the abyssal soundwave trench.' },
+  // Legendary (4700m – 6050m)
+  { id: 'barreleye',    name: 'Glass-Dome Barreleye',   emoji: '👁️', rarity: 'Legendary', minM: 4700, maxM: 5200, color: '#e879f9', body: '#1e1b4b', accent: '#4ade80', desc: 'Peers upward through a crystal cockpit at distant starlight.' },
+  { id: 'anglerfish',   name: 'Abyssal Anglerfish',     emoji: '🏮', rarity: 'Legendary', minM: 4700, maxM: 5500, color: '#e879f9', body: '#4c1d95', accent: '#fde047', desc: 'Carries its own golden spotlight in pitch darkness.' },
+  { id: 'siphonophore', name: 'Neon Siphonophore',      emoji: '✨', rarity: 'Legendary', minM: 4950, maxM: 5500, color: '#e879f9', body: '#c026d3', accent: '#38bdf8', desc: 'A glowing 100-foot chain of living bioluminescent synths.' },
+  { id: 'megamouth',    name: 'Phantom Megamouth Shark',emoji: '🦈', rarity: 'Legendary', minM: 5200, maxM: 5750, color: '#e879f9', body: '#3b0764', accent: '#f0abfc', desc: 'Opens a luminous silver mouth to filter rare abyssal echoes.' },
+  { id: 'colossal-squid',name:'Colossal Squid',         emoji: '🦑', rarity: 'Legendary', minM: 5250, maxM: 6050, color: '#e879f9', body: '#9d174d', accent: '#f0abfc', desc: 'Titan of the abyssal soundwave trench.' },
+  { id: 'sea-angel',    name: 'Abyssal Sea Angel',      emoji: '🪽', rarity: 'Legendary', minM: 5450, maxM: 5950, color: '#e879f9', body: '#a855f7', accent: '#fef08a', desc: 'Translucent winged pteropod dancing through pitch-black water.' },
+  { id: 'dragonfish',   name: 'Black Dragonfish',       emoji: '🐉', rarity: 'Legendary', minM: 5650, maxM: 6050, color: '#e879f9', body: '#1e293b', accent: '#f43f5e', desc: 'Bares fang-like needles beneath a ruby-red cheek spotlight.' },
 
-  { id: 'leviathan',    name: 'Bioluminescent Leviathan', emoji: '🐋', rarity: 'Mythic', minM: 5850, maxM: 6550, color: '#fde047', body: '#6d28d9', accent: '#38bdf8', desc: 'Sings sub-bass hymns heard only by crate-digging legends.' },
-  { id: 'golden-kraken',name: 'Golden Vinyl Kraken',   emoji: '🐙', rarity: 'Mythic',    minM: 6400, maxM: 7000, color: '#fde047', body: '#d97706', accent: '#fef08a', desc: 'Mythic guardian of the 7,000m Abyssal Crate!' }
+  // Mythic (5850m – 7000m)
+  { id: 'leviathan',    name: 'Bioluminescent Leviathan', emoji: '🐋', rarity: 'Mythic',  minM: 5850, maxM: 6550, color: '#fde047', body: '#6d28d9', accent: '#38bdf8', desc: 'Sings sub-bass hymns heard only by crate-digging legends.' },
+  { id: 'charybdis-ray',name: 'Astral Manta Charybdis', emoji: '🌌', rarity: 'Mythic',    minM: 5850, maxM: 6350, color: '#fde047', body: '#4338ca', accent: '#fde047', desc: 'Wings painted in nebula gold that stir silent whirlpools.' },
+  { id: 'phoenix-jelly',name: 'Immortal Turritopsis',   emoji: '🪼', rarity: 'Mythic',    minM: 6050, maxM: 6550, color: '#fde047', body: '#f43f5e', accent: '#fde047', desc: 'Rewinds its own groove forever, outliving every era of music.' },
+  { id: 'megalodon-ghost',name:'Spectral Megalodon',    emoji: '🦈', rarity: 'Mythic',    minM: 6250, maxM: 6750, color: '#fde047', body: '#0ea5e9', accent: '#fef08a', desc: 'Apex phantom of the 6,500m abyss, forged in pure sub-bass.' },
+  { id: 'golden-kraken',name: 'Golden Vinyl Kraken',    emoji: '🐙', rarity: 'Mythic',    minM: 6400, maxM: 7000, color: '#fde047', body: '#d97706', accent: '#fef08a', desc: 'Mythic guardian of the 7,000m Abyssal Crate!' },
+  { id: 'hydras-serpent',name:'Abyssal Sea Hydra',      emoji: '🐲', rarity: 'Mythic',    minM: 6450, maxM: 6900, color: '#fde047', body: '#0f766e', accent: '#fde047', desc: 'Three-crowned deep-trench serpent guarding lost master tapes.' },
+  { id: 'cosmic-whale', name: 'Starlight Whale Shark',  emoji: '🐳', rarity: 'Mythic',    minM: 6650, maxM: 7000, color: '#fde047', body: '#1e1b4b', accent: '#fde047', desc: 'Carries a constellation of golden vinyl grooves across the 7,000m floor.' }
 ];
 
 const RARITY_STYLES = {
@@ -119,7 +155,7 @@ function pickCatchForDepth(depthMeters) {
   return closest;
 }
 
-// --- Stylized Custom Vector Illustrations for All 20 Catchable Species ---
+// --- Stylized Custom Vector Illustrations for All 50 Catchable Species ---
 function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
   const id = fish ? fish.id : 'sardine';
   const shapes = {
@@ -130,21 +166,55 @@ function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
       <circle cx="32" cy="14" r="7" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
       <circle cx="32" cy="14" r="2.2" fill="#f472b6"/>
       <path d="M46 28c2 3 2 6 0 7s-4-1-3-4l3-3z" fill="#7dd3fc"/>`,
+    'hermit-crab': `
+      <path d="M24 38c-8-2-12-10-8-18 4-7 13-10 20-6 7 4 10 13 6 20-4 6-11 6-18 4z" fill="#1e293b" stroke="#38bdf8" stroke-width="1.8"/>
+      <circle cx="29" cy="24" r="7" fill="#0f172a" stroke="#94a3b8" stroke-width="1.2"/>
+      <circle cx="29" cy="24" r="2.3" fill="#f472b6"/>
+      <path d="M16 40l-6 7M22 42l-4 8M36 42l4 8M42 40l6 7" stroke="#fb923c" stroke-width="2.4" stroke-linecap="round"/>
+      <path d="M22 39c0-5 5-8 10-8s10 3 10 8v5H22v-5z" fill="#f97316" stroke="#fed7aa" stroke-width="1.5"/>
+      <path d="M42 36c5-4 10-3 10 2-1 4-5 5-10 2z" fill="#fb923c" stroke="#fed7aa" stroke-width="1.4"/>
+      <circle cx="28" cy="36" r="1.8" fill="#0f172a"/><circle cx="36" cy="36" r="1.8" fill="#0f172a"/>`,
+    'anchovy': `
+      <path d="M9 32c9-7 25-8 37-3l10-6-3 9 3 9-10-6c-12 5-28 4-37-3z" fill="#60a5fa" stroke="#dbeafe" stroke-width="1.6"/>
+      <path d="M15 32h29" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M15 29h27" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round" opacity="0.85"/>
+      <circle cx="17" cy="31" r="2" fill="#0f172a"/>`,
     'sardine': `
       <path d="M10 32c8-9 24-11 36-4l10-8-4 12 4 12-10-8c-12 7-28 5-36-4z" fill="#93c5fd" stroke="#e0f2fe" stroke-width="1.8"/>
       <path d="M16 30c10-4 20-4 28-1" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
       <circle cx="19" cy="30" r="2.2" fill="#0f172a"/>
       <path d="M26 24l4-5 3 5" fill="#60a5fa"/>`,
+    'moon-jelly': `
+      <path d="M14 30c0-11 8-18 18-18s18 7 18 18c-5 2-31 2-36 0z" fill="#818cf8" fill-opacity="0.75" stroke="#e0e7ff" stroke-width="1.8"/>
+      <circle cx="27" cy="21" r="3" fill="#c7d2fe" opacity="0.7"/><circle cx="37" cy="21" r="3" fill="#c7d2fe" opacity="0.7"/>
+      <g stroke="#a5b4fc" stroke-width="2" stroke-linecap="round" fill="none">
+        <path d="M21 32c-2 7 2 13-1 20M28 32c2 7-2 14 1 21M36 32c-2 7 2 14-1 21M43 32c2 7-2 13 1 20"/>
+      </g>`,
     'clownfish': `
       <path d="M10 32c6-12 22-14 34-6l11-7-3 13 3 13-11-7c-12 8-28 6-34-6z" fill="#f97316" stroke="#fed7aa" stroke-width="1.8"/>
       <path d="M22 22c-2 6-2 14 0 20M33 21c-2 7-2 15 0 22M43 26c-1 4-1 8 0 12" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
       <path d="M22 22c-2 6-2 14 0 20M33 21c-2 7-2 15 0 22" stroke="#0f172a" stroke-width="0.9" fill="none"/>
       <circle cx="16" cy="30" r="2.2" fill="#0f172a"/>`,
+    'seahorse': `
+      <path d="M28 12c6-2 12 2 12 8 0 5-5 7-5 11 0 5 5 8 5 14 0 6-5 10-10 9-4-1-5-5-2-7 3-2 5 1 4 3" fill="none" stroke="#facc15" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M28 12c6-2 12 2 12 8 0 5-5 7-5 11 0 5 5 8 5 14 0 6-5 10-10 9-4-1-5-5-2-7" fill="none" stroke="#fef08a" stroke-width="2" stroke-linecap="round"/>
+      <path d="M25 14l-7 2 6 3" fill="#eab308" stroke="#fef08a" stroke-width="1.2"/>
+      <path d="M40 27l6-3v8l-6-2z" fill="#fde047"/>
+      <circle cx="30" cy="14" r="1.6" fill="#0f172a"/>`,
     'blue-tang': `
       <path d="M10 32c7-13 24-15 35-5l11-8v26l-11-8c-11 10-28 8-35-5z" fill="#2563eb" stroke="#93c5fd" stroke-width="1.8"/>
       <path d="M45 27l11-8v26l-11-8z" fill="#facc15"/>
       <path d="M19 28c6-5 16-5 22 0-4 3-8 4-13 2-3-1-6 0-9-2z" fill="#0f172a"/>
       <circle cx="17" cy="30" r="2.1" fill="#f8fafc"/><circle cx="17" cy="30" r="1.1" fill="#0f172a"/>`,
+    'sea-star': `
+      <path d="M32 9l6.5 14.5 15.5 1.8-11.5 10.6 3.2 15.3L32 43.4l-13.7 7.8 3.2-15.3L10 25.3l15.5-1.8L32 9z" fill="#fb7185" stroke="#ffe4e6" stroke-width="2" stroke-linejoin="round"/>
+      <circle cx="32" cy="31" r="2" fill="#ffe4e6"/><circle cx="32" cy="21" r="1.3" fill="#ffe4e6"/><circle cx="24" cy="28" r="1.3" fill="#ffe4e6"/><circle cx="40" cy="28" r="1.3" fill="#ffe4e6"/><circle cx="27" cy="37" r="1.3" fill="#ffe4e6"/><circle cx="37" cy="37" r="1.3" fill="#ffe4e6"/>`,
+    'parrotfish': `
+      <path d="M10 32c6-12 22-14 34-6l11-7-3 13 3 13-11-7c-12 8-28 6-34-6z" fill="#14b8a6" stroke="#99f6e4" stroke-width="1.8"/>
+      <path d="M18 24c8-3 17-3 24 2" stroke="#f472b6" stroke-width="4" stroke-linecap="round"/>
+      <path d="M22 36c6 3 14 3 20 0" stroke="#facc15" stroke-width="3" stroke-linecap="round"/>
+      <path d="M10 32l4-2-2 4z" fill="#fef08a"/>
+      <circle cx="17" cy="29" r="2.1" fill="#f8fafc"/><circle cx="17" cy="29" r="1.1" fill="#0f172a"/>`,
     'pufferfish': `
       <g stroke="#fef08a" stroke-width="2" stroke-linecap="round">
         <path d="M32 10v5M32 49v5M10 32h5M49 32h5M16 16l4 4M44 44l4 4M48 16l-4 4M16 48l4-4"/>
@@ -154,6 +224,11 @@ function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
       <circle cx="24" cy="28" r="3.2" fill="#fff"/><circle cx="23.5" cy="28" r="1.6" fill="#0f172a"/>
       <circle cx="38" cy="28" r="3.2" fill="#fff"/><circle cx="37.5" cy="28" r="1.6" fill="#0f172a"/>
       <ellipse cx="31" cy="35" rx="2.6" ry="1.8" fill="#92400e"/>`,
+    'cuttlefish': `
+      <ellipse cx="34" cy="29" rx="16" ry="11" fill="#c026d3" stroke="#f5d0fe" stroke-width="1.8"/>
+      <path d="M23 25c6-3 14-3 20 0M22 30c7-2 15-2 22 0M24 35c6-2 12-2 18 0" stroke="#fde047" stroke-width="2" stroke-linecap="round"/>
+      <path d="M18 28l-8-4M18 30l-10 0M18 32l-9 5M19 35l-6 8" stroke="#e879f9" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="23" cy="27" r="2.2" fill="#fef08a"/><circle cx="23" cy="27" r="1.1" fill="#0f172a"/>`,
     'lionfish': `
       <g stroke="#fda4af" stroke-width="2.2" stroke-linecap="round">
         <path d="M22 22L14 9M28 20L24 7M34 20L35 7M40 22L47 10M24 42L16 54M34 44L36 56M42 40L52 50"/>
@@ -161,36 +236,92 @@ function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
       <path d="M12 32c8-11 22-12 33-5l10-7-3 12 3 12-10-7c-11 7-25 6-33-5z" fill="#dc2626" stroke="#fecaca" stroke-width="1.6"/>
       <path d="M22 23v18M29 22v20M36 23v18M43 26v12" stroke="#fef2f2" stroke-width="2.5"/>
       <circle cx="18" cy="30" r="2.2" fill="#fde047"/><circle cx="18" cy="30" r="1.1" fill="#0f172a"/>`,
+    'moray-eel': `
+      <path d="M14 26c4-6 12-6 16 2 4 8 10 8 14 0 3-6 8-6 12 2" fill="none" stroke="#16a34a" stroke-width="9" stroke-linecap="round"/>
+      <path d="M14 26c4-6 12-6 16 2 4 8 10 8 14 0 3-6 8-6 12 2" fill="none" stroke="#bef264" stroke-width="2.2" stroke-dasharray="4 4" stroke-linecap="round"/>
+      <path d="M8 25l8-4v9l-8-2z" fill="#15803d" stroke="#bbf7d0" stroke-width="1.4"/>
+      <path d="M10 27l4 1" stroke="#fef08a" stroke-width="1.4" stroke-linecap="round"/>
+      <circle cx="14" cy="24" r="1.8" fill="#fde047"/><circle cx="14" cy="24" r="0.9" fill="#0f172a"/>`,
     'sea-turtle': `
       <path d="M20 22c-6-6-10-4-8 2l8 4M44 22c6-6 10-4 8 2l-8 4M22 44l-6 9 6-2M42 44l6 9-6-2" fill="#10b981" stroke="#a7f3d0" stroke-width="1.5"/>
       <ellipse cx="32" cy="14" rx="5.5" ry="7" fill="#34d399" stroke="#a7f3d0" stroke-width="1.5"/>
       <ellipse cx="32" cy="34" rx="14" ry="16" fill="#059669" stroke="#6ee7b7" stroke-width="2"/>
       <path d="M32 21l7 5v10l-7 5-7-5V26z" fill="none" stroke="#a7f3d0" stroke-width="1.4" opacity="0.8"/>
       <circle cx="30" cy="12" r="1.2" fill="#0f172a"/><circle cx="34" cy="12" r="1.2" fill="#0f172a"/>`,
+    'sea-otter': `
+      <ellipse cx="32" cy="36" rx="15" ry="10" fill="#92400e" stroke="#fde68a" stroke-width="1.6"/>
+      <circle cx="19" cy="28" r="8" fill="#b45309" stroke="#fde68a" stroke-width="1.6"/>
+      <ellipse cx="19" cy="30" rx="5.5" ry="4" fill="#fef3c7"/>
+      <circle cx="17" cy="27" r="1.3" fill="#0f172a"/><circle cx="21" cy="27" r="1.3" fill="#0f172a"/>
+      <ellipse cx="19" cy="29.5" rx="1.6" ry="1.1" fill="#0f172a"/>
+      <circle cx="35" cy="32" r="6" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/>
+      <circle cx="35" cy="32" r="1.8" fill="#f472b6"/>
+      <path d="M47 36l9-3-3 6z" fill="#78350f" stroke="#fde68a" stroke-width="1.2"/>`,
     'mahi-mahi': `
       <path d="M12 20c4-4 14-4 28 2l16-8-5 15 5 15-16-8c-12 6-24 6-28-2-2-4-2-10 0-14z" fill="#14b8a6" stroke="#fde047" stroke-width="1.8"/>
       <path d="M16 17c10-6 22-5 30 1" stroke="#facc15" stroke-width="3.5" stroke-linecap="round"/>
       <ellipse cx="26" cy="35" rx="11" ry="4" fill="#fde047" opacity="0.7"/>
       <circle cx="17" cy="27" r="2.2" fill="#0f172a"/>`,
+    'flying-fish': `
+      <path d="M10 34c8-7 22-8 34-3l11-7-3 10 3 10-11-7c-12 5-26 4-34-3z" fill="#0284c7" stroke="#bae6fd" stroke-width="1.6"/>
+      <path d="M22 29c6-13 18-17 24-15-4 8-10 14-18 16z" fill="#7dd3fc" fill-opacity="0.85" stroke="#e0f2fe" stroke-width="1.4"/>
+      <path d="M24 37c4 7 12 10 16 8-3-5-8-8-14-9z" fill="#38bdf8" stroke="#e0f2fe" stroke-width="1.2"/>
+      <circle cx="17" cy="32" r="2" fill="#f8fafc"/><circle cx="17" cy="32" r="1" fill="#0f172a"/>`,
+    'swordfish': `
+      <path d="M3 32l19-3c7-7 17-7 25-1l11-10-4 14 4 14-11-10c-8 6-18 6-25-1l-19-3z" fill="#0369a1" stroke="#bae6fd" stroke-width="1.7"/>
+      <path d="M28 24l4-11 5 11" fill="#0284c7" stroke="#bae6fd" stroke-width="1.4"/>
+      <path d="M23 35c7 4 15 4 21 0" stroke="#e0f2fe" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="22" cy="30" r="2" fill="#fde047"/><circle cx="22" cy="30" r="1" fill="#0f172a"/>`,
     'bluefin-tuna': `
       <path d="M8 32c10-12 28-14 40-4l10-10-4 14 4 14-10-10c-12 10-30 8-40-4z" fill="#1d4ed8" stroke="#93c5fd" stroke-width="1.8"/>
       <path d="M12 34c10 7 24 7 34 1" fill="#dbeafe" opacity="0.8"/>
       <path d="M26 21l5-7 3 7M41 25l3-3M45 26l3-2" stroke="#facc15" stroke-width="2" fill="#facc15"/>
       <circle cx="17" cy="30" r="2.2" fill="#f8fafc"/><circle cx="17" cy="30" r="1.1" fill="#0f172a"/>`,
+    'orca': `
+      <path d="M8 35c8-13 24-16 37-7l11-9-3 13 4 11-12-5c-11 8-28 7-37-3z" fill="#0f172a" stroke="#94a3b8" stroke-width="1.8"/>
+      <path d="M28 21l4-11 5 11" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5"/>
+      <ellipse cx="20" cy="29" rx="4.5" ry="2.2" fill="#f8fafc"/>
+      <path d="M16 37c8 4 18 4 25-1" fill="#f8fafc"/>
+      <circle cx="15" cy="31" r="1.4" fill="#38bdf8"/>`,
     'hammerhead': `
       <path d="M14 20h6v24h-6z" fill="#64748b" stroke="#bae6fd" stroke-width="1.6"/>
       <circle cx="17" cy="21" r="2" fill="#0f172a"/><circle cx="17" cy="43" r="2" fill="#0f172a"/>
       <path d="M20 28c10-5 20-4 28 1l10-11-4 14 4 14-10-11c-8 5-18 6-28 1z" fill="#475569" stroke="#bae6fd" stroke-width="1.8"/>
       <path d="M30 24l4-11 5 11" fill="#334155" stroke="#bae6fd" stroke-width="1.4"/>`,
+    'sawfish': `
+      <path d="M4 30h18v4H4z" fill="#99f6e4" stroke="#2dd4bf" stroke-width="1.2"/>
+      <path d="M7 28v-2M11 28v-2M15 28v-2M7 36v-2M11 36v-2M15 36v-2" stroke="#f8fafc" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M21 29c8-7 18-7 26-1l11-9-4 13 4 13-11-9c-8 6-18 6-26-1z" fill="#0d9488" stroke="#99f6e4" stroke-width="1.7"/>
+      <path d="M32 24l4-8 4 8" fill="#0f766e" stroke="#99f6e4" stroke-width="1.3"/>
+      <circle cx="25" cy="30" r="1.8" fill="#0f172a"/>`,
     'manta-ray': `
       <path d="M32 14c12 10 22 14 26 18-8 4-16 8-22 14l-4 12-4-12c-6-6-14-10-22-14 4-4 14-8 26-18z" fill="#0369a1" stroke="#5eead4" stroke-width="1.8"/>
       <path d="M27 17l-4-6M37 17l4-6" stroke="#5eead4" stroke-width="2.5" stroke-linecap="round"/>
       <circle cx="24" cy="28" r="2" fill="#99f6e4" opacity="0.7"/><circle cx="40" cy="28" r="2" fill="#99f6e4" opacity="0.7"/>`,
+    'horseshoe-crab': `
+      <path d="M16 34c0-13 7-21 16-21s16 8 16 21c-5 3-27 3-32 0z" fill="#92400e" stroke="#fcd34d" stroke-width="1.8"/>
+      <path d="M20 36l4 9h16l4-9z" fill="#78350f" stroke="#fcd34d" stroke-width="1.5"/>
+      <path d="M32 45v12" stroke="#fcd34d" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="25" cy="24" r="1.6" fill="#fde047"/><circle cx="39" cy="24" r="1.6" fill="#fde047"/>`,
     'nautilus': `
       <circle cx="34" cy="30" r="18" fill="#d97706" stroke="#fde68a" stroke-width="2"/>
       <path d="M34 30c0-4 4-6 7-4 4 3 4 9 0 12-6 4-14 2-17-5-3-8 2-16 10-18" fill="none" stroke="#fef3c7" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M16 32l-8 4M16 35l-9 8M18 38l-7 11M21 40l-4 12" stroke="#fdba74" stroke-width="2" stroke-linecap="round"/>
       <circle cx="21" cy="30" r="2.4" fill="#fff"/><circle cx="21" cy="30" r="1.2" fill="#0f172a"/>`,
+    'sunfish': `
+      <circle cx="32" cy="32" r="16" fill="#64748b" stroke="#cbd5e1" stroke-width="2"/>
+      <path d="M30 16l4-10 4 10M30 48l4 10 4-10" fill="#475569" stroke="#cbd5e1" stroke-width="1.6"/>
+      <circle cx="32" cy="32" r="8" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3 2"/>
+      <circle cx="21" cy="28" r="2.2" fill="#f8fafc"/><circle cx="21" cy="28" r="1.1" fill="#0f172a"/>
+      <ellipse cx="17" cy="34" rx="2" ry="1.4" fill="#0f172a"/>`,
+    'narwhal': `
+      <path d="M3 25l16 3" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+      <path d="M5 25l12 2.4" stroke="#f59e0b" stroke-width="1" stroke-dasharray="2 2"/>
+      <path d="M17 31c6-9 19-11 30-4l11-7-3 10 4 9-12-4c-10 6-24 5-30-4z" fill="#475569" stroke="#cbd5e1" stroke-width="1.8"/>
+      <circle cx="24" cy="29" r="1.8" fill="#fde047"/>
+      <g fill="#e2e8f0" opacity="0.65">
+        <circle cx="32" cy="28" r="1.5"/><circle cx="37" cy="31" r="1.4"/><circle cx="42" cy="29" r="1.3"/>
+      </g>`,
     'coelacanth': `
       <path d="M10 32c9-12 24-13 36-6l11-8-2 14 2 14-11-8c-12 7-27 6-36-6z" fill="#1e40af" stroke="#a5f3fc" stroke-width="1.8"/>
       <path d="M24 22l4-8 6 7M26 42l3 8 6-7" fill="#3b82f6" stroke="#a5f3fc" stroke-width="1.4"/>
@@ -198,20 +329,48 @@ function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
         <circle cx="24" cy="30" r="1.4"/><circle cx="30" cy="27" r="1.4"/><circle cx="35" cy="32" r="1.4"/><circle cx="28" cy="35" r="1.4"/><circle cx="40" cy="29" r="1.4"/>
       </g>
       <circle cx="17" cy="30" r="2.2" fill="#fde047"/><circle cx="17" cy="30" r="1.1" fill="#0f172a"/>`,
+    'frilled-shark': `
+      <path d="M10 35c7-10 17-10 24-2 6 7 13 6 20-4" fill="none" stroke="#7c2d12" stroke-width="8" stroke-linecap="round"/>
+      <path d="M20 27v8M23 27v8M26 28v8" stroke="#fdba74" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M8 33l8-4 1 7-9-1z" fill="#9a3412" stroke="#fdba74" stroke-width="1.3"/>
+      <circle cx="13" cy="32" r="1.7" fill="#fde047"/>`,
     'vampire-squid': `
       <path d="M32 10c11 0 18 10 18 24 0 8-4 16-8 18-3-4-6-4-10 0-4-4-7-4-10 0-4-2-8-10-8-18 0-14 7-24 18-24z" fill="#9f1239" stroke="#fda4af" stroke-width="1.8"/>
       <path d="M17 18c-5-2-7 3-3 7M47 18c5-2 7 3 3 7" fill="#be123c" stroke="#fda4af" stroke-width="1.5"/>
       <circle cx="26" cy="28" r="3" fill="#38bdf8"/><circle cx="38" cy="28" r="3" fill="#38bdf8"/>
       <circle cx="26" cy="28" r="1.2" fill="#0f172a"/><circle cx="38" cy="28" r="1.2" fill="#0f172a"/>`,
+    'dumbo-octopus': `
+      <ellipse cx="32" cy="27" rx="13" ry="14" fill="#fb7185" stroke="#fecdd3" stroke-width="1.8"/>
+      <ellipse cx="16" cy="23" rx="6" ry="3.5" transform="rotate(-20 16 23)" fill="#fda4af" stroke="#ffe4e6" stroke-width="1.4"/>
+      <ellipse cx="48" cy="23" rx="6" ry="3.5" transform="rotate(20 48 23)" fill="#fda4af" stroke="#ffe4e6" stroke-width="1.4"/>
+      <path d="M21 38c-2 6-1 11 3 12 2 0 4-3 5-7 1 5 5 5 6 0 1 4 3 7 5 7 4-1 5-6 3-12" fill="#fb7185" stroke="#fecdd3" stroke-width="1.6"/>
+      <circle cx="27" cy="28" r="2.2" fill="#0f172a"/><circle cx="37" cy="28" r="2.2" fill="#0f172a"/>`,
     'oarfish': `
       <path d="M10 38c6-14 14-14 20 0s14 14 24-4" fill="none" stroke="#e2e8f0" stroke-width="7" stroke-linecap="round"/>
       <path d="M10 34c6-14 14-14 20 0s14 14 24-4" fill="none" stroke="#f43f5e" stroke-width="2.5" stroke-linecap="round"/>
       <path d="M12 32l-4-12 7 6 3-11 3 12" fill="#f43f5e"/>
       <circle cx="13" cy="36" r="2" fill="#0f172a"/>`,
+    'gulper-eel': `
+      <path d="M8 28c6-9 18-8 24 0l-6 14c-8 1-14-4-18-14z" fill="#312e81" stroke="#f472b6" stroke-width="1.8"/>
+      <path d="M30 28c8 4 12 15 24 14" fill="none" stroke="#4338ca" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="54" cy="42" r="3" fill="#f472b6"/>
+      <circle cx="17" cy="25" r="2" fill="#fde047"/>`,
     'goblin-shark': `
       <path d="M4 26l18 2c9-6 20-6 28 0l10-9-3 13 3 12-10-8c-10 6-22 6-30-2l-10-2 8-4z" fill="#ec4899" stroke="#fbcfe8" stroke-width="1.8"/>
       <path d="M18 33l3 3 3-3 3 3" stroke="#fff" stroke-width="1.5" fill="none"/>
       <circle cx="20" cy="28" r="2" fill="#0f172a"/>`,
+    'spider-crab': `
+      <ellipse cx="32" cy="28" rx="9" ry="10" fill="#ea580c" stroke="#fed7aa" stroke-width="1.8"/>
+      <g stroke="#fb923c" stroke-width="2.2" stroke-linecap="round" fill="none">
+        <path d="M24 25l-12-8-6 12M23 30l-14 1-5 14M25 35l-10 9-2 12"/>
+        <path d="M40 25l12-8 6 12M41 30l14 1 5 14M39 35l10 9 2 12"/>
+      </g>
+      <circle cx="29" cy="23" r="1.7" fill="#fde047"/><circle cx="35" cy="23" r="1.7" fill="#fde047"/>`,
+    'barreleye': `
+      <path d="M14 34c2-11 10-16 18-14 9 2 16 6 22 4l4-6v18l-4-6c-6-2-13 4-22 8-9 4-18 1-18-4z" fill="#1e1b4b" stroke="#818cf8" stroke-width="1.8"/>
+      <path d="M16 26c0-7 6-12 13-11 6 1 9 6 9 11" fill="#38bdf8" fill-opacity="0.28" stroke="#7dd3fc" stroke-width="1.5"/>
+      <circle cx="24" cy="23" r="3" fill="#4ade80"/><circle cx="31" cy="23" r="3" fill="#4ade80"/>
+      <circle cx="24" cy="22" r="1.2" fill="#0f172a"/><circle cx="31" cy="22" r="1.2" fill="#0f172a"/>`,
     'anglerfish': `
       <path d="M30 18c8-12 20-10 22 0" fill="none" stroke="#cbd5e1" stroke-width="2"/>
       <circle cx="52" cy="20" r="4.5" fill="#fde047"/>
@@ -219,6 +378,16 @@ function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
       <ellipse cx="30" cy="36" rx="18" ry="15" fill="#4c1d95" stroke="#c084fc" stroke-width="2"/>
       <path d="M36 41l10-3M38 43l2-5 3 4 3-5" stroke="#f8fafc" stroke-width="1.8" stroke-linecap="round" fill="none"/>
       <circle cx="38" cy="31" r="2.6" fill="#f472b6"/><circle cx="38" cy="31" r="1.2" fill="#0f172a"/>`,
+    'siphonophore': `
+      <path d="M14 20c8-8 16 6 22 0s12 8 16 16-8 16-18 12" fill="none" stroke="#e879f9" stroke-width="4" stroke-linecap="round"/>
+      <path d="M14 20c8-8 16 6 22 0s12 8 16 16-8 16-18 12" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="2 5" stroke-linecap="round"/>
+      <circle cx="14" cy="20" r="4" fill="#f0abfc" stroke="#fff" stroke-width="1.2"/>
+      <circle cx="28" cy="21" r="2.5" fill="#fde047"/><circle cx="42" cy="23" r="2.5" fill="#38bdf8"/><circle cx="51" cy="37" r="2.5" fill="#fde047"/>`,
+    'megamouth': `
+      <path d="M8 32c6-12 22-14 36-5l12-9-4 14 4 14-12-9c-14 9-30 7-36-5z" fill="#3b0764" stroke="#e879f9" stroke-width="1.8"/>
+      <path d="M11 33c4-5 11-5 14 0-3 4-10 4-14 0z" fill="#f0abfc" stroke="#ffffff" stroke-width="1.2"/>
+      <path d="M30 22l4-10 5 10" fill="#581c87" stroke="#e879f9" stroke-width="1.4"/>
+      <circle cx="19" cy="27" r="2" fill="#38bdf8"/>`,
     'colossal-squid': `
       <path d="M32 8l12 18-4 12H24l-4-12z" fill="#9d174d" stroke="#f0abfc" stroke-width="1.8"/>
       <path d="M32 8l-11 9h22z" fill="#be185d"/>
@@ -226,10 +395,36 @@ function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
         <path d="M24 38c-4 8-8 14-4 18M29 38c-1 9-3 15 0 19M35 38c1 9 3 15 0 19M40 38c4 8 8 14 4 18"/>
       </g>
       <circle cx="27" cy="31" r="2.8" fill="#fde047"/><circle cx="37" cy="31" r="2.8" fill="#fde047"/>`,
+    'sea-angel': `
+      <path d="M32 14c4 0 7 6 7 15 0 10-4 20-7 24-3-4-7-14-7-24 0-9 3-15 7-15z" fill="#a855f7" fill-opacity="0.7" stroke="#f3e8ff" stroke-width="1.8"/>
+      <path d="M25 26c-10-6-16 0-12 8 4 5 9 4 12-2zM39 26c10-6 16 0 12 8-4 5-9 4-12-2z" fill="#c084fc" fill-opacity="0.75" stroke="#f3e8ff" stroke-width="1.5"/>
+      <circle cx="32" cy="24" r="3" fill="#fde047"/>
+      <path d="M29 14l-2-5M35 14l2-5" stroke="#fef08a" stroke-width="1.8" stroke-linecap="round"/>`,
+    'dragonfish': `
+      <path d="M10 30c10-7 24-7 36-2l10-7-3 9 3 9-10-7c-12 5-26 5-36-2z" fill="#0f172a" stroke="#f43f5e" stroke-width="1.7"/>
+      <path d="M12 31l3 4 3-4 3 4" stroke="#f8fafc" stroke-width="1.5" fill="none"/>
+      <path d="M16 35c2 8 6 12 10 14" stroke="#f43f5e" stroke-width="1.6" fill="none"/>
+      <circle cx="26" cy="49" r="2.8" fill="#fb7185"/>
+      <circle cx="17" cy="27" r="2" fill="#f43f5e"/>`,
     'leviathan': `
       <path d="M8 34c8-15 26-16 38-6l12-10-4 14 5 12-13-6c-12 10-30 8-38-4z" fill="#4c1d95" stroke="#38bdf8" stroke-width="2"/>
       <path d="M18 30c8-4 16-3 24 1M22 36c6-2 12-1 18 1" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
       <circle cx="17" cy="31" r="2.5" fill="#e879f9"/>`,
+    'charybdis-ray': `
+      <path d="M32 10c14 10 24 14 28 20-9 5-17 9-23 15l-5 13-5-13c-6-6-14-10-23-15 4-6 14-10 28-20z" fill="#312e81" stroke="#fde047" stroke-width="2"/>
+      <path d="M18 29c8-4 20-4 28 0" stroke="#e879f9" stroke-width="2.4" stroke-linecap="round"/>
+      <circle cx="32" cy="24" r="3" fill="#fde047"/><circle cx="22" cy="32" r="1.8" fill="#38bdf8"/><circle cx="42" cy="32" r="1.8" fill="#38bdf8"/>`,
+    'phoenix-jelly': `
+      <path d="M15 28c0-10 7-17 17-17s17 7 17 17c-5 3-29 3-34 0z" fill="#e11d48" stroke="#fde047" stroke-width="2"/>
+      <circle cx="32" cy="20" r="4.5" fill="#fde047"/>
+      <g stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" fill="none">
+        <path d="M21 31c-3 8 3 14-1 22M28 32c2 8-2 15 1 23M36 32c-2 8 2 15-1 23M43 31c3 8-3 14 1 22"/>
+      </g>`,
+    'megalodon-ghost': `
+      <path d="M7 33c9-13 25-15 39-5l12-11-4 15 4 15-12-11c-14 10-30 8-39-3z" fill="#0369a1" fill-opacity="0.7" stroke="#fef08a" stroke-width="2"/>
+      <path d="M27 21l5-12 6 12" fill="#0ea5e9" stroke="#fef08a" stroke-width="1.6"/>
+      <path d="M14 34l3 3 3-3 3 3 3-3" stroke="#fef08a" stroke-width="1.5" fill="none"/>
+      <circle cx="17" cy="28" r="2.5" fill="#fde047"/>`,
     'golden-kraken': `
       <ellipse cx="32" cy="24" rx="14" ry="15" fill="#d97706" stroke="#fef08a" stroke-width="2"/>
       <path d="M24 11l4-6 4 5 4-5 4 6" fill="#fde047" stroke="#fef9c3" stroke-width="1.4"/>
@@ -237,7 +432,20 @@ function getCatchSVG(fish, sizeClass = 'w-12 h-12') {
         <path d="M20 35c-8 6-10 14-4 19M26 37c-4 8-4 15 1 19M38 37c4 8 4 15-1 19M44 35c8 6 10 14 4 19"/>
       </g>
       <circle cx="26" cy="26" r="2.8" fill="#fef08a"/><circle cx="38" cy="26" r="2.8" fill="#fef08a"/>
-      <circle cx="26" cy="26" r="1.2" fill="#0f172a"/><circle cx="38" cy="26" r="1.2" fill="#0f172a"/>`
+      <circle cx="26" cy="26" r="1.2" fill="#0f172a"/><circle cx="38" cy="26" r="1.2" fill="#0f172a"/>`,
+    'hydras-serpent': `
+      <path d="M14 44c6 8 18 8 24-2 6-10 12-8 16-2" fill="none" stroke="#0f766e" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M18 39L14 21M24 38L26 16M30 40L37 22" stroke="#14b8a6" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="14" cy="19" r="3.5" fill="#0d9488" stroke="#fde047" stroke-width="1.4"/>
+      <circle cx="26" cy="14" r="4" fill="#0d9488" stroke="#fde047" stroke-width="1.4"/>
+      <circle cx="37" cy="20" r="3.5" fill="#0d9488" stroke="#fde047" stroke-width="1.4"/>
+      <circle cx="14" cy="19" r="1.1" fill="#fde047"/><circle cx="26" cy="14" r="1.2" fill="#fde047"/><circle cx="37" cy="20" r="1.1" fill="#fde047"/>`,
+    'cosmic-whale': `
+      <path d="M7 33c8-15 27-16 39-6l12-10-4 15 4 14-12-8c-12 10-31 8-39-5z" fill="#1e1b4b" stroke="#fde047" stroke-width="2"/>
+      <g fill="#fde047">
+        <circle cx="24" cy="27" r="1.5"/><circle cx="31" cy="24" r="1.8"/><circle cx="38" cy="29" r="1.5"/><circle cx="28" cy="34" r="1.4"/><circle cx="35" cy="36" r="1.7"/><circle cx="42" cy="33" r="1.3"/>
+      </g>
+      <circle cx="16" cy="31" r="2.4" fill="#38bdf8"/>`
   };
   const inner = shapes[id] || shapes['sardine'];
   return `<svg viewBox="0 0 64 64" class="${sizeClass}" fill="none" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
