@@ -92,7 +92,6 @@ function cancelWorldSkyPan() {
   }
   if (state.diverAnim) {
     state.diverAnim.worldPanning = false;
-    state.diverAnim.worldPanUiShown = false;
   }
 }
 
@@ -107,7 +106,7 @@ function triggerWorldSkyPan() {
 
   const welcomeEl = document.getElementById('worldSkyWelcome');
   if (welcomeEl) {
-    welcomeEl.classList.add('opacity-0', '-translate-y-6', 'scale-95', 'pointer-events-none');
+    welcomeEl.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
   }
 
   if (state.settings.reducedMotion) {
@@ -118,26 +117,22 @@ function triggerWorldSkyPan() {
   }
 
   state.diverAnim.worldPanning = true;
-  state.diverAnim.worldPanUiShown = false;
   state.diverAnim.worldPanStart = performance.now();
-  state.diverAnim.worldPanDuration = 1280;
+  state.diverAnim.worldPanDuration = 980;
   worldPanTimer = setTimeout(() => {
     worldPanTimer = null;
-    if (state.diverAnim.worldPanning && !state.diverAnim.worldPanUiShown) {
-      state.diverAnim.worldPanning = false;
-      state.diverAnim.worldPanUiShown = true;
-      state.worldSkyIntro = false;
-      if (state.phase === 'home' && state.view === 'daily') {
-        startDailyDive(0);
-      }
+    state.diverAnim.worldPanning = false;
+    state.worldSkyIntro = false;
+    if (state.phase === 'home' && state.view === 'daily') {
+      startDailyDive(0);
     }
-  }, state.diverAnim.worldPanDuration + 250);
+  }, state.diverAnim.worldPanDuration);
 }
 
-function startDive({ id, title, subtitle, mode, prompts, dateKey = null, keepWorldPan = false }) {
+function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   clearTimer();
   clearSouvenirPopupTimer();
-  if (!keepWorldPan) cancelWorldSkyPan();
+  cancelWorldSkyPan();
   state.worldSkyIntro = false;
   SoundFX.start();
   state.activeDive = {
@@ -172,7 +167,7 @@ function startDive({ id, title, subtitle, mode, prompts, dateKey = null, keepWor
   render();
 }
 
-function startDailyDive(archiveIdx = 0, opts = {}) {
+function startDailyDive(archiveIdx = 0) {
   const archive = getActiveDailyArchive(7);
   const d = archive[archiveIdx];
   const completedMap = getThemeCompleted();
@@ -211,8 +206,7 @@ function startDailyDive(archiveIdx = 0, opts = {}) {
     title: d.title,
     subtitle: `${prefix} #${d.number} · ${d.dateLabel}`,
     mode: archiveIdx === 0 ? 'daily' : 'archive',
-    prompts,
-    keepWorldPan: Boolean(opts.keepWorldPan)
+    prompts
   });
 }
 

@@ -3033,31 +3033,23 @@ function drawWorldStreet(ts) {
   const isBoosting = da.activePlunge && da.lastPts > 0;
   const boostAmt = Math.min(1, da.boostEnergy || 0);
 
-  // Camera POV: starts pointing at the sky ('Welcome to Atlasion'), then pans down smoothly to the boulevard
+  // Camera POV: starts pointing at the sky ('Welcome to Atlasion'), then pans down to the boulevard
   let skyFactor = 0;
-  if (da.worldPanning) {
-    const p = Math.min(1, (now - da.worldPanStart) / (da.worldPanDuration || 1280));
-    const eased = p < 0.5 ? 16 * Math.pow(p, 5) : 1 - Math.pow(-2 * p + 2, 5) / 2;
-    skyFactor = 1 - eased;
-    if (p >= 0.80 && !da.worldPanUiShown) {
-      da.worldPanUiShown = true;
-      state.worldSkyIntro = false;
-      if (typeof startDailyDive === 'function') startDailyDive(0, { keepWorldPan: true });
+  if (state.phase === 'home' && state.view === 'daily') {
+    if (da.worldPanning) {
+      const p = Math.min(1, (now - da.worldPanStart) / (da.worldPanDuration || 980));
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      skyFactor = 1 - eased;
+    } else if (state.worldSkyIntro) {
+      skyFactor = 1;
     }
-    if (p >= 1) {
-      da.worldPanning = false;
-      da.worldPanUiShown = false;
-      skyFactor = 0;
-    }
-  } else if (state.phase === 'home' && state.view === 'daily' && state.worldSkyIntro) {
-    skyFactor = 1;
   }
 
-  // Subpixel street horizon positioned cleanly inside the open scenic window above UI cards
+  // Street horizon positioned cleanly inside the open scenic window above UI cards
   const targetStreetY = (state.phase === 'home' && !da.worldPanning)
-    ? h * (w < 640 ? 0.39 : 0.37)
-    : h * (w < 640 ? 0.44 : 0.42);
-  const streetY = targetStreetY + skyFactor * (h - targetStreetY + 210);
+    ? Math.round(h * (w < 640 ? 0.39 : 0.37))
+    : Math.round(h * (w < 640 ? 0.44 : 0.42));
+  const streetY = Math.round(targetStreetY + skyFactor * (h - targetStreetY + 210));
   const pxPerMeter = 0.55;
   const planeAnchorX = w * 0.48;
 
@@ -3176,9 +3168,9 @@ function drawWorldStreet(ts) {
   }
 
   // 5. Landmark-Relevant Background Biomes (Cities, Bay, Olive Hills, Dunes, Moors, Canyons, Jungle, Peaks, Sakura & Ocean)
-  const worldOriginX = da.worldPanning
-    ? w * (0.34 + 0.14 * (1 - skyFactor))
-    : (state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter);
+  const worldOriginX = state.phase === 'home'
+    ? (da.worldPanning ? w * (0.34 + 0.14 * (1 - skyFactor)) : w * 0.34)
+    : planeAnchorX - distM * pxPerMeter;
   if (streetY - 210 <= h) {
     drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFactor, ts);
 
