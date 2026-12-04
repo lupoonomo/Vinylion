@@ -870,6 +870,127 @@ function buildWorldHouses() {
 
 const WORLD_HOUSES = buildWorldHouses();
 
+// --- Far-Distance Silhouette Houses (Further Back Parallax Layer Behind Full-Detail Houses) ---
+const SILHOUETTE_HOUSE_SHAPES = ['gable', 'stepped', 'mansard', 'dome', 'pagoda', 'aframe', 'windtower', 'turret'];
+
+function buildSilhouetteHouses() {
+  let seed = 79313;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const list = [];
+  let m = -2100;
+  let lastShape = null;
+  while (m <= 13500) {
+    const candidates = SILHOUETTE_HOUSE_SHAPES.filter(s => s !== lastShape);
+    const shape = candidates[Math.floor(nextRand() * candidates.length)];
+    lastShape = shape;
+    list.push({
+      distM: m,
+      shape,
+      scale: 0.46 + nextRand() * 0.16,
+      flip: nextRand() < 0.5 ? 1 : -1
+    });
+    m += 68 + nextRand() * 44;
+  }
+  return list;
+}
+
+const WORLD_SILHOUETTE_HOUSES = buildSilhouetteHouses();
+
+function drawSilhouetteHouse(c, sh, x, baseY, color) {
+  c.save();
+  c.globalAlpha = 1;
+  c.translate(x, baseY);
+  c.scale(sh.scale * sh.flip, sh.scale);
+  c.fillStyle = color;
+
+  // Base extends +4px downward so silhouette sits firmly embedded behind the sidewalk
+  switch (sh.shape) {
+    case 'stepped': {
+      c.beginPath();
+      c.moveTo(-14, 4); c.lineTo(-14, -40);
+      c.lineTo(-10, -40); c.lineTo(-10, -46);
+      c.lineTo(-6, -46); c.lineTo(-6, -52);
+      c.lineTo(6, -52); c.lineTo(6, -46);
+      c.lineTo(10, -46); c.lineTo(10, -40);
+      c.lineTo(14, -40); c.lineTo(14, 4);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'mansard': {
+      c.beginPath();
+      c.moveTo(-21, 4); c.lineTo(-21, -44);
+      c.lineTo(-16, -56); c.lineTo(-10, -56); c.lineTo(-10, -59); c.lineTo(-5, -59); c.lineTo(-5, -56);
+      c.lineTo(5, -56); c.lineTo(5, -59); c.lineTo(10, -59); c.lineTo(10, -56); c.lineTo(16, -56);
+      c.lineTo(21, -44); c.lineTo(21, 4);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'dome': {
+      c.fillRect(-20, -28, 40, 32);
+      c.beginPath();
+      c.arc(6, -28, 10, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.fillRect(-17, -34, 6, 6);
+      break;
+    }
+    case 'pagoda': {
+      c.fillRect(-20, -26, 40, 30);
+      c.beginPath();
+      c.moveTo(-28, -25);
+      c.quadraticCurveTo(-15, -28, 0, -44);
+      c.quadraticCurveTo(15, -28, 28, -25);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'aframe': {
+      c.fillRect(-16, -16, 32, 20);
+      c.beginPath();
+      c.moveTo(-23, -15); c.lineTo(0, -48); c.lineTo(23, -15);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'windtower': {
+      c.fillRect(-21, -28, 42, 32);
+      c.fillRect(-9, -54, 18, 28);
+      c.fillRect(-11, -56, 22, 3);
+      break;
+    }
+    case 'turret': {
+      c.fillRect(-19, -34, 38, 38);
+      c.beginPath();
+      c.moveTo(-21, -34); c.lineTo(-5, -52); c.lineTo(9, -34);
+      c.closePath();
+      c.fill();
+      c.fillRect(8, -46, 10, 14);
+      c.beginPath();
+      c.moveTo(6, -46); c.lineTo(13, -60); c.lineTo(20, -46);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'gable':
+    default: {
+      c.fillRect(-20, -28, 40, 32);
+      c.beginPath();
+      c.moveTo(-24, -27); c.lineTo(0, -46); c.lineTo(24, -27);
+      c.closePath();
+      c.fill();
+      c.fillRect(9, -46, 5, 16);
+      break;
+    }
+  }
+
+  c.restore();
+}
+
 // --- Well-Known Global Buildings & Architectural Icons (Mid-ground Between Wonders) ---
 const WORLD_BUILDINGS = [
   { distM: -920, type: 'windmill',       scale: 0.86 },
@@ -3023,6 +3144,17 @@ function drawWorldStreet(ts) {
   // 5. Landmark-Relevant Background Biomes (Cities, Bay, Olive Hills, Dunes, Moors, Canyons, Jungle, Peaks, Sakura & Ocean)
   const worldOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter;
   drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFactor, ts);
+
+  // 5a. Far-Distance Silhouette Houses (slower parallax so they read further away from the camera)
+  const silOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter * 0.62;
+  for (const sh of WORLD_SILHOUETTE_HOUSES) {
+    const sx = silOriginX + sh.distM * pxPerMeter;
+    if (sx < -80 || sx > w + 80) continue;
+    const mAtX = (sx - worldOriginX) / pxPerMeter;
+    const sc = getBlendedBiomeColor(getBiomeBlendAt(mAtX), 'nearDay', 'nearNight', nightFactor);
+    const silColor = `rgb(${Math.round(sc[0] * 0.72)}, ${Math.round(sc[1] * 0.72)}, ${Math.round(sc[2] * 0.72)})`;
+    drawSilhouetteHouse(c, sh, sx, streetY - 11, silColor);
+  }
 
   // 5b. Distant Houses From Around the World (recessed quietly in the background)
   const houseOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter * 0.80;
