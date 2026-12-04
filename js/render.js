@@ -62,8 +62,8 @@ function renderHomeDaily() {
   state.targetDepthMeters = completed ? completed.score * 10 : 400;
 
   return `
-    <!-- Open Ocean Window Spacer (lets the boat, fisherman & radio shine on the start screen!) -->
-    <div class="h-32 sm:h-36 pointer-events-none"></div>
+    <!-- Open Ocean Window Spacer (35% sky / 65% ocean; keeps boat & fisherman clear of cards) -->
+    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-4rem)] min-h-[112px] pointer-events-none"></div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
       <!-- Hero Card -->
       <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-5 sm:p-8 pop-in overflow-hidden">
@@ -152,7 +152,7 @@ function renderHomeDaily() {
 function renderUnlimitedView() {
   state.targetDepthMeters = 900;
   return `
-    <div class="h-32 sm:h-36 pointer-events-none"></div>
+    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-4rem)] min-h-[112px] pointer-events-none"></div>
     <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 text-center pop-in">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}

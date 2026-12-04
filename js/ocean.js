@@ -1145,10 +1145,8 @@ function drawOcean(ts) {
   const scrollBoost = isPlunging ? (1 + plungeVel * 0.24) : 1;
 
   const pxPerMeter = 0.28;
-  // Place the boat/hook focal zone in the open upper ocean window above the cards!
-  const diverY = state.phase === 'home'
-    ? Math.max(170, Math.min(212, h * 0.245))
-    : h * 0.30;
+  // Set the 0m waterline at 35% of viewport height (35% sky, 65% ocean)
+  const diverY = h * 0.35;
   const waterlineY = diverY + (0 - depthM) * pxPerMeter;
   const waterTopY = Math.max(0, waterlineY);
 
