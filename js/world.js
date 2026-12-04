@@ -535,14 +535,14 @@ function createRoadCar(w, lastModel, lastColorName) {
   const model = pickDifferentItem(ROAD_CAR_MODELS, lastModel, m => m);
   const color = pickDifferentItem(ROAD_CAR_COLORS, lastColorName, col => col.name);
   const dir = Math.random() < 0.5 ? 1 : -1;
-  const baseSpeed = model === 'sports' ? 205 : (model === 'van' || model === 'pickup' ? 145 : 170);
+  const baseSpeed = model === 'sports' ? 230 : (model === 'van' || model === 'pickup' ? 165 : 190);
   const speed = baseSpeed + Math.random() * 45;
   return {
     model,
     color,
     dir,
     speed,
-    x: dir === 1 ? -115 : w + 115,
+    x: dir === 1 ? -180 : w + 180,
     wheelPhase: Math.random() * Math.PI * 2
   };
 }
@@ -1012,15 +1012,15 @@ function updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor,
   // Keep car grounded on the asphalt relative to camera scroll (ignoring instant resets)
   const scrollShift = Math.abs(deltaDistM) < 120 ? deltaDistM * pxPerMeter : 0;
   car.x += car.dir * car.speed * dtSec - scrollShift;
-  const wheelR = (car.model === 'suv' || car.model === 'pickup') ? 6.1 : 5.4;
-  car.wheelPhase += (car.speed * dtSec) / wheelR;
 
-  // Far lane (above yellow dashed line) vs near lane (below dashed line)
-  const wheelY = car.dir === -1 ? roadTop + 19 : roadTop + 33;
-  const scale = car.dir === -1 ? 0.94 : 1.04;
+  // Far lane (above yellow dashed line) vs near lane (below dashed line), scaled to match character & streetlamps
+  const wheelY = car.dir === -1 ? roadTop + 20 : roadTop + 38;
+  const scale = car.dir === -1 ? 1.65 : 1.8;
+  const wheelR = (car.model === 'suv' || car.model === 'pickup') ? 6.1 : 5.4;
+  car.wheelPhase += (car.speed * dtSec) / (wheelR * scale);
   drawRoadCar(c, car, wheelY, scale, nightFactor, ts);
 
-  if (car.x < -170 || car.x > w + 170) {
+  if (car.x < -240 || car.x > w + 240) {
     cs.activeCar = null;
     cs.nextSpawnAt = now + getRandomCarIntervalMs();
   }
