@@ -197,71 +197,55 @@ function initDiveCreatures() {
   if (state.diverAnim.creatures.length > 0) return;
   const list = [];
   const presets = [
-    // Sunlight Surface (0m - 1,400m)
-    { depthM: 120,  type: 'seahorse',     size: 13, layer: 0.85, dir: 1 },
-    { depthM: 180,  type: 'school',       size: 11, layer: 0.65, dir: 1 },
-    { depthM: 250,  type: 'dolphin',      size: 32, layer: 0.72, dir: -1 },
-    { depthM: 340,  type: 'turtle',       size: 22, layer: 0.78, dir: -1 },
-    { depthM: 430,  type: 'puffer',       size: 16, layer: 0.86, dir: 1 },
-    { depthM: 520,  type: 'school',       size: 10, layer: 0.55, dir: -1 },
-    { depthM: 640,  type: 'stingray',     size: 28, layer: 0.62, dir: 1 },
-    { depthM: 760,  type: 'shark',        size: 38, layer: 0.52, dir: 1 },
-    { depthM: 880,  type: 'dolphin',      size: 29, layer: 0.66, dir: 1 },
-    { depthM: 980,  type: 'turtle',       size: 19, layer: 0.72, dir: 1 },
-    { depthM: 1080, type: 'puffer',       size: 15, layer: 0.82, dir: -1 },
-    { depthM: 1180, type: 'school',       size: 11, layer: 0.6,  dir: -1 },
-    { depthM: 1300, type: 'swordfish',    size: 34, layer: 0.68, dir: -1 },
-    // FM Twilight (1,200m - 2,800m)
-    { depthM: 1420, type: 'manta',        size: 34, layer: 0.62, dir: 1 },
-    { depthM: 1560, type: 'orca',         size: 52, layer: 0.48, dir: 1 },
-    { depthM: 1680, type: 'jelly',        size: 17, layer: 0.88, dir: 1 },
-    { depthM: 1800, type: 'hammerhead',   size: 36, layer: 0.58, dir: -1 },
-    { depthM: 1920, type: 'whale',        size: 74, layer: 0.42, dir: -1 },
-    { depthM: 2060, type: 'swordfish',    size: 36, layer: 0.64, dir: 1 },
-    { depthM: 2180, type: 'jelly',        size: 14, layer: 0.82, dir: -1 },
-    { depthM: 2320, type: 'stingray',     size: 30, layer: 0.66, dir: -1 },
-    { depthM: 2450, type: 'shark',        size: 34, layer: 0.5,  dir: -1 },
-    { depthM: 2560, type: 'orca',         size: 48, layer: 0.45, dir: -1 },
-    { depthM: 2680, type: 'manta',        size: 30, layer: 0.7,  dir: 1 },
-    // B-Side Reef (2,800m - 4,200m)
-    { depthM: 2800, type: 'nautilus',     size: 18, layer: 0.84, dir: 1 },
-    { depthM: 2920, type: 'squid',        size: 32, layer: 0.68, dir: 1 },
-    { depthM: 3050, type: 'eel',          size: 34, layer: 0.74, dir: -1 },
-    { depthM: 3180, type: 'jelly',        size: 19, layer: 0.9,  dir: -1 },
-    { depthM: 3310, type: 'hammerhead',   size: 34, layer: 0.54, dir: 1 },
-    { depthM: 3450, type: 'lantern',      size: 13, layer: 0.75, dir: 1 },
-    { depthM: 3580, type: 'narwhal',      size: 44, layer: 0.56, dir: -1 },
-    { depthM: 3720, type: 'whale',        size: 68, layer: 0.38, dir: 1 },
-    { depthM: 3850, type: 'nautilus',     size: 20, layer: 0.82, dir: -1 },
-    { depthM: 3980, type: 'squid',        size: 36, layer: 0.6,  dir: -1 },
-    { depthM: 4120, type: 'eel',          size: 38, layer: 0.7,  dir: 1 },
+    // Sunlight Surface (0m - 1,400m) — sparse & calm
+    { depthM: 260,  type: 'school',        size: 11, layer: 0.65, dir: 1 },
+    { depthM: 520,  type: 'turtle',        size: 21, layer: 0.78, dir: -1 },
+    { depthM: 820,  type: 'dolphin',       size: 31, layer: 0.68, dir: 1 },
+    { depthM: 1120, type: 'stingray',      size: 27, layer: 0.62, dir: -1 },
+    { depthM: 1350, type: 'puffer',        size: 15, layer: 0.82, dir: 1 },
+    // FM Twilight (1,400m - 2,800m)
+    { depthM: 1550, type: 'manta',         size: 34, layer: 0.62, dir: 1 },
+    { depthM: 1820, type: 'swordfish',     size: 35, layer: 0.64, dir: -1 },
+    { depthM: 2050, type: 'whale',         size: 72, layer: 0.42, dir: -1 },
+    { depthM: 2280, type: 'hammerhead',    size: 35, layer: 0.56, dir: 1 },
+    { depthM: 2500, type: 'orca',          size: 50, layer: 0.46, dir: -1 },
+    { depthM: 2700, type: 'jelly',         size: 16, layer: 0.86, dir: 1 },
+    // B-Side Reef / Bathypelagic (2,800m - 4,200m)
+    { depthM: 2880, type: 'nautilus',      size: 18, layer: 0.84, dir: 1 },
+    { depthM: 3040, type: 'coelacanth',    size: 30, layer: 0.66, dir: -1 },
+    { depthM: 3200, type: 'squid',         size: 33, layer: 0.68, dir: 1 },
+    { depthM: 3380, type: 'lantern',       size: 14, layer: 0.76, dir: 1 },
+    { depthM: 3560, type: 'eel',           size: 36, layer: 0.72, dir: -1 },
+    { depthM: 3740, type: 'vampire-squid', size: 24, layer: 0.8,  dir: 1 },
+    { depthM: 3920, type: 'jelly',         size: 19, layer: 0.9,  dir: -1 },
+    { depthM: 4080, type: 'oarfish',       size: 46, layer: 0.55, dir: -1 },
     // Midnight Trench (4,200m - 5,600m)
-    { depthM: 4260, type: 'angler',       size: 24, layer: 0.8,  dir: 1 },
-    { depthM: 4390, type: 'dumbo',        size: 18, layer: 0.86, dir: 1 },
-    { depthM: 4520, type: 'oarfish',      size: 46, layer: 0.55, dir: -1 },
-    { depthM: 4660, type: 'siphonophore', size: 36, layer: 0.76, dir: -1 },
-    { depthM: 4800, type: 'jelly',        size: 20, layer: 0.85, dir: 1 },
-    { depthM: 4940, type: 'narwhal',      size: 42, layer: 0.52, dir: 1 },
-    { depthM: 5080, type: 'lantern',      size: 14, layer: 0.72, dir: -1 },
-    { depthM: 5220, type: 'dumbo',        size: 20, layer: 0.84, dir: -1 },
-    { depthM: 5360, type: 'squid',        size: 40, layer: 0.58, dir: 1 },
-    { depthM: 5520, type: 'eel',          size: 40, layer: 0.68, dir: -1 },
+    { depthM: 4240, type: 'angler',        size: 24, layer: 0.8,  dir: 1 },
+    { depthM: 4400, type: 'dumbo',         size: 19, layer: 0.86, dir: 1 },
+    { depthM: 4560, type: 'gulper',        size: 38, layer: 0.72, dir: -1 },
+    { depthM: 4720, type: 'sea-angel',     size: 16, layer: 0.88, dir: 1 },
+    { depthM: 4880, type: 'siphonophore',  size: 38, layer: 0.76, dir: -1 },
+    { depthM: 5040, type: 'lantern',       size: 15, layer: 0.74, dir: -1 },
+    { depthM: 5200, type: 'vampire-squid', size: 26, layer: 0.78, dir: -1 },
+    { depthM: 5360, type: 'oarfish',       size: 50, layer: 0.54, dir: 1 },
+    { depthM: 5520, type: 'coelacanth',    size: 34, layer: 0.62, dir: 1 },
     // Abyssal Crate (5,600m - 7,200m)
-    { depthM: 5680, type: 'angler',       size: 26, layer: 0.82, dir: -1 },
-    { depthM: 5830, type: 'siphonophore', size: 42, layer: 0.78, dir: 1 },
-    { depthM: 5980, type: 'jelly',        size: 22, layer: 0.9,  dir: 1 },
-    { depthM: 6140, type: 'dumbo',        size: 21, layer: 0.85, dir: 1 },
-    { depthM: 6300, type: 'oarfish',      size: 52, layer: 0.52, dir: 1 },
-    { depthM: 6480, type: 'siphonophore', size: 46, layer: 0.72, dir: -1 },
-    { depthM: 6650, type: 'angler',       size: 28, layer: 0.78, dir: 1 },
-    { depthM: 6810, type: 'narwhal',      size: 46, layer: 0.48, dir: -1 },
-    { depthM: 6950, type: 'squid',        size: 44, layer: 0.62, dir: -1 },
-    { depthM: 7100, type: 'blue-whale',   size: 145, layer: 0.42, dir: 1 }
+    { depthM: 5680, type: 'angler',        size: 26, layer: 0.82, dir: -1 },
+    { depthM: 5840, type: 'sea-angel',     size: 18, layer: 0.88, dir: -1 },
+    { depthM: 6000, type: 'siphonophore',  size: 42, layer: 0.78, dir: 1 },
+    { depthM: 6160, type: 'gulper',        size: 42, layer: 0.7,  dir: 1 },
+    { depthM: 6320, type: 'dumbo',         size: 21, layer: 0.85, dir: 1 },
+    { depthM: 6480, type: 'jelly',         size: 22, layer: 0.9,  dir: -1 },
+    { depthM: 6640, type: 'oarfish',       size: 54, layer: 0.52, dir: 1 },
+    { depthM: 6790, type: 'vampire-squid', size: 28, layer: 0.76, dir: 1 },
+    { depthM: 6930, type: 'angler',        size: 28, layer: 0.8,  dir: 1 },
+    { depthM: 7100, type: 'blue-whale',    size: 145, layer: 0.42, dir: 1 }
   ];
 
   const speedMults = {
-    whale: 0.5, 'blue-whale': 0.36, narwhal: 0.65, seahorse: 0.55, nautilus: 0.65,
-    siphonophore: 0.55, dumbo: 0.7, puffer: 0.75,
+    whale: 0.5, 'blue-whale': 0.36, nautilus: 0.65, coelacanth: 0.6,
+    siphonophore: 0.55, dumbo: 0.7, 'sea-angel': 0.65, puffer: 0.75,
+    'vampire-squid': 0.8, gulper: 0.85,
     shark: 1.3, hammerhead: 1.25, swordfish: 1.55, dolphin: 1.45, orca: 1.25
   };
 
@@ -971,6 +955,116 @@ function drawCreatureSilhouette(c, cr, ts, depthRatio) {
     c.beginPath();
     c.arc(s * 0.96, s * 0.01, 2.5, 0, Math.PI * 2);
     c.fill();
+  } else if (cr.type === 'gulper') {
+    c.scale(cr.dir, 1);
+    const jaw = 0.25 + Math.abs(Math.sin(ts * 0.0025 + cr.phase)) * 0.25;
+    // Large hinged pelican-like jaw
+    c.fillStyle = 'rgba(30, 27, 75, 0.88)';
+    c.strokeStyle = 'rgba(244, 114, 182, 0.42)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(s * 0.9, -s * 0.14);
+    c.quadraticCurveTo(s * 0.5, -s * 0.3, s * 0.15, -s * 0.08);
+    c.lineTo(s * 0.2, s * 0.14);
+    c.quadraticCurveTo(s * 0.58, s * (0.36 + jaw * 0.22), s * 0.92, s * jaw);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    // Long whip-like undulating tail with glowing lure at the tip
+    c.strokeStyle = 'rgba(49, 46, 129, 0.9)';
+    c.lineWidth = 3.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    let tailX = s * 0.16;
+    let tailY = 0;
+    c.moveTo(tailX, tailY);
+    for (let i = 1; i <= 10; i++) {
+      tailX = s * 0.16 - i * (s * 0.18);
+      tailY = Math.sin(ts * 0.005 + i * 0.65 + cr.phase) * 5.5;
+      c.lineTo(tailX, tailY);
+    }
+    c.stroke();
+    c.fillStyle = 'rgba(244, 114, 182, 0.9)';
+    c.beginPath();
+    c.arc(tailX, tailY, 2.8, 0, Math.PI * 2);
+    c.fill();
+  } else if (cr.type === 'sea-angel') {
+    const wing = Math.sin(ts * 0.007 + cr.phase) * 0.48;
+    c.fillStyle = 'rgba(168, 85, 247, 0.36)';
+    c.strokeStyle = 'rgba(233, 213, 255, 0.45)';
+    c.lineWidth = 1.1;
+    // Translucent tapered body
+    c.beginPath();
+    c.moveTo(0, -s * 0.8);
+    c.quadraticCurveTo(s * 0.34, -s * 0.2, 0, s * 0.95);
+    c.quadraticCurveTo(-s * 0.34, -s * 0.2, 0, -s * 0.8);
+    c.fill();
+    c.stroke();
+    // Flapping angel wings
+    for (const side of [-1, 1]) {
+      c.save();
+      c.translate(side * s * 0.16, -s * 0.1);
+      c.rotate(side * wing);
+      c.fillStyle = 'rgba(56, 189, 248, 0.34)';
+      c.beginPath();
+      c.ellipse(side * s * 0.48, 0, s * 0.5, s * 0.24, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    }
+    // Glowing inner core
+    c.fillStyle = 'rgba(253, 224, 71, 0.72)';
+    c.beginPath();
+    c.arc(0, -s * 0.25, s * 0.16, 0, Math.PI * 2);
+    c.fill();
+  } else if (cr.type === 'coelacanth') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = 'rgba(30, 58, 138, 0.78)';
+    c.strokeStyle = 'rgba(165, 243, 252, 0.32)';
+    c.lineWidth = 1.3;
+    const wag = Math.sin(ts * 0.0035 + cr.phase) * 2.5;
+    c.beginPath();
+    c.moveTo(s * 1.0, 0);
+    c.quadraticCurveTo(s * 0.45, -s * 0.4, -s * 0.6, -s * 0.18);
+    c.lineTo(-s * 1.18, -s * 0.36 + wag);
+    c.lineTo(-s * 1.24, wag * 0.4);
+    c.lineTo(-s * 1.18, s * 0.36 + wag);
+    c.lineTo(-s * 0.6, s * 0.18);
+    c.quadraticCurveTo(s * 0.45, s * 0.38, s * 1.0, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    // Lobed fins
+    c.beginPath();
+    c.ellipse(s * 0.05, -s * 0.36, s * 0.24, s * 0.12, -0.45, 0, Math.PI * 2);
+    c.ellipse(-s * 0.15, s * 0.34, s * 0.22, s * 0.11, 0.45, 0, Math.PI * 2);
+    c.fill();
+    // Pale prehistoric scale speckles
+    c.fillStyle = 'rgba(165, 243, 252, 0.45)';
+    for (const [px, py] of [[0.35, -0.06], [0.1, 0.08], [-0.2, -0.05], [-0.4, 0.06]]) {
+      c.beginPath();
+      c.arc(s * px, s * py, 1.5, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (cr.type === 'vampire-squid') {
+    c.scale(cr.dir, 1);
+    const pulse = Math.sin(ts * 0.004 + cr.phase) * 0.15;
+    c.fillStyle = 'rgba(159, 18, 57, 0.62)';
+    c.strokeStyle = 'rgba(253, 164, 175, 0.4)';
+    c.lineWidth = 1.3;
+    // Bell & webbed velvet cloak
+    c.beginPath();
+    c.moveTo(s * 0.9, 0);
+    c.quadraticCurveTo(s * 0.45, -s * (0.48 + pulse * 0.3), -s * 0.45, -s * (0.42 + pulse));
+    c.quadraticCurveTo(-s * 0.28, 0, -s * 0.45, s * (0.42 + pulse));
+    c.quadraticCurveTo(s * 0.45, s * (0.48 + pulse * 0.3), s * 0.9, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    // Glowing sapphire eye
+    c.fillStyle = 'rgba(56, 189, 248, 0.9)';
+    c.beginPath();
+    c.arc(s * 0.22, -s * 0.12, 2.2, 0, Math.PI * 2);
+    c.fill();
   }
   c.restore();
 }
@@ -1051,8 +1145,10 @@ function drawOcean(ts) {
   const scrollBoost = isPlunging ? (1 + plungeVel * 0.24) : 1;
 
   const pxPerMeter = 0.28;
-  // Place the boat/hook focal zone cleanly in the upper-third so the floating prompt pop-up sits below it!
-  const diverY = state.phase === 'home' ? h * 0.26 : h * 0.30;
+  // Place the boat/hook focal zone in the open upper ocean window above the cards!
+  const diverY = state.phase === 'home'
+    ? Math.max(170, Math.min(212, h * 0.245))
+    : h * 0.30;
   const waterlineY = diverY + (0 - depthM) * pxPerMeter;
   const waterTopY = Math.max(0, waterlineY);
 
@@ -1408,7 +1504,12 @@ function drawOcean(ts) {
   }
 
   // 10A. Boat & Angler Character floating on the 0m Ocean Surface!
-  const boatX = diverX - 54;
+  if (typeof da.boatOffsetX !== 'number') da.boatOffsetX = state.phase === 'home' ? 0 : -54;
+  const targetBoatOffset = state.phase === 'home' ? 0 : -54;
+  da.boatOffsetX = state.settings.reducedMotion
+    ? targetBoatOffset
+    : da.boatOffsetX + (targetBoatOffset - da.boatOffsetX) * 0.1;
+  const boatX = diverX + da.boatOffsetX;
   const boatWaveY = waterlineY + (state.settings.reducedMotion ? 0 : Math.sin(boatX * 0.02 + (ts || 0) * 0.0034) * 4.5);
   const boatRock = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0024) * 0.07;
   let rodTipX = diverX;
