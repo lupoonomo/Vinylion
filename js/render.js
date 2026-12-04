@@ -63,35 +63,35 @@ function renderHomeDaily() {
 
   return `
     <!-- Open Ocean Window Spacer (35% sky / 65% ocean; keeps boat & fisherman clear of cards) -->
-    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-4rem)] min-h-[112px] pointer-events-none"></div>
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px] pointer-events-none"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mb-4 sm:mb-6">
       <!-- Hero Card -->
-      <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-5 sm:p-8 pop-in overflow-hidden">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-4">
+      <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-6 pop-in overflow-hidden">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-3">
           <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400 animate-pulse"></span>
           <span>Daily Dive #${today.number}</span>
           <span class="text-slate-500">·</span>
           <span>${today.dateLabel}</span>
         </div>
-        <h1 class="font-display text-3xl sm:text-[2.65rem] font-extrabold text-white leading-[1.08]">
+        <h1 class="font-display text-2xl sm:text-[2.15rem] font-extrabold text-white leading-[1.1]">
           How deep is your <span class="bg-gradient-to-r from-sky-300 via-teal-200 to-fuchsia-400 bg-clip-text text-transparent">music knowledge?</span>
         </h1>
-        <p class="mt-3.5 text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl">
+        <p class="mt-2.5 text-slate-300 text-sm leading-relaxed max-w-xl">
           Answer <strong class="text-white">7 music prompts</strong> in 25 seconds each. Obvious Top 40 hits keep you near the surface—dig for rare B-sides and deep cuts to plunge down to <strong class="text-sky-300 font-mono-num">7,000m</strong>.
         </p>
 
-        <div class="mt-5 sm:mt-6 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
-          <button id="startDailyBtn" type="button" class="btn-neon w-full sm:w-auto px-5 sm:px-6 py-3.5 rounded-2xl font-display font-extrabold text-sm sm:text-base text-white flex items-center justify-center gap-2 whitespace-nowrap">
+        <div class="mt-4 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+          <button id="startDailyBtn" type="button" class="btn-neon w-full sm:w-auto px-5 py-3 rounded-2xl font-display font-extrabold text-sm sm:text-base text-white flex items-center justify-center gap-2 whitespace-nowrap">
             <span>${completed ? 'View Today\'s Recap' : 'Start Daily Dive'}</span>
             <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
           </button>
-          <button id="quickUnlimitedBtn" type="button" class="w-full sm:w-auto px-5 py-3.5 rounded-2xl font-bold text-sm bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-slate-600/50 hover:border-sky-400/40 transition-all text-center">
+          <button id="quickUnlimitedBtn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-2xl font-bold text-sm bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-slate-600/50 hover:border-sky-400/40 transition-all text-center">
             Play Unlimited
           </button>
         </div>
 
         ${completed ? `
-          <div class="mt-4 sm:mt-5 p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
+          <div class="mt-3.5 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div class="min-w-0">
               <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Completed Today</div>
               <div class="text-xs sm:text-sm text-slate-200 mt-0.5 font-medium leading-snug">
@@ -103,42 +103,42 @@ function renderHomeDaily() {
         ` : ''}
 
         <!-- Quick Stats Strip -->
-        <div class="mt-5 sm:mt-6 pt-4 sm:pt-5 border-t border-slate-700/50 grid grid-cols-3 gap-2 sm:gap-3 text-center">
-          <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
-            <div class="font-mono-num text-lg sm:text-xl font-bold text-sky-300">${state.stats.streak}</div>
+        <div class="mt-4 pt-3.5 border-t border-slate-700/50 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+          <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
+            <div class="font-mono-num text-lg font-bold text-sky-300">${state.stats.streak}</div>
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Streak</div>
           </div>
-          <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
-            <div class="font-mono-num text-base sm:text-xl font-bold text-fuchsia-300 truncate">${(state.stats.bestScore * 10).toLocaleString()}m</div>
+          <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
+            <div class="font-mono-num text-base sm:text-lg font-bold text-fuchsia-300 truncate">${(state.stats.bestScore * 10).toLocaleString()}m</div>
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Deepest</div>
           </div>
-          <div class="rounded-xl bg-slate-900/60 p-2.5 sm:p-3 border border-slate-800">
-            <div class="font-mono-num text-lg sm:text-xl font-bold text-teal-300">${state.stats.divesCompleted}</div>
+          <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
+            <div class="font-mono-num text-lg font-bold text-teal-300">${state.stats.divesCompleted}</div>
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Dives</div>
           </div>
         </div>
       </section>
 
       <!-- Rarity Tier Guide Card -->
-      <aside class="lg:col-span-5 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 pop-in">
-        <div class="flex items-center justify-between flex-wrap gap-1 mb-3.5 sm:mb-4">
+      <aside class="lg:col-span-5 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 pop-in">
+        <div class="flex items-center justify-between flex-wrap gap-1 mb-2.5 sm:mb-3">
           <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">Rarity Scoring Tiers</h2>
           <span class="text-[11px] sm:text-xs text-slate-400">1 pt = 10m depth</span>
         </div>
-        <div class="space-y-2">
+        <div class="space-y-1.5">
           ${[100, 85, 60, 30, 15, 10, 0].map(pts => {
             const t = TIERS[pts];
             return `
-              <div class="tier-row flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-slate-900/70 border border-slate-800/90">
+              <div class="tier-row flex items-center justify-between gap-2 px-2.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/70 border border-slate-800/90">
                 <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-7 h-7 rounded-lg bg-slate-950/80 border border-slate-700/60 flex items-center justify-center shrink-0">${getTierIcon(pts, 'w-4 h-4')}</span>
+                  <span class="w-6 h-6 rounded-lg bg-slate-950/80 border border-slate-700/60 flex items-center justify-center shrink-0">${getTierIcon(pts, 'w-3.5 h-3.5')}</span>
                   <div class="min-w-0">
-                    <div class="text-xs sm:text-sm font-bold text-white leading-tight">${t.name}</div>
-                    <div class="text-[11px] text-slate-400 leading-snug mt-0.5">${t.desc}</div>
+                    <div class="text-xs sm:text-[13px] font-bold text-white leading-tight">${t.name}</div>
+                    <div class="text-[10.5px] sm:text-[11px] text-slate-400 leading-tight mt-0.5">${t.desc}</div>
                   </div>
                 </div>
                 <div class="text-right shrink-0">
-                  <span class="inline-block px-2 py-0.5 rounded-md text-xs font-mono-num font-bold ${t.css}">${t.pts} pts</span>
+                  <span class="inline-block px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono-num font-bold ${t.css}">${t.pts} pts</span>
                 </div>
               </div>
             `;
@@ -152,8 +152,8 @@ function renderHomeDaily() {
 function renderUnlimitedView() {
   state.targetDepthMeters = 900;
   return `
-    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-4rem)] min-h-[112px] pointer-events-none"></div>
-    <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 text-center pop-in">
+    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px] pointer-events-none"></div>
+    <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 text-center pop-in mb-4 sm:mb-6">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
       </div>
