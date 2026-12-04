@@ -49,6 +49,335 @@ function getWorldSkyPalette(distM) {
   return { top: last.top, mid: last.mid, bot: last.bot };
 }
 
+// --- Landmark-Relevant World Biomes (Smoothly Transitioning Behind the Skyline) ---
+const WORLD_BIOMES = {
+  metropolis: {
+    farDay: [78, 114, 152], farNight: [22, 34, 66],
+    nearDay: [54, 96, 92],  nearNight: [18, 42, 54],
+    shape: 'hills', water: { day: [56, 138, 184], night: [20, 48, 86] }
+  },
+  bay: {
+    farDay: [134, 146, 112], farNight: [34, 48, 68],
+    nearDay: [110, 128, 78], nearNight: [26, 44, 58],
+    shape: 'cliffs', water: { day: [36, 126, 176], night: [14, 44, 82] }
+  },
+  mediterranean: {
+    farDay: [118, 138, 96],  farNight: [30, 44, 62],
+    nearDay: [88, 118, 66],  nearNight: [24, 48, 46],
+    shape: 'hills'
+  },
+  desert: {
+    farDay: [218, 154, 78],  farNight: [62, 44, 54],
+    nearDay: [192, 116, 46], nearNight: [48, 34, 44],
+    shape: 'dunes'
+  },
+  moor: {
+    farDay: [82, 118, 108],  farNight: [24, 42, 58],
+    nearDay: [58, 98, 78],   nearNight: [18, 44, 46],
+    shape: 'hills'
+  },
+  canyon: {
+    farDay: [188, 96, 86],   farNight: [68, 32, 48],
+    nearDay: [154, 66, 58],  nearNight: [52, 24, 38],
+    shape: 'canyon'
+  },
+  river: {
+    farDay: [64, 128, 108],  farNight: [20, 48, 56],
+    nearDay: [44, 108, 82],  nearNight: [16, 46, 48],
+    shape: 'hills', water: { day: [46, 148, 168], night: [24, 58, 92] }
+  },
+  jungle: {
+    farDay: [38, 114, 82],   farNight: [14, 44, 46],
+    nearDay: [22, 88, 58],   nearNight: [10, 36, 36],
+    shape: 'lush'
+  },
+  mountains: {
+    farDay: [88, 108, 138],  farNight: [28, 38, 68],
+    nearDay: [62, 82, 108],  nearNight: [20, 30, 56],
+    shape: 'peaks'
+  },
+  sakura: {
+    farDay: [112, 114, 152], farNight: [32, 34, 68],
+    nearDay: [84, 96, 118],  nearNight: [24, 30, 58],
+    shape: 'peaks'
+  },
+  ocean: {
+    farDay: [64, 124, 148],  farNight: [18, 42, 74],
+    nearDay: [48, 102, 118], nearNight: [14, 36, 64],
+    shape: 'cliffs', water: { day: [26, 118, 172], night: [12, 42, 84] }
+  }
+};
+
+const WORLD_BIOME_ZONES = [
+  { maxM: 1020,  id: 'metropolis' },    // Big Ben, Eiffel Tower, Statue of Liberty
+  { maxM: 1520,  id: 'bay' },           // Golden Gate Bridge
+  { maxM: 2440,  id: 'mediterranean' }, // Colosseum, Tower of Pisa
+  { maxM: 2940,  id: 'desert' },        // Pyramids of Giza
+  { maxM: 3440,  id: 'mediterranean' }, // Parthenon
+  { maxM: 3920,  id: 'moor' },          // Stonehenge
+  { maxM: 4410,  id: 'canyon' },        // Petra Treasury
+  { maxM: 4910,  id: 'river' },         // Taj Mahal
+  { maxM: 5900,  id: 'jungle' },        // Christ the Redeemer, Chichen Itza
+  { maxM: 6880,  id: 'mountains' },     // Machu Picchu, Great Wall
+  { maxM: 7380,  id: 'jungle' },        // Angkor Wat
+  { maxM: 7880,  id: 'sakura' },        // Mt. Fuji & Pagoda
+  { maxM: 8360,  id: 'ocean' },         // Sydney Opera House
+  { maxM: 8860,  id: 'desert' },        // Burj Khalifa
+  { maxM: 99999, id: 'ocean' }          // Rapa Nui Moai & Pacific Horizon
+];
+
+function getBiomeBlendAt(distM) {
+  const halfBlend = 125;
+  for (let i = 0; i < WORLD_BIOME_ZONES.length; i++) {
+    const z = WORLD_BIOME_ZONES[i];
+    if (distM <= z.maxM) {
+      if (i < WORLD_BIOME_ZONES.length - 1 && distM > z.maxM - halfBlend) {
+        const next = WORLD_BIOME_ZONES[i + 1];
+        const raw = (distM - (z.maxM - halfBlend)) / (halfBlend * 2);
+        const t = raw * raw * (3 - 2 * raw);
+        return { primary: WORLD_BIOMES[z.id], secondary: WORLD_BIOMES[next.id], t, id: z.id };
+      }
+      if (i > 0 && distM < WORLD_BIOME_ZONES[i - 1].maxM + halfBlend) {
+        const prev = WORLD_BIOME_ZONES[i - 1];
+        const raw = (distM - (prev.maxM - halfBlend)) / (halfBlend * 2);
+        const t = raw * raw * (3 - 2 * raw);
+        return { primary: WORLD_BIOMES[prev.id], secondary: WORLD_BIOMES[z.id], t, id: z.id };
+      }
+      return { primary: WORLD_BIOMES[z.id], secondary: WORLD_BIOMES[z.id], t: 0, id: z.id };
+    }
+  }
+  return { primary: WORLD_BIOMES.ocean, secondary: WORLD_BIOMES.ocean, t: 0, id: 'ocean' };
+}
+
+function getBiomeTerrainOffset(shape, p, layer) {
+  const f = layer === 0 ? 0.0055 : 0.008;
+  const amp = layer === 0 ? 1 : 0.78;
+  switch (shape) {
+    case 'dunes': {
+      // Sweeping asymmetric sand-dune swells
+      const s = Math.sin(p * f * 0.9 + layer * 1.4);
+      const sharp = Math.pow((s + 1) * 0.5, 1.45) * 2 - 1;
+      return (28 + sharp * 18 + Math.sin(p * f * 0.42) * 8) * amp;
+    }
+    case 'canyon': {
+      // Flat-topped stepped sandstone mesas
+      const wave = Math.sin(p * f * 0.78 + layer * 1.8) + 0.45 * Math.cos(p * f * 1.55);
+      const plateau = Math.max(-1, Math.min(1, wave * 2.1));
+      return (32 + plateau * 24) * amp;
+    }
+    case 'peaks': {
+      // Sharp jagged alpine & Andean mountain peaks
+      const tri1 = 1 - Math.abs(((p * f * 0.52 + layer * 0.35) % 2 + 2) % 2 - 1) * 2;
+      const tri2 = 1 - Math.abs(((p * f * 0.96 + 0.6) % 2 + 2) % 2 - 1) * 2;
+      return (44 + tri1 * 28 + tri2 * 14) * amp;
+    }
+    case 'cliffs': {
+      // Coastal headlands dipping down to open harbor water
+      const headland = Math.max(0, Math.sin(p * f * 0.68 + layer * 1.2));
+      return (14 + headland * 30 + Math.cos(p * f * 1.6) * 5) * amp;
+    }
+    case 'lush': {
+      // Rounded tropical karst domes & dense canopy waves
+      const dome = Math.abs(Math.sin(p * f * 0.85 + layer));
+      return (30 + dome * 28 + Math.sin(p * f * 2.4) * 5) * amp;
+    }
+    case 'hills':
+    default:
+      return (28 + Math.sin(p * f + layer) * 16 + Math.cos(p * f * 2.1) * 9) * amp;
+  }
+}
+
+function getBlendedBiomeColor(blend, keyDay, keyNight, nightFactor) {
+  const c1 = lerpColor(blend.primary[keyDay], blend.primary[keyNight], nightFactor);
+  if (blend.t <= 0.001) return c1;
+  const c2 = lerpColor(blend.secondary[keyDay], blend.secondary[keyNight], nightFactor);
+  return lerpColor(c1, c2, blend.t);
+}
+
+function drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFactor, ts) {
+  const stepX = 20;
+  const parallaxShift = distM * pxPerMeter * 0.42;
+
+  const sampleRidgeY = (layer) => {
+    const pts = [];
+    for (let x = 0; x <= w + stepX; x += stepX) {
+      const mWorld = (x - worldOriginX) / pxPerMeter;
+      const blend = getBiomeBlendAt(mWorld);
+      const p = x + parallaxShift * (layer === 0 ? 0.65 : 1.0);
+      const h1 = getBiomeTerrainOffset(blend.primary.shape, p, layer);
+      const h2 = blend.t > 0.001 ? getBiomeTerrainOffset(blend.secondary.shape, p, layer) : h1;
+      const offset = h1 + (h2 - h1) * blend.t;
+      pts.push({ x, y: streetY - (layer === 0 ? 16 : 6) - offset, mWorld, blend });
+    }
+    return pts;
+  };
+
+  const makeHorizontalBiomeGrad = (keyDay, keyNight, alpha) => {
+    const grad = c.createLinearGradient(0, 0, w, 0);
+    const stops = 10;
+    for (let i = 0; i <= stops; i++) {
+      const frac = i / stops;
+      const mWorld = (frac * w - worldOriginX) / pxPerMeter;
+      const col = getBlendedBiomeColor(getBiomeBlendAt(mWorld), keyDay, keyNight, nightFactor);
+      grad.addColorStop(frac, `rgba(${col[0]}, ${col[1]}, ${col[2]}, ${alpha})`);
+    }
+    return grad;
+  };
+
+  const farPts = sampleRidgeY(0);
+  const nearPts = sampleRidgeY(1);
+
+  c.save();
+
+  // 1. Far Biome Ridge (Mountains, Mesas, Dunes, Karst Domes, Rolling Hills)
+  c.fillStyle = makeHorizontalBiomeGrad('farDay', 'farNight', 0.66 + nightFactor * 0.16);
+  c.beginPath();
+  c.moveTo(0, streetY);
+  for (const pt of farPts) c.lineTo(pt.x, pt.y);
+  c.lineTo(w + stepX, streetY);
+  c.closePath();
+  c.fill();
+
+  // Snowcaps on high alpine & sakura peaks (drawn on far ridge before near ridge)
+  for (let i = 1; i < farPts.length - 1; i++) {
+    const prev = farPts[i - 1], curr = farPts[i], next = farPts[i + 1];
+    const isMountain = curr.blend.id === 'mountains' || curr.blend.id === 'sakura';
+    if (isMountain && curr.y < prev.y && curr.y < next.y && (streetY - curr.y) > 54) {
+      c.fillStyle = `rgba(241, 245, 249, ${0.72 - nightFactor * 0.25})`;
+      c.beginPath();
+      c.moveTo(curr.x, curr.y);
+      c.lineTo(curr.x - 14, curr.y + 16);
+      c.lineTo(curr.x - 4, curr.y + 12);
+      c.lineTo(curr.x + 3, curr.y + 15);
+      c.lineTo(curr.x + 14, curr.y + 16);
+      c.closePath();
+      c.fill();
+    }
+  }
+
+  // 2. Distant City Skyline Silhouettes behind Metropolis (-1800..1020m) & Dubai (8350..8880m)
+  for (let mCenter = -1760; mCenter <= 8880; mCenter += 80) {
+    const inMetropolis = mCenter <= 1020;
+    const inDubai = mCenter >= 8350 && mCenter <= 8880;
+    if (!inMetropolis && !inDubai) continue;
+    const sx = worldOriginX + mCenter * pxPerMeter;
+    if (sx < -60 || sx > w + 60) continue;
+    const hHash = Math.abs(Math.sin(mCenter * 0.129898) * 43758.5453) % 1;
+    const bw = inDubai ? (10 + Math.floor(hHash * 10)) : (14 + Math.floor(hHash * 14));
+    const bh = (inDubai ? 42 : 28) + Math.floor(((hHash * 7) % 1) * (inDubai ? 48 : 34));
+    c.fillStyle = nightFactor > 0.35 ? 'rgba(15, 23, 42, 0.45)' : 'rgba(51, 82, 118, 0.32)';
+    c.fillRect(sx - bw / 2, streetY - 22 - bh, bw, bh + 18);
+    if (nightFactor > 0.35) {
+      c.fillStyle = 'rgba(253, 224, 71, 0.25)';
+      c.fillRect(sx - 2, streetY - 18 - bh * 0.75, 2, 3);
+      c.fillRect(sx + 2, streetY - 18 - bh * 0.45, 2, 3);
+    }
+  }
+
+  // 3. Near Biome Ridge
+  c.fillStyle = makeHorizontalBiomeGrad('nearDay', 'nearNight', 0.80 + nightFactor * 0.12);
+  c.beginPath();
+  c.moveTo(0, streetY);
+  for (const pt of nearPts) c.lineTo(pt.x, pt.y);
+  c.lineTo(w + stepX, streetY);
+  c.closePath();
+  c.fill();
+
+  // 4. Biome-Specific Surface Details (Dune crests, Canyon strata, Foliage, Mist, Water & Boats)
+  for (let i = 0; i < nearPts.length; i += 2) {
+    const pt = nearPts[i];
+    const id = pt.blend.id;
+    const ridgeH = streetY - pt.y;
+
+    if (id === 'desert' && i < nearPts.length - 2) {
+      // Sunlit / moonlit sand dune ridge highlights
+      const nxt = nearPts[i + 2];
+      c.strokeStyle = nightFactor > 0.45 ? 'rgba(251, 191, 36, 0.18)' : 'rgba(254, 240, 138, 0.36)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(pt.x, pt.y + 1);
+      c.lineTo(nxt.x, nxt.y + 1);
+      c.stroke();
+    } else if (id === 'canyon' && i < nearPts.length - 2 && ridgeH > 32) {
+      // Stratified horizontal sandstone bands
+      c.fillStyle = 'rgba(253, 186, 116, 0.18)';
+      c.fillRect(pt.x, pt.y + 10, stepX * 2 + 1, 3);
+      c.fillStyle = 'rgba(124, 45, 18, 0.25)';
+      c.fillRect(pt.x, pt.y + 19, stepX * 2 + 1, 2.5);
+    } else if (id === 'mediterranean' && i % 4 === 0 && ridgeH > 22) {
+      // Slender Mediterranean cypress clusters
+      c.fillStyle = nightFactor > 0.5 ? 'rgba(6, 78, 59, 0.72)' : 'rgba(21, 94, 58, 0.65)';
+      c.beginPath();
+      c.ellipse(pt.x, pt.y - 4, 3.5, 11, 0, 0, Math.PI * 2);
+      c.ellipse(pt.x + 8, pt.y - 2, 2.8, 8.5, 0, 0, Math.PI * 2);
+      c.fill();
+    } else if (id === 'jungle' && i % 4 === 0) {
+      // Lush rainforest canopy domes & distant palm silhouettes
+      c.fillStyle = nightFactor > 0.5 ? 'rgba(6, 78, 59, 0.75)' : 'rgba(20, 104, 68, 0.62)';
+      c.beginPath();
+      c.arc(pt.x, pt.y + 2, 11, Math.PI, 0);
+      c.arc(pt.x + 14, pt.y + 4, 9, Math.PI, 0);
+      c.fill();
+    } else if (id === 'sakura' && i % 4 === 0) {
+      // Soft pink cherry-blossom groves along the slopes
+      c.fillStyle = nightFactor > 0.5 ? 'rgba(219, 39, 119, 0.45)' : 'rgba(249, 168, 212, 0.72)';
+      c.beginPath();
+      c.arc(pt.x, pt.y + 1, 9, 0, Math.PI * 2);
+      c.arc(pt.x + 11, pt.y + 3, 7, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  // Shimmering Water Horizon Band for Metropolis river, Golden Bay, Yamuna River & Pacific Ocean
+  for (let i = 0; i < nearPts.length - 1; i++) {
+    const pt = nearPts[i];
+    const wCfg = pt.blend.primary.water;
+    if (!wCfg) continue;
+    const wc = lerpColor(wCfg.day, wCfg.night, nightFactor);
+    const waterH = (pt.blend.id === 'ocean' || pt.blend.id === 'bay') ? 19 : 13;
+    c.fillStyle = `rgba(${wc[0]}, ${wc[1]}, ${wc[2]}, ${pt.blend.t > 0 ? 0.55 : 0.78})`;
+    c.fillRect(pt.x, streetY - waterH, stepX + 1, waterH);
+
+    // Subtle water shimmer highlights & tiny distant sailboat on bays/oceans
+    if (i % 5 === 0) {
+      const glintX = pt.x + ((ts || 0) * 0.015 % 16);
+      c.fillStyle = `rgba(224, 242, 254, ${0.32 - nightFactor * 0.12})`;
+      c.fillRect(glintX, streetY - waterH + 5, 10, 1.4);
+    }
+    if ((pt.blend.id === 'bay' || pt.blend.id === 'ocean') && i % 16 === 6) {
+      const sailY = streetY - waterH + 4;
+      c.fillStyle = nightFactor > 0.5 ? 'rgba(226, 232, 240, 0.55)' : 'rgba(255, 255, 255, 0.82)';
+      c.beginPath();
+      c.moveTo(pt.x, sailY); c.lineTo(pt.x + 3, sailY - 10); c.lineTo(pt.x + 8, sailY);
+      c.closePath();
+      c.fill();
+    }
+  }
+
+  // Soft Highland Mist / Rainforest Haze / Drifting Sakura Petals
+  const centerBiome = getBiomeBlendAt(distM).id;
+  if (!state.settings.reducedMotion && (centerBiome === 'moor' || centerBiome === 'jungle' || centerBiome === 'mountains')) {
+    const mistDrift = ((ts || 0) * 0.012) % 240;
+    c.fillStyle = `rgba(241, 245, 249, ${0.14 - nightFactor * 0.06})`;
+    for (let mx = -120; mx < w + 160; mx += 190) {
+      c.beginPath();
+      c.ellipse(mx + mistDrift, streetY - 26, 75, 8, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (!state.settings.reducedMotion && centerBiome === 'sakura') {
+    c.fillStyle = 'rgba(251, 207, 232, 0.72)';
+    for (let p = 0; p < 16; p++) {
+      const px = ((p * 97 + (ts || 0) * 0.028) % (w + 40)) - 20;
+      const py = streetY - 12 - ((p * 53 + (ts || 0) * 0.016) % Math.max(40, streetY * 0.45));
+      c.beginPath();
+      c.ellipse(px, py, 2.5, 1.4, (ts || 0) * 0.002 + p, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
+
+  c.restore();
+}
+
 function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts, nearAmt = 0) {
   const sc = lm.scale || 1;
   const lit = nightFactor > 0.35;
@@ -2732,34 +3061,11 @@ function drawWorldStreet(ts) {
     c.restore();
   }
 
-  // 5. Distant Parallax Hills & Rolling Ridge
-  c.save();
-  const hillOffset = distM * 0.12;
-  c.fillStyle = `rgba(30, 58, 95, ${0.22 + nightFactor * 0.25})`;
-  c.beginPath();
-  c.moveTo(0, streetY);
-  for (let x = 0; x <= w + 40; x += 40) {
-    const hy = streetY - 38 - Math.sin((x + hillOffset * 0.65) * 0.006) * 18 - Math.cos((x + hillOffset * 0.65) * 0.013) * 9;
-    c.lineTo(x, hy);
-  }
-  c.lineTo(w, streetY);
-  c.closePath();
-  c.fill();
-
-  c.fillStyle = `rgba(30, 58, 95, ${0.35 + nightFactor * 0.35})`;
-  c.beginPath();
-  c.moveTo(0, streetY);
-  for (let x = 0; x <= w + 40; x += 40) {
-    const hy = streetY - 24 - Math.sin((x + hillOffset) * 0.008) * 16 - Math.cos((x + hillOffset) * 0.017) * 10;
-    c.lineTo(x, hy);
-  }
-  c.lineTo(w, streetY);
-  c.closePath();
-  c.fill();
-  c.restore();
+  // 5. Landmark-Relevant Background Biomes (Cities, Bay, Olive Hills, Dunes, Moors, Canyons, Jungle, Peaks, Sakura & Ocean)
+  const worldOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter;
+  drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFactor, ts);
 
   // 5b. Distant Houses From Around the World (recessed quietly in the background)
-  const worldOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter;
   const houseOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter * 0.80;
   for (const house of WORLD_HOUSES) {
     const hx = houseOriginX + house.distM * pxPerMeter;
