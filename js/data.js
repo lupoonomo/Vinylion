@@ -1590,58 +1590,112 @@ const PROMPTS = [
   })
 ];
 
-// Curated 7-Day Daily Archive (Zero prompt overlap across all 7 days!)
-const DAILY_ARCHIVE = [
-  {
-    id: 'daily-142',
-    number: 142,
-    dateLabel: 'Dec 3, 2026',
-    title: 'Today\'s Daily Dive',
-    promptIds: ['color-song', 'mononym-artist', 'string-instrument', '80s-song', 'animal-band', 'music-genre', 'famous-album']
-  },
-  {
-    id: 'daily-141',
-    number: 141,
-    dateLabel: 'Dec 2, 2026',
-    title: 'Dive #141',
-    promptIds: ['place-song', 'british-band', 'percussion-instrument', '90s-song', 'person-name-song', 'record-label', 'broadway-musical']
-  },
-  {
-    id: 'daily-140',
-    number: 140,
-    dateLabel: 'Dec 1, 2026',
-    title: 'Dive #140',
-    promptIds: ['number-song', 'hiphop-artist', 'wind-brass-instrument', 'beatles-song', 'music-festival', 'weather-sky-song', 'classical-composer']
-  },
-  {
-    id: 'daily-139',
-    number: 139,
-    dateLabel: 'Nov 30, 2026',
-    title: 'Dive #139',
-    promptIds: ['day-month-song', 'number-band', 'italian-music-term', 'taylor-swift-song', 'famous-guitarist', 'disney-song', 'one-word-song']
-  },
-  {
-    id: 'daily-138',
-    number: 138,
-    dateLabel: 'Nov 29, 2026',
-    title: 'Dive #138',
-    promptIds: ['love-song', 'american-band', 'keyboard-synth', '2000s-song', 'queen-song', 'jazz-musician', 'one-hit-wonder']
-  },
-  {
-    id: 'daily-137',
-    number: 137,
-    dateLabel: 'Nov 28, 2026',
-    title: 'Dive #137',
-    promptIds: ['night-song', 'female-singer', 'music-theory-term', '2010s-song', 'movie-composer', 'metal-band', 'duet-collab']
-  },
-  {
-    id: 'daily-136',
-    number: 136,
-    dateLabel: 'Nov 27, 2026',
-    title: 'Dive #136',
-    promptIds: ['question-song', 'electronic-dj', 'audio-gear', '70s-song', 'kpop-group', 'country-artist', 'drummer']
+// Curated Legacy Daily Archive Overrides (Preserves existing completions for #136-#142)
+const LEGACY_DAILY_OVERRIDES = {
+  '2026-12-03': { id: 'daily-142', number: 142, promptIds: ['color-song', 'mononym-artist', 'string-instrument', '80s-song', 'animal-band', 'music-genre', 'famous-album'] },
+  '2026-12-02': { id: 'daily-141', number: 141, promptIds: ['place-song', 'british-band', 'percussion-instrument', '90s-song', 'person-name-song', 'record-label', 'broadway-musical'] },
+  '2026-12-01': { id: 'daily-140', number: 140, promptIds: ['number-song', 'hiphop-artist', 'wind-brass-instrument', 'beatles-song', 'music-festival', 'weather-sky-song', 'classical-composer'] },
+  '2026-11-30': { id: 'daily-139', number: 139, promptIds: ['day-month-song', 'number-band', 'italian-music-term', 'taylor-swift-song', 'famous-guitarist', 'disney-song', 'one-word-song'] },
+  '2026-11-29': { id: 'daily-138', number: 138, promptIds: ['love-song', 'american-band', 'keyboard-synth', '2000s-song', 'queen-song', 'jazz-musician', 'one-hit-wonder'] },
+  '2026-11-28': { id: 'daily-137', number: 137, promptIds: ['night-song', 'female-singer', 'music-theory-term', '2010s-song', 'movie-composer', 'metal-band', 'duet-collab'] },
+  '2026-11-27': { id: 'daily-136', number: 136, promptIds: ['question-song', 'electronic-dj', 'audio-gear', '70s-song', 'kpop-group', 'country-artist', 'drummer'] }
+};
+
+function getLocalDateKey(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getMsUntilLocalMidnight(date = new Date()) {
+  const nextMidnight = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1, 0, 0, 0, 0);
+  return Math.max(0, nextMidnight.getTime() - date.getTime());
+}
+
+function formatResetCountdown(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hrs > 0) return `${hrs}h ${String(mins).padStart(2, '0')}m`;
+  return `${mins}m ${String(secs).padStart(2, '0')}s`;
+}
+
+function hashDailySeed(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
   }
-];
+  return h >>> 0;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function deterministicShuffle(arr, seedStr) {
+  const out = [...arr];
+  const rand = mulberry32(hashDailySeed(seedStr));
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+const DAILY_EPOCH_DAY = Math.floor(Date.UTC(2026, 11, 3) / 86400000); // Dec 3, 2026 = Dive #142
+
+function getDailyDiveForDate(localDate, isToday = false) {
+  const y = localDate.getFullYear();
+  const m = localDate.getMonth();
+  const d = localDate.getDate();
+  const dateKey = getLocalDateKey(localDate);
+  const dayIndex = Math.floor(Date.UTC(y, m, d) / 86400000);
+  const diveNumber = 142 + (dayIndex - DAILY_EPOCH_DAY);
+  const dateLabel = new Date(y, m, d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const legacy = LEGACY_DAILY_OVERRIDES[dateKey];
+
+  let promptIds;
+  if (legacy) {
+    promptIds = legacy.promptIds;
+  } else {
+    const allIds = PROMPTS.map(p => p.id);
+    const daysPerCycle = Math.max(1, Math.floor(allIds.length / 7));
+    const cycleIdx = Math.floor(dayIndex / daysPerCycle);
+    const slotIdx = ((dayIndex % daysPerCycle) + daysPerCycle) % daysPerCycle;
+    const shuffled = deterministicShuffle(allIds, `vinylion-daily-cycle-${cycleIdx}`);
+    promptIds = shuffled.slice(slotIdx * 7, slotIdx * 7 + 7);
+  }
+
+  return {
+    id: legacy ? legacy.id : `daily-${dateKey}`,
+    dateKey,
+    number: legacy ? legacy.number : diveNumber,
+    dateLabel,
+    title: isToday ? 'Today\'s Daily Dive' : `Dive #${legacy ? legacy.number : diveNumber}`,
+    promptIds
+  };
+}
+
+function getDailyArchive(days = 7, now = new Date()) {
+  const list = [];
+  for (let offset = 0; offset < days; offset++) {
+    const dt = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+    list.push(getDailyDiveForDate(dt, offset === 0));
+  }
+  return list;
+}
+
+const DAILY_ARCHIVE = getDailyArchive(7);
 
 const PACKS = [
   // --- GENRE-BASED MODES ---

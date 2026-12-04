@@ -51,10 +51,28 @@ document.addEventListener('keydown', e => {
   }
 });
 
+let activeLocalDateKey = getLocalDateKey();
+function tickDailyResetClock() {
+  const now = new Date();
+  const countdownEl = document.getElementById('dailyResetCountdown');
+  if (countdownEl) {
+    countdownEl.textContent = formatResetCountdown(getMsUntilLocalMidnight(now));
+  }
+  const currentKey = getLocalDateKey(now);
+  if (currentKey !== activeLocalDateKey) {
+    activeLocalDateKey = currentKey;
+    if (state.phase === 'home') {
+      render();
+      showToast('New Daily Dive is ready!', 'info');
+    }
+  }
+}
+
 window.addEventListener('resize', resizeCanvas);
 window.onload = () => {
   resizeCanvas();
   if (animFrameId) cancelAnimationFrame(animFrameId);
   animFrameId = requestAnimationFrame(drawOcean);
+  setInterval(tickDailyResetClock, 1000);
   render();
 };

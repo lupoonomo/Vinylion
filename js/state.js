@@ -55,6 +55,7 @@ const state = {
   stats: Object.assign({
     divesCompleted: 0,
     streak: 0,
+    lastDailyDateKey: null,
     bestScore: 0,
     totalPoints: 0,
     tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 },

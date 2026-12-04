@@ -72,11 +72,12 @@ function getPromptById(id) {
   return PROMPTS.find(p => p.id === id);
 }
 
-function startDive({ id, title, subtitle, mode, prompts }) {
+function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   clearTimer();
   SoundFX.start();
   state.activeDive = {
     id,
+    dateKey,
     title,
     subtitle,
     mode,
@@ -101,7 +102,8 @@ function startDive({ id, title, subtitle, mode, prompts }) {
 }
 
 function startDailyDive(archiveIdx = 0) {
-  const d = DAILY_ARCHIVE[archiveIdx];
+  const archive = getDailyArchive(7);
+  const d = archive[archiveIdx];
   const existing = state.completedDives[d.id];
   const prompts = d.promptIds.map(getPromptById).filter(Boolean);
   if (existing) {
@@ -109,6 +111,7 @@ function startDailyDive(archiveIdx = 0) {
     clearTimer();
     state.activeDive = {
       id: d.id,
+      dateKey: d.dateKey,
       title: d.title,
       subtitle: `Dive #${d.number} · ${d.dateLabel}`,
       mode: archiveIdx === 0 ? 'daily' : 'archive',
@@ -128,6 +131,7 @@ function startDailyDive(archiveIdx = 0) {
   }
   startDive({
     id: d.id,
+    dateKey: d.dateKey,
     title: d.title,
     subtitle: `Dive #${d.number} · ${d.dateLabel}`,
     mode: archiveIdx === 0 ? 'daily' : 'archive',
@@ -374,7 +378,17 @@ function finishDive() {
   }
 
   if (dive.mode === 'daily' && !state.completedDives[dive.id]) {
-    state.stats.streak += 1;
+    const todayKey = dive.dateKey || getLocalDateKey();
+    const now = new Date();
+    const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    const prevKey = getLocalDateKey(yesterday);
+    const prevDive = getDailyDiveForDate(yesterday);
+    const playedYesterday = state.stats.lastDailyDateKey === prevKey || Boolean(state.completedDives[prevDive.id]);
+
+    if (state.stats.lastDailyDateKey !== todayKey) {
+      state.stats.streak = playedYesterday ? (state.stats.streak || 0) + 1 : 1;
+      state.stats.lastDailyDateKey = todayKey;
+    }
   }
 
   const caughtFish = pickCatchForDepth(totalPts * 10);

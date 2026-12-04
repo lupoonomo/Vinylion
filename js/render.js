@@ -57,8 +57,9 @@ function renderDepthGauge(totalPts, currentStep, totalSteps) {
 }
 
 function renderHomeDaily() {
-  const today = DAILY_ARCHIVE[0];
+  const today = getDailyArchive(7)[0];
   const completed = state.completedDives[today.id];
+  const resetText = formatResetCountdown(getMsUntilLocalMidnight());
   state.targetDepthMeters = completed ? completed.score * 10 : 400;
 
   return `
@@ -67,11 +68,13 @@ function renderHomeDaily() {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mb-4 sm:mb-6">
       <!-- Hero Card -->
       <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-6 pop-in overflow-hidden">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-3">
+        <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-3">
           <span class="w-1.5 h-1.5 rounded-full bg-fuchsia-400 animate-pulse"></span>
           <span>Daily Dive #${today.number}</span>
           <span class="text-slate-500">·</span>
           <span>${today.dateLabel}</span>
+          <span class="text-slate-500">·</span>
+          <span class="text-teal-300">Resets in <span id="dailyResetCountdown">${resetText}</span></span>
         </div>
         <h1 class="font-display text-2xl sm:text-[2.15rem] font-extrabold text-white leading-[1.1]">
           How deep is your <span class="bg-gradient-to-r from-sky-300 via-teal-200 to-fuchsia-400 bg-clip-text text-transparent">music knowledge?</span>
@@ -244,14 +247,20 @@ function renderPacksView() {
 
 function renderArchiveView() {
   state.targetDepthMeters = 2400;
+  const archive = getDailyArchive(7);
   return `
     <div class="pop-in">
-      <div class="mb-5">
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Daily Dive Archive</h1>
-        <p class="text-sm text-slate-400 mt-1">Replay previous daily dives or review your past scorecards.</p>
+      <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-white">Daily Dive Archive</h1>
+          <p class="text-sm text-slate-400 mt-1">Replay the past 7 days of local Daily Dives or review your scorecards.</p>
+        </div>
+        <span class="text-xs font-mono-num text-teal-300 bg-slate-900/75 border border-slate-700/60 px-3 py-1.5 rounded-full self-start sm:self-auto">
+          Next local reset in <span id="dailyResetCountdown">${formatResetCountdown(getMsUntilLocalMidnight())}</span>
+        </span>
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        ${DAILY_ARCHIVE.map((d, idx) => {
+        ${archive.map((d, idx) => {
           const comp = state.completedDives[d.id];
           return `
             <div class="glass-panel rounded-2xl p-5 flex flex-col justify-between gap-4">
@@ -992,7 +1001,7 @@ function openResetConfirmModal() {
     openSettingsModal();
   });
   document.getElementById('confirmResetBtn')?.addEventListener('click', () => {
-    state.stats = { divesCompleted: 0, streak: 0, bestScore: 0, totalPoints: 0, tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 }, caughtSpecies: {} };
+    state.stats = { divesCompleted: 0, streak: 0, lastDailyDateKey: null, bestScore: 0, totalPoints: 0, tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 }, caughtSpecies: {} };
     state.completedDives = {};
     savePersisted();
     closeModal();
