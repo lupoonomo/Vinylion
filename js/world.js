@@ -2779,8 +2779,10 @@ function updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor,
 const TAKEOFF_PLANE_MIN_INTERVAL_MS = 1 * 60 * 1000;
 const TAKEOFF_PLANE_MAX_INTERVAL_MS = 3 * 60 * 1000;
 const TAKEOFF_PLANE_SPAWN_CHANCE = 0.4;
-const TAKEOFF_PLANE_MIN_FLIGHT_MS = 11500;
-const TAKEOFF_PLANE_MAX_FLIGHT_MS = 14500;
+const TAKEOFF_PLANE_MIN_FLIGHT_MS = 10500;
+const TAKEOFF_PLANE_MAX_FLIGHT_MS = 13500;
+const TAKEOFF_OPEN_LANDMARKS = new Set(['eiffel', 'liberty', 'goldengate', 'pisa', 'stonehenge', 'redeemer', 'burj', 'moai']);
+const TAKEOFF_OPEN_BUILDINGS = new Set(['spaceneedle', 'tokyotower', 'cntower', 'aqueduct']);
 
 function nextTakeoffPlaneDelayMs() {
   return TAKEOFF_PLANE_MIN_INTERVAL_MS + Math.random() * (TAKEOFF_PLANE_MAX_INTERVAL_MS - TAKEOFF_PLANE_MIN_INTERVAL_MS);
@@ -2792,10 +2794,43 @@ const takeoffAirplane = {
   duration: TAKEOFF_PLANE_MIN_FLIGHT_MS,
   dir: 1,
   exitYRatio: 0.4,
+  anchorKind: 'world',
+  anchorDistM: 85,
   nextAt: performance.now() + nextTakeoffPlaneDelayMs()
 };
 
-function updateAndDrawTakeoffAirplane(c, w, h, streetY, now) {
+function pickTakeoffBuildingAnchor(w, worldOriginX, houseOriginX, pxPerMeter) {
+  const minX = w * 0.14;
+  const maxX = w * 0.86;
+  const primary = [];
+  const fallback = [];
+
+  for (const b of WORLD_BUILDINGS) {
+    if (TAKEOFF_OPEN_BUILDINGS.has(b.type)) continue;
+    const x = worldOriginX + b.distM * pxPerMeter;
+    if (x >= minX && x <= maxX) primary.push({ kind: 'world', distM: b.distM });
+    else if (x >= 40 && x <= w - 40) fallback.push({ kind: 'world', distM: b.distM });
+  }
+  for (const lm of WORLD_LANDMARKS) {
+    if (TAKEOFF_OPEN_LANDMARKS.has(lm.type)) continue;
+    const x = worldOriginX + lm.distM * pxPerMeter;
+    if (x >= minX && x <= maxX) primary.push({ kind: 'world', distM: lm.distM });
+    else if (x >= 40 && x <= w - 40) fallback.push({ kind: 'world', distM: lm.distM });
+  }
+  if (primary.length > 0) {
+    return primary[Math.floor(Math.random() * primary.length)];
+  }
+  for (const house of WORLD_HOUSES) {
+    const x = houseOriginX + house.distM * pxPerMeter;
+    if (x >= minX && x <= maxX) fallback.push({ kind: 'house', distM: house.distM });
+  }
+  if (fallback.length > 0) {
+    return fallback[Math.floor(Math.random() * fallback.length)];
+  }
+  return { kind: 'world', distM: Math.round((w * 0.5 - worldOriginX) / pxPerMeter) };
+}
+
+function updateAndDrawTakeoffAirplane(c, w, h, streetY, worldOriginX, houseOriginX, pxPerMeter, now) {
   if (state.settings.reducedMotion) {
     if (takeoffAirplane.active) {
       takeoffAirplane.active = false;
@@ -2808,11 +2843,14 @@ function updateAndDrawTakeoffAirplane(c, w, h, streetY, now) {
     if (now >= takeoffAirplane.nextAt && streetY < h - 24 && streetY > 90) {
       takeoffAirplane.nextAt = now + nextTakeoffPlaneDelayMs();
       if (Math.random() < TAKEOFF_PLANE_SPAWN_CHANCE) {
+        const anchor = pickTakeoffBuildingAnchor(w, worldOriginX, houseOriginX, pxPerMeter);
         takeoffAirplane.active = true;
         takeoffAirplane.startTime = now;
         takeoffAirplane.duration = TAKEOFF_PLANE_MIN_FLIGHT_MS + Math.random() * (TAKEOFF_PLANE_MAX_FLIGHT_MS - TAKEOFF_PLANE_MIN_FLIGHT_MS);
         takeoffAirplane.dir = Math.random() < 0.5 ? 1 : -1;
         takeoffAirplane.exitYRatio = Math.random();
+        takeoffAirplane.anchorKind = anchor.kind;
+        takeoffAirplane.anchorDistM = anchor.distM;
       } else {
         return;
       }
@@ -2835,62 +2873,42 @@ function updateAndDrawTakeoffAirplane(c, w, h, streetY, now) {
     return;
   }
 
-  const startMargin = 140;
-  const endMargin = 220;
-  const spanX = w + startMargin + endMargin;
-  const xFrac = 0.72 * progress + 0.28 * progress * progress;
-  const dxDp = spanX * (0.72 + 0.56 * progress);
-  const ax = takeoffAirplane.dir === 1
-    ? -startMargin + xFrac * spanX
-    : w + startMargin - xFrac * spanX;
+  const originX = takeoffAirplane.anchorKind === 'house' ? houseOriginX : worldOriginX;
+  const startX = originX + takeoffAirplane.anchorDistM * pxPerMeter;
+  const exitX = takeoffAirplane.dir === 1 ? w + 220 : -220;
+  const spanX = exitX - startX;
+  const xEase = 0.35 * progress + 0.65 * progress * progress;
+  const dxDp = spanX * (0.35 + 1.3 * progress);
+  const ax = startX + spanX * xEase;
 
-  const scale = 1.08;
-  const groundY = streetY - 7;
+  const groundY = streetY - 16;
   const topSky = w < 768 ? 96 : 68;
   const botSky = Math.max(topSky + 24, streetY * 0.42);
   const skyExitY = topSky + (botSky - topSky) * takeoffAirplane.exitYRatio;
-  const takeoffP = 0.30;
-
-  let ay = groundY;
-  let dyDp = 0;
-  let gearOpen = 1;
-  let trailAlpha = 0;
-
-  if (progress > takeoffP) {
-    const u = (progress - takeoffP) / (1 - takeoffP);
-    const climb = u * u * (1.6 - 0.6 * u);
-    const dClimbDu = 3.2 * u - 1.8 * u * u;
-    ay = groundY + (skyExitY - groundY) * climb;
-    dyDp = (skyExitY - groundY) * (dClimbDu / (1 - takeoffP));
-    gearOpen = Math.max(0, 1 - Math.max(0, (progress - takeoffP - 0.02) / 0.14));
-    trailAlpha = Math.min(0.9, Math.max(0, (u - 0.18) / 0.32));
-  }
+  const yEase = 1 - Math.pow(1 - progress, 1.85);
+  const dyDp = (skyExitY - groundY) * 1.85 * Math.pow(1 - progress, 0.85);
+  const ay = groundY + (skyExitY - groundY) * yEase;
 
   if (ay < -40 || ay > h + 40) return;
 
-  const pitchAngle = Math.max(-0.52, Math.min(0.05, Math.atan2(dyDp, Math.max(1, dxDp))));
   const liftHeight = Math.max(0, groundY - ay);
-  if (liftHeight < 65) {
-    const shadowAlpha = 0.34 * (1 - liftHeight / 65);
-    const shadowScale = 1 - (liftHeight / 65) * 0.35;
-    c.save();
-    c.fillStyle = `rgba(2, 6, 23, ${shadowAlpha.toFixed(3)})`;
-    c.beginPath();
-    c.ellipse(ax, streetY + 1.5, 19 * shadowScale, 2.8 * shadowScale, 0, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
-  }
+  const planeAlpha = Math.min(1, Math.max(0, (liftHeight - 14) / 18));
+  if (planeAlpha <= 0.01) return;
+
+  const trailAlpha = Math.min(0.9, Math.max(0, (liftHeight - 42) / 48));
+  const pitchAngle = Math.max(-0.50, Math.min(0.04, Math.atan2(dyDp, Math.max(1, Math.abs(dxDp)))));
 
   c.save();
+  c.globalAlpha = planeAlpha;
   c.translate(ax, ay);
   c.scale(takeoffAirplane.dir, 1);
   c.rotate(pitchAngle);
   if (typeof drawAirlinerSprite === 'function') {
     drawAirlinerSprite(c, now, {
-      scale,
+      scale: 1.02,
       trailLen: 135,
       trailAlpha,
-      gearOpen,
+      gearOpen: 0,
       liveryColor: '#0ea5e9'
     });
   }
@@ -3300,8 +3318,13 @@ function drawWorldStreet(ts) {
   if (streetY - 210 <= h) {
     drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFactor, ts);
 
-    // 5a. Far-Distance Silhouette Houses (slower parallax so they read further away from the camera)
     const silOriginX = state.phase === 'home' ? worldOriginX : planeAnchorX - distM * pxPerMeter * 0.62;
+    const houseOriginX = state.phase === 'home' ? worldOriginX : planeAnchorX - distM * pxPerMeter * 0.80;
+
+    // Separate Takeoff Airplane emerging from behind buildings into the open sky
+    updateAndDrawTakeoffAirplane(c, w, h, streetY, worldOriginX, houseOriginX, pxPerMeter, now);
+
+    // 5a. Far-Distance Silhouette Houses (slower parallax so they read further away from the camera)
     for (const sh of WORLD_SILHOUETTE_HOUSES) {
       const sx = silOriginX + sh.distM * pxPerMeter;
       if (sx < -80 || sx > w + 80) continue;
@@ -3312,7 +3335,6 @@ function drawWorldStreet(ts) {
     }
 
     // 5b. Distant Houses From Around the World (recessed quietly in the background)
-    const houseOriginX = state.phase === 'home' ? worldOriginX : planeAnchorX - distM * pxPerMeter * 0.80;
     for (const house of WORLD_HOUSES) {
       const hx = houseOriginX + house.distM * pxPerMeter;
       if (hx < -100 || hx > w + 100) continue;
@@ -3444,9 +3466,6 @@ function drawWorldStreet(ts) {
       updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts);
     }
   }
-
-  // 10b. Separate Ground-to-Sky Takeoff Airplane (rolls every 1-3 min with reduced spawn chance)
-  updateAndDrawTakeoffAirplane(c, w, h, streetY, now);
 
   if (state.phase !== 'home') {
     const reduced = state.settings.reducedMotion;
