@@ -390,6 +390,36 @@ function getOceanPalette(depthM) {
   return { top: last.top, bot: last.bot };
 }
 
+function drawAnglerHead(c) {
+  c.fillStyle = '#fde68a';
+  c.beginPath();
+  c.arc(0, 0, 8, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#0f172a';
+  c.beginPath();
+  c.arc(3.5, -0.5, 1.3, 0, Math.PI * 2);
+  c.fill();
+  // Headphones
+  c.strokeStyle = '#e2e8f0';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.arc(0, -1, 9, Math.PI * 1.1, Math.PI * 1.9);
+  c.stroke();
+  c.fillStyle = '#f472b6';
+  c.beginPath();
+  c.roundRect(-10, -3, 3.5, 6.5, 1.5);
+  c.roundRect(6.5, -3, 3.5, 6.5, 1.5);
+  c.fill();
+  // Bucket hat
+  c.fillStyle = '#0ea5e9';
+  c.beginPath();
+  c.ellipse(0, -6.5, 12, 3, 0, 0, Math.PI * 2);
+  c.fill();
+  c.beginPath();
+  c.arc(0, -7, 7.5, Math.PI, 0);
+  c.fill();
+}
+
 function drawCreatureSilhouette(c, cr, ts, depthRatio) {
   const s = cr.size;
   const darkAlpha = Math.max(0.18, 0.46 - depthRatio * 0.16) * cr.layer;
@@ -1046,64 +1076,168 @@ function drawOcean(ts) {
     c.fillStyle = '#38bdf8';
     c.fillRect(-26, 0, 54, 3);
 
-    // Angler Character
-    c.fillStyle = '#6366f1';
-    c.beginPath();
-    c.roundRect(-10, -24, 18, 20, 6);
-    c.fill();
-    c.fillStyle = '#fde68a';
-    c.beginPath();
-    c.arc(0, -31, 8, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = '#0f172a';
-    c.beginPath();
-    c.arc(3.5, -31.5, 1.3, 0, Math.PI * 2);
-    c.fill();
-    // Headphones
-    c.strokeStyle = '#e2e8f0';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.arc(0, -32, 9, Math.PI * 1.1, Math.PI * 1.9);
-    c.stroke();
-    c.fillStyle = '#f472b6';
-    c.beginPath();
-    c.roundRect(-10, -34, 3.5, 6.5, 1.5);
-    c.roundRect(6.5, -34, 3.5, 6.5, 1.5);
-    c.fill();
-    // Bucket hat
-    c.fillStyle = '#0ea5e9';
-    c.beginPath();
-    c.ellipse(0, -37.5, 12, 3, 0, 0, Math.PI * 2);
-    c.fill();
-    c.beginPath();
-    c.arc(0, -38, 7.5, Math.PI, 0);
-    c.fill();
+    const isIdleOnBoat = state.phase === 'home';
 
-    // Arm & Arched Fishing Rod
-    c.strokeStyle = '#818cf8';
-    c.lineWidth = 4;
-    c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(4, -18);
-    c.lineTo(18, -22);
-    c.stroke();
+    if (isIdleOnBoat) {
+      const now = ts || 0;
+      const beat = state.settings.reducedMotion ? 0 : Math.sin(now * 0.0055);
+      const headBob = beat * 1.6;
+      const speakerPulse = state.settings.reducedMotion ? 0 : Math.abs(beat) * 0.65;
 
-    const bend = (state.phase === 'recap' && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
-    c.strokeStyle = '#e2e8f0';
-    c.lineWidth = 2.4;
-    c.beginPath();
-    c.moveTo(15, -21);
-    c.quadraticCurveTo(36, -42 - (bend * 0.2), 48, -32 + bend);
-    c.stroke();
-    c.fillStyle = '#fbbf24';
-    c.beginPath();
-    c.arc(21, -24, 3.2, 0, Math.PI * 2);
-    c.fill();
+      // Stowed fishing rod leaning peacefully at the stern
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 2.2;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-14, -4);
+      c.lineTo(-32, -33);
+      c.stroke();
+      c.fillStyle = '#fbbf24';
+      c.beginPath();
+      c.arc(-18, -10.5, 2.8, 0, Math.PI * 2);
+      c.fill();
 
-    const localTipX = 48 * 1.15;
-    const localTipY = (-32 + bend) * 1.15;
-    rodTipX = boatX + localTipX * Math.cos(boatRock) - localTipY * Math.sin(boatRock);
-    rodTipY = boatWaveY + localTipX * Math.sin(boatRock) + localTipY * Math.cos(boatRock);
+      // Seated legs resting along the boat bench
+      c.strokeStyle = '#334155';
+      c.lineWidth = 5;
+      c.lineCap = 'round';
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(-5, -5);
+      c.lineTo(5, -6.5);
+      c.lineTo(7, -1.5);
+      c.stroke();
+
+      // Seated Angler Character bobbing gently to the radio
+      c.fillStyle = '#6366f1';
+      c.beginPath();
+      c.roundRect(-14, -20 + headBob * 0.35, 16, 17, 6);
+      c.fill();
+
+      // Relaxed arm resting toward the radio
+      c.strokeStyle = '#818cf8';
+      c.lineWidth = 3.8;
+      c.beginPath();
+      c.moveTo(-3, -14 + headBob * 0.35);
+      c.lineTo(6.5, -9);
+      c.stroke();
+
+      // Head, Headphones & Bucket Hat
+      c.save();
+      c.translate(-5, -27 + headBob);
+      c.rotate(beat * 0.06);
+      c.scale(0.95, 0.95);
+      drawAnglerHead(c);
+      c.restore();
+
+      // Portable Retro Radio on the bow deck
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(27, -15);
+      c.lineTo(32.5, -26);
+      c.stroke();
+      c.fillStyle = '#38bdf8';
+      c.beginPath();
+      c.arc(32.5, -26, 1.5, 0, Math.PI * 2);
+      c.fill();
+
+      // Radio handle
+      c.strokeStyle = '#94a3b8';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(17.5, -15);
+      c.lineTo(17.5, -17.5);
+      c.lineTo(25.5, -17.5);
+      c.lineTo(25.5, -15);
+      c.stroke();
+
+      // Radio body
+      c.fillStyle = '#1e293b';
+      c.strokeStyle = '#38bdf8';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.roundRect(14, -15, 16, 11, 2.5);
+      c.fill();
+      c.stroke();
+
+      // Pulsing speaker & glowing tuning dial
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.arc(19.2, -9.5, 3 + speakerPulse, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#38bdf8';
+      c.lineWidth = 1;
+      c.stroke();
+
+      c.fillStyle = '#fbbf24';
+      c.fillRect(24, -12, 4.2, 2.2);
+      c.fillStyle = '#f472b6';
+      c.beginPath();
+      c.arc(26, -7.5, 1.2, 0, Math.PI * 2);
+      c.fill();
+
+      // Radiating soundwaves & floating musical notes from the radio
+      if (!state.settings.reducedMotion) {
+        for (let r = 0; r < 2; r++) {
+          const waveP = ((now * 0.0014 + r * 0.5) % 1);
+          c.strokeStyle = `rgba(56, 189, 248, ${(1 - waveP) * 0.55})`;
+          c.lineWidth = 1.3;
+          c.beginPath();
+          c.arc(26, -22, 4 + waveP * 11, -Math.PI * 0.78, -Math.PI * 0.22);
+          c.stroke();
+        }
+        c.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+        c.textAlign = 'center';
+        for (let n = 0; n < 3; n++) {
+          const np = ((now * 0.00055 + n * 0.33) % 1);
+          const nx = 22 + Math.sin(now * 0.004 + n * 2.1) * 5.5 + (n - 1) * 4;
+          const ny = -20 - np * 24;
+          const na = Math.sin(np * Math.PI) * 0.9;
+          c.fillStyle = n % 2 === 0 ? `rgba(125, 211, 252, ${na})` : `rgba(244, 114, 182, ${na})`;
+          c.fillText(notes[n % notes.length], nx, ny);
+        }
+      }
+
+      rodTipX = boatX - 32 * 1.15;
+      rodTipY = boatWaveY - 33 * 1.15;
+    } else {
+      // Active Fishing Pose
+      c.fillStyle = '#6366f1';
+      c.beginPath();
+      c.roundRect(-10, -24, 18, 20, 6);
+      c.fill();
+      c.save();
+      c.translate(0, -31);
+      drawAnglerHead(c);
+      c.restore();
+
+      // Arm & Arched Fishing Rod
+      c.strokeStyle = '#818cf8';
+      c.lineWidth = 4;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(4, -18);
+      c.lineTo(18, -22);
+      c.stroke();
+
+      const bend = (state.phase === 'recap' && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
+      c.strokeStyle = '#e2e8f0';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(15, -21);
+      c.quadraticCurveTo(36, -42 - (bend * 0.2), 48, -32 + bend);
+      c.stroke();
+      c.fillStyle = '#fbbf24';
+      c.beginPath();
+      c.arc(21, -24, 3.2, 0, Math.PI * 2);
+      c.fill();
+
+      const localTipX = 48 * 1.15;
+      const localTipY = (-32 + bend) * 1.15;
+      rodTipX = boatX + localTipX * Math.cos(boatRock) - localTipY * Math.sin(boatRock);
+      rodTipY = boatWaveY + localTipX * Math.sin(boatRock) + localTipY * Math.cos(boatRock);
+    }
     c.restore();
   } else {
     rodTipX = diverX;
