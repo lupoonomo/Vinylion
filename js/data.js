@@ -15,6 +15,9 @@ const TIERS = {
 
 // --- Stylized Custom Vector Icon System (Zero OS Emojis in UI) ---
 function getTierIcon(pts, sizeClass = 'w-5 h-5') {
+  if (typeof isWorldTheme === 'function' && isWorldTheme() && typeof getGKTierIcon === 'function') {
+    return getGKTierIcon(pts, sizeClass);
+  }
   const svgs = {
     100: `<path d="M12 2l2.6 6.8L22 12l-7.4 3.2L12 22l-2.6-6.8L2 12l7.4-3.2L12 2z" fill="url(#g100)" stroke="#fef08a" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="12" r="2.2" fill="#fff"/><defs><linearGradient id="g100" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#fde047"/><stop offset="0.55" stop-color="#e879f9"/><stop offset="1" stop-color="#38bdf8"/></linearGradient></defs>`,
     85:  `<path d="M12.5 2.5c.8 3.6-2.5 5.4-2.5 8.5 0 1.8 1.2 3 2.7 3 1.9 0 3.2-1.7 3-4.2 2.4 1.8 3.8 4.4 3.8 7.2 0 4.2-3.4 7.5-7.5 7.5S4.5 21.2 4.5 17c0-4.2 3.1-7.4 5.2-10.2 1-1.3 1.9-2.8 2.8-4.3z" fill="url(#g85)" stroke="#fed7aa" stroke-width="1.2" stroke-linejoin="round"/><defs><linearGradient id="g85" x1="5" y1="3" x2="19" y2="23"><stop stop-color="#fde047"/><stop offset="0.5" stop-color="#fb923c"/><stop offset="1" stop-color="#e11d48"/></linearGradient></defs>`,
