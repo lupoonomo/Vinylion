@@ -341,6 +341,7 @@ function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts, nearAmt = 0) {
   const sc = lm.scale || 1;
   const lit = nightFactor > 0.35;
   c.save();
+  c.globalAlpha = 1;
   c.translate(x, baseY);
   c.scale(sc, sc);
   if (nearAmt > 0.05) {
@@ -901,9 +902,9 @@ function drawWorldBuilding(c, b, x, baseY, nightFactor, ts) {
   const sc = b.scale || 0.86;
   const lit = nightFactor > 0.3;
   c.save();
+  c.globalAlpha = 1;
   c.translate(x, baseY);
   c.scale(sc, sc);
-  c.globalAlpha = 0.86;
 
   // Ground shadow
   c.fillStyle = 'rgba(2, 6, 23, 0.28)';
@@ -935,7 +936,7 @@ function drawWorldBuilding(c, b, x, baseY, nightFactor, ts) {
         c.strokeStyle = '#fef3c7';
         c.lineWidth = 1.6;
         c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -30); c.stroke();
-        c.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        c.fillStyle = '#f8fafc';
         c.fillRect(1, -28, 5, 20);
       }
       c.restore();
@@ -1015,7 +1016,7 @@ function drawWorldBuilding(c, b, x, baseY, nightFactor, ts) {
       c.fillStyle = '#334155';
       c.fillRect(-49, -39, 98, 7);
       // Iconic glass pyramid
-      c.fillStyle = lit ? 'rgba(253, 224, 71, 0.42)' : 'rgba(125, 211, 252, 0.55)';
+      c.fillStyle = lit ? '#eab308' : '#7dd3fc';
       c.strokeStyle = '#e2e8f0';
       c.lineWidth = 1.2;
       c.beginPath();
@@ -1375,7 +1376,7 @@ function drawHouseWindow(c, x, y, w, h, nightFactor, opts = {}) {
   const lit = nightFactor > 0.28;
   const glowAmt = lit ? Math.min(1, (nightFactor - 0.28) / 0.5) : 0;
   const fill = lit
-    ? (opts.litColor || (softNight ? 'rgba(250, 204, 21, 0.55)' : (glowAmt > 0.5 ? '#fde047' : '#fbbf24')))
+    ? (opts.litColor || (softNight ? '#d97706' : (glowAmt > 0.5 ? '#fde047' : '#fbbf24')))
     : (opts.dayColor || '#334155');
 
   if (opts.shutters) {
@@ -1495,10 +1496,9 @@ function drawWorldHouse(c, house, x, baseY, nightFactor, ts) {
   const { type, scale, variant, flip, foliage, seed } = house;
   const lit = nightFactor > 0.28;
   c.save();
+  c.globalAlpha = 1;
   c.translate(x, baseY);
   c.scale(scale, scale);
-  // Recessed background alpha so houses blend softly behind architecture & wonders
-  c.globalAlpha = 0.52;
 
   // Ground shadow
   c.fillStyle = 'rgba(2, 6, 23, 0.20)';
