@@ -463,6 +463,19 @@ function getCatchCanvasImage(fish) {
   return img;
 }
 
+function canonicalPromptKey(str) {
+  return (str || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/['’`]/g, '')
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/^(the|a|an)\s+/, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 // --- Compact Prompt Builder (Supports 5,000+ Curated Music Answers) ---
 function buildPrompt(id, pack, prompt, hint, tiersObj) {
   const answers = [];
@@ -474,8 +487,8 @@ function buildPrompt(id, pack, prompt, hint, tiersObj) {
     for (const chunk of raw.split('|')) {
       const parts = chunk.split('~').map(s => s.trim()).filter(Boolean);
       if (!parts.length) continue;
-      const key = parts[0].toLowerCase();
-      if (seen.has(key)) continue;
+      const key = canonicalPromptKey(parts[0]);
+      if (!key || seen.has(key)) continue;
       seen.add(key);
       answers.push([parts[0], pts, ...parts.slice(1)]);
     }
@@ -1928,7 +1941,7 @@ const DAILY_PROMPTS = [
   buildPrompt('daily-billie-eilish-song', 'Daily Dive', 'Name a song by Billie Eilish', 'e.g., Bad Guy, Birds of a Feather, Lovely, Ocean Eyes, Happier Than Ever...', {
     10: 'Bad Guy|Birds of a Feather|Lovely|Ocean Eyes|Happier Than Ever|What Was I Made For?|Everything I Wanted|When the Party\'s Over|Bury a Friend|Bellyache|Therefore I Am',
     15: 'Chihiro|Lunch|Wildflower|You Should See Me in a Crown',
-    30: 'All the Good Girls Go to Hell|Wish You Were Gay|Xanny|My Strange Addiction|Ilomilo|Listen Before I Go|I Love You|Goodbye|8|!!!!!!!!|Copycat|Idontwannabeyouanymore|My Boy|Watch|Party Favor|Hostage|&burn|Bitches Broken Hearts|Bored|Come Out and Play|When I Was Older|No Time to Die|My Future|Therefore I Am (HTE)|Your Power|Lost Cause|NDA|Getting Older|I Didn\'t Change My Number|Billie Bossa Nova|My Future (HTE)|Oxytocin|GOLDWING|Halley\'s Comet|Not My Responsibility|OverHeated|Everybody Dies|Male Fantasy|Skinny|Blue|L\'Amour de Ma Vie|The Greatest|The Diner|Bittersuite|TV|The 30th|Guess|Guess (feat. Billie Eilish)|Lo Vas a Olvidar|Six Feet Under|Fingers Crossed|Hotline (Edit)|sHE\'S brOKen|True Blue|L\'AMOUR DE MA VIE|CHIHIRO|LUNCH|BIRDS OF A FEATHER|WILDFLOWER|THE GREATEST|SKINNY|THE DINER|BITTERSUITE|BLUE',
+    30: 'All the Good Girls Go to Hell|Wish You Were Gay|Xanny|My Strange Addiction|Ilomilo|Listen Before I Go|I Love You|Goodbye|8|Copycat|Idontwannabeyouanymore|My Boy|Watch|Party Favor|Hostage|&burn|Bitches Broken Hearts|Bored|Come Out and Play|When I Was Older|No Time to Die|My Future|Therefore I Am (HTE)|Your Power|Lost Cause|NDA|Getting Older|I Didn\'t Change My Number|Billie Bossa Nova|My Future (HTE)|Oxytocin|GOLDWING|Halley\'s Comet|Not My Responsibility|OverHeated|Everybody Dies|Male Fantasy|Skinny|Blue|L\'Amour de Ma Vie|The Greatest|The Diner|Bittersuite|TV|The 30th|Guess|Guess (feat. Billie Eilish)|Lo Vas a Olvidar|Six Feet Under|Fingers Crossed|Hotline (Edit)|sHE\'S brOKen|True Blue',
     60: 'bad guy (with Justin Bieber)|my boy (TroyBoi Remix)|ocean eyes (Astronomyy Remix)|ocean eyes (Blackbear Remix)|ocean eyes (Cautious Clay Remix)|ocean eyes (Goldhouse Remix)|bellyache (Marian Hill Remix)|watch (with Vince Staples)|&burn (with Vince Staples)|copycat (Sofi Tukker Remix)|when I was older (Music Inspired by the Film Roma)|bored (13 Reasons Why)|lovely (with Khalid)|come out and play (Apple)|no time to die (James Bond)|lo vas a olvidar (with Rosalía)|lo vas a olvidar (Euphoria)|guitar songs|TV (Guitar Songs)|The 30th (Guitar Songs)|hotline (edit)|Hotline Bling (Cover)|What Was I Made For? (Barbie)|Guess featuring Billie Eilish|L\'Amour de Ma Vie (Over Now Extended Edit)|Over Now|Birds of a Feather (Live)|Chihiro (Live)|Wildflower (Live)|Skinny (Live)|Happier Than Ever (Edit)|Your Power (Live)|Male Fantasy (Live)|Getting Older (Live)|Oxytocin (Live)|NDA (Live)|GOLDWING (Live)|Halley\'s Comet (Live)|OverHeated (Live)|Everybody Dies (Live)|Lost Cause (Live)|Billie Bossa Nova (Live)|I Didn\'t Change My Number (Live)',
     85: 'sHE\'s brOKen (SoundCloud)|Fingers Crossed (SoundCloud)|6.18.18|True Blue (Unreleased/BLUE)|Born Blue|L\'Amour de Ma Vie (Extended)|Sunny (Cover)|Bad (Michael Jackson Cover)|I\'m in the Mood for Love (Cover)|The End of the World (Cover)|Yesterday (Oscars)|Fever (Cover)|Bobby (Cover)|Fix You (Cover)|Still (Cover)|Call Me Back (Cover)|Something (Cover)|At Last (Cover)|Have Yourself a Merry Little Christmas|Silver Bells (Billie)|Sally\'s Song|The Nightmare Before Christmas Live|Nothing\'s Gonna Hurt You Baby|limbo|Wait|Mind|See Through|7th Heaven|Overheated (HTE)|Not My Responsibility (Short Film)|When We All Fall Asleep, Where Do We Go?|Don\'t Smile at Me|Live at Third Man Records|Ocean Eyes (Acoustic)|Idontwannabeyouanymore (Third Man)|Bellyache (Third Man)|Watch (Third Man)|Copycat (Third Man)|All the Good Girls Go to Hell (Third Man)|Bury a Friend (Third Man)|I Love You (Third Man)|When the Party\'s Over (Third Man)|Wish You Were Gay (Third Man)',
     100: 'Six Feet Under (2016 Single)|Ocean Eyes (2015 SoundCloud)|Bellyache (2017 Single)|Bored (2017)|Watch (2017)|Copycat (2017)|Idontwannabeyouanymore (2017)|My Boy (2017)|Hostage (2017)|Party Favor (2017)|&burn (2017)|Bitches Broken Hearts (2017)|Lovely (2018)|You Should See Me in a Crown (2018)|When the Party\'s Over (2018)|Come Out and Play (2018)|When I Was Older (2019)|Bury a Friend (2019)|Wish You Were Gay (2019)|Bad Guy (2019)|All the Good Girls Go to Hell (2019)|Everything I Wanted (2019)|No Time to Die (2020)|My Future (2020)|Therefore I Am (2020)|Lo Vas a Olvidar (2021)|Your Power (2021)|Lost Cause (2021)|NDA (2021)|Happier Than Ever (2021)|TV (2022)|The 30th (2022)|What Was I Made For? (2023)|Lunch (2024)|Birds of a Feather (2024)|Chihiro (2024)|Wildflower (2024)|Hit Me Hard and Soft (2024)'
@@ -2114,8 +2127,9 @@ function getDailyDiveForDate(localDate, isToday = false) {
   } else {
     const allIds = DAILY_PROMPTS.map(p => p.id);
     const daysPerCycle = Math.max(1, Math.floor(allIds.length / 7));
-    const cycleIdx = Math.floor(dayIndex / daysPerCycle);
-    const slotIdx = ((dayIndex % daysPerCycle) + daysPerCycle) % daysPerCycle;
+    const relativeDay = dayIndex - (DAILY_EPOCH_DAY + 1);
+    const cycleIdx = Math.floor(relativeDay / daysPerCycle);
+    const slotIdx = ((relativeDay % daysPerCycle) + daysPerCycle) % daysPerCycle;
     const shuffled = deterministicShuffle(allIds, `vinylion-daily-pool-${cycleIdx}`);
     promptIds = shuffled.slice(slotIdx * 7, slotIdx * 7 + 7);
   }
