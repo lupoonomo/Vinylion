@@ -956,7 +956,40 @@ function openSettingsModal() {
     updateNavStyles();
   });
   document.getElementById('resetStatsBtn')?.addEventListener('click', () => {
-    state.stats = { divesCompleted: 0, streak: 0, bestScore: 0, totalPoints: 0, tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 } };
+    openResetConfirmModal();
+  });
+}
+
+function openResetConfirmModal() {
+  openModal(`
+    <div class="flex items-start gap-3 pr-8">
+      <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 text-rose-400">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+        </svg>
+      </div>
+      <div>
+        <h2 class="text-lg font-extrabold text-white">Reset Local Progress?</h2>
+        <p class="text-sm text-slate-300 mt-1.5 leading-relaxed">
+          This will permanently erase your diving stats, streak, best depth, completed dives, and deep-sea catch log. This action cannot be undone.
+        </p>
+      </div>
+    </div>
+    <div class="mt-5 pt-4 border-t border-slate-800 flex items-center justify-end gap-2.5">
+      <button id="cancelResetBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 bg-slate-900/80 border border-slate-700/70 hover:text-white hover:bg-slate-800 transition-colors">
+        Cancel
+      </button>
+      <button id="confirmResetBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-rose-600 hover:bg-rose-500 border border-rose-400/40 transition-colors shadow-lg shadow-rose-950/40">
+        Yes, Reset Progress
+      </button>
+    </div>
+  `);
+
+  document.getElementById('cancelResetBtn')?.addEventListener('click', () => {
+    openSettingsModal();
+  });
+  document.getElementById('confirmResetBtn')?.addEventListener('click', () => {
+    state.stats = { divesCompleted: 0, streak: 0, bestScore: 0, totalPoints: 0, tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 }, caughtSpecies: {} };
     state.completedDives = {};
     savePersisted();
     closeModal();
