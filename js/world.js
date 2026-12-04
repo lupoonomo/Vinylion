@@ -255,26 +255,7 @@ function drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFac
     }
   }
 
-  // 2. Distant City Skyline Silhouettes behind Metropolis (-1800..1020m) & Dubai (8350..8880m)
-  for (let mCenter = -1760; mCenter <= 8880; mCenter += 80) {
-    const inMetropolis = mCenter <= 1020;
-    const inDubai = mCenter >= 8350 && mCenter <= 8880;
-    if (!inMetropolis && !inDubai) continue;
-    const sx = worldOriginX + mCenter * pxPerMeter;
-    if (sx < -60 || sx > w + 60) continue;
-    const hHash = Math.abs(Math.sin(mCenter * 0.129898) * 43758.5453) % 1;
-    const bw = inDubai ? (10 + Math.floor(hHash * 10)) : (14 + Math.floor(hHash * 14));
-    const bh = (inDubai ? 42 : 28) + Math.floor(((hHash * 7) % 1) * (inDubai ? 48 : 34));
-    c.fillStyle = nightFactor > 0.35 ? 'rgba(15, 23, 42, 0.45)' : 'rgba(51, 82, 118, 0.32)';
-    c.fillRect(sx - bw / 2, streetY - 22 - bh, bw, bh + 18);
-    if (nightFactor > 0.35) {
-      c.fillStyle = 'rgba(253, 224, 71, 0.25)';
-      c.fillRect(sx - 2, streetY - 18 - bh * 0.75, 2, 3);
-      c.fillRect(sx + 2, streetY - 18 - bh * 0.45, 2, 3);
-    }
-  }
-
-  // 3. Near Biome Ridge
+  // 2. Near Biome Ridge
   c.fillStyle = makeHorizontalBiomeGrad('nearDay', 'nearNight', 0.80 + nightFactor * 0.12);
   c.beginPath();
   c.moveTo(0, streetY);
