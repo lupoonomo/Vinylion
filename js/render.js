@@ -127,7 +127,6 @@ function renderHomeDaily() {
   const today = getActiveDailyArchive(7)[0];
   const completed = getThemeCompleted()[today.id];
   const themeStats = getThemeStats();
-  const tiers = getActiveTiers();
   const resetText = formatResetCountdown(getMsUntilLocalMidnight());
   state.targetDepthMeters = completed ? getCompletedMeters(completed) : (world ? 0 : 400);
 
@@ -148,9 +147,8 @@ function renderHomeDaily() {
   return `
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start mb-6 sm:mb-8">
-      <!-- Hero Card -->
-      <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
+    <!-- Hero Card -->
+    <section class="max-w-2xl mx-auto glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden mb-6 sm:mb-8">
         <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-2.5">
           <span class="w-1.5 h-1.5 rounded-full ${world ? 'bg-amber-400' : 'bg-fuchsia-400'} animate-pulse"></span>
           <span>${world ? `Daily Flight #${today.number}` : `Daily Dive #${today.number}`}</span>
@@ -192,51 +190,22 @@ function renderHomeDaily() {
           </div>
         ` : ''}
 
-        <!-- Quick Stats Strip -->
-        <div class="mt-3.5 pt-3 border-t border-slate-700/50 grid grid-cols-3 gap-2 sm:gap-3 text-center">
-          <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
-            <div class="font-mono-num text-base sm:text-lg font-bold text-sky-300">${themeStats.streak}</div>
-            <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Streak</div>
-          </div>
-          <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
-            <div class="font-mono-num text-base sm:text-lg font-bold ${world ? 'text-amber-300' : 'text-fuchsia-300'} truncate">${getBestMeters(themeStats).toLocaleString()}m</div>
-            <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">${world ? 'Farthest' : 'Deepest'}</div>
-          </div>
-          <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
-            <div class="font-mono-num text-base sm:text-lg font-bold text-teal-300">${themeStats.divesCompleted}</div>
-            <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">${world ? 'Flights' : 'Dives'}</div>
-          </div>
+      <!-- Quick Stats Strip -->
+      <div class="mt-3.5 pt-3 border-t border-slate-700/50 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+        <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
+          <div class="font-mono-num text-base sm:text-lg font-bold text-sky-300">${themeStats.streak}</div>
+          <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Streak</div>
         </div>
-      </section>
-
-      <!-- Rarity Tier Guide Card -->
-      <aside class="lg:col-span-5 glass-panel rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 pop-in">
-        <div class="flex items-center justify-between flex-wrap gap-1 mb-2">
-          <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">Rarity Scoring Tiers</h2>
-          <span class="text-[11px] sm:text-xs text-slate-400">${world ? 'Flight boost per tier' : '1 pt = 10m depth'}</span>
+        <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
+          <div class="font-mono-num text-base sm:text-lg font-bold ${world ? 'text-amber-300' : 'text-fuchsia-300'} truncate">${getBestMeters(themeStats).toLocaleString()}m</div>
+          <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">${world ? 'Farthest' : 'Deepest'}</div>
         </div>
-        <div class="space-y-1">
-          ${[100, 85, 60, 30, 15, 10, 0].map(pts => {
-            const t = tiers[pts];
-            return `
-              <div class="tier-row flex items-center justify-between gap-2 px-2.5 py-1 sm:py-1.5 rounded-xl bg-slate-900/70 border border-slate-800/90">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-slate-950/80 border border-slate-700/60 flex items-center justify-center shrink-0">${getTierIcon(pts, 'w-3.5 h-3.5')}</span>
-                  <div class="min-w-0">
-                    <div class="text-xs font-bold text-white leading-tight truncate">${t.name}</div>
-                    <div class="text-[10px] sm:text-[10.5px] text-slate-400 leading-tight truncate">${t.desc}</div>
-                  </div>
-                </div>
-                <div class="text-right shrink-0 flex items-center gap-1.5">
-                  ${world && t.meters > 0 ? `<span class="text-[10px] sm:text-[11px] font-mono-num font-bold text-amber-300/90">+${t.meters.toLocaleString()}m</span>` : ''}
-                  <span class="inline-block px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-mono-num font-bold ${t.css}">${t.pts} pts</span>
-                </div>
-              </div>
-            `;
-          }).join('')}
+        <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
+          <div class="font-mono-num text-base sm:text-lg font-bold text-teal-300">${themeStats.divesCompleted}</div>
+          <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">${world ? 'Flights' : 'Dives'}</div>
         </div>
-      </aside>
-    </div>
+      </div>
+    </section>
   `;
 }
 
