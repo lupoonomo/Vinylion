@@ -46,7 +46,7 @@ function updateNavStyles() {
       : 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent leading-none';
   }
   if (brandSubtitle) {
-    brandSubtitle.textContent = world ? 'K–12 World Flight' : 'Sonic Depth Trivia';
+    brandSubtitle.textContent = world ? 'Paper Plane Trivia' : 'Sonic Depth Trivia';
   }
   if (brandEqBars) {
     brandEqBars.classList.toggle('hidden', world);
