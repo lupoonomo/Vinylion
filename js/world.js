@@ -506,6 +506,526 @@ function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts, nearAmt = 0) {
   c.restore();
 }
 
+const ROAD_CAR_MIN_INTERVAL_MS = 30000;
+const ROAD_CAR_MAX_INTERVAL_MS = 120000;
+const ROAD_CAR_MODELS = ['sedan', 'suv', 'sports', 'pickup', 'van', 'convertible', 'hatchback'];
+const ROAD_CAR_COLORS = [
+  { name: 'red',    body: '#ef4444', dark: '#b91c1c', light: '#fca5a5' },
+  { name: 'blue',   body: '#3b82f6', dark: '#1d4ed8', light: '#93c5fd' },
+  { name: 'green',  body: '#10b981', dark: '#047857', light: '#6ee7b7' },
+  { name: 'orange', body: '#f97316', dark: '#c2410c', light: '#fdba74' },
+  { name: 'yellow', body: '#eab308', dark: '#a16207', light: '#fef08a' },
+  { name: 'white',  body: '#f1f5f9', dark: '#94a3b8', light: '#ffffff' },
+  { name: 'black',  body: '#334155', dark: '#0f172a', light: '#64748b' },
+  { name: 'purple', body: '#a855f7', dark: '#7e22ce', light: '#d8b4fe' },
+  { name: 'teal',   body: '#14b8a6', dark: '#0f766e', light: '#5eead4' },
+  { name: 'pink',   body: '#ec4899', dark: '#be185d', light: '#f9a8d4' }
+];
+
+function getRandomCarIntervalMs() {
+  return ROAD_CAR_MIN_INTERVAL_MS + Math.random() * (ROAD_CAR_MAX_INTERVAL_MS - ROAD_CAR_MIN_INTERVAL_MS);
+}
+
+function pickDifferentItem(items, lastValue, getKey) {
+  const candidates = lastValue ? items.filter(item => getKey(item) !== lastValue) : items;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function createRoadCar(w, lastModel, lastColorName) {
+  const model = pickDifferentItem(ROAD_CAR_MODELS, lastModel, m => m);
+  const color = pickDifferentItem(ROAD_CAR_COLORS, lastColorName, col => col.name);
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const baseSpeed = model === 'sports' ? 205 : (model === 'van' || model === 'pickup' ? 145 : 170);
+  const speed = baseSpeed + Math.random() * 45;
+  return {
+    model,
+    color,
+    dir,
+    speed,
+    x: dir === 1 ? -115 : w + 115,
+    wheelPhase: Math.random() * Math.PI * 2
+  };
+}
+
+function drawCarWheel(c, x, y, r, phase) {
+  c.save();
+  c.translate(x, y);
+  // Tire
+  c.fillStyle = '#0f172a';
+  c.beginPath();
+  c.arc(0, 0, r, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = '#334155';
+  c.lineWidth = 0.8;
+  c.stroke();
+
+  // Alloy rim
+  c.fillStyle = '#cbd5e1';
+  c.beginPath();
+  c.arc(0, 0, r * 0.54, 0, Math.PI * 2);
+  c.fill();
+
+  // Rotating spokes
+  c.rotate(phase);
+  c.strokeStyle = '#475569';
+  c.lineWidth = 1;
+  for (let i = 0; i < 3; i++) {
+    const a = (i * Math.PI) / 3;
+    c.beginPath();
+    c.moveTo(Math.cos(a) * -r * 0.48, Math.sin(a) * -r * 0.48);
+    c.lineTo(Math.cos(a) * r * 0.48, Math.sin(a) * r * 0.48);
+    c.stroke();
+  }
+  c.fillStyle = '#64748b';
+  c.beginPath();
+  c.arc(0, 0, r * 0.18, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+function drawCarGlass(c, drawPathFn) {
+  const glassGrad = c.createLinearGradient(0, -28, 0, -12);
+  glassGrad.addColorStop(0, '#1e293b');
+  glassGrad.addColorStop(0.55, '#0f172a');
+  glassGrad.addColorStop(1, '#334155');
+  c.fillStyle = glassGrad;
+  c.beginPath();
+  drawPathFn();
+  c.closePath();
+  c.fill();
+  c.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+  c.lineWidth = 0.7;
+  c.stroke();
+}
+
+function drawRoadCar(c, car, wheelY, scale, nightFactor, ts) {
+  const { model, color, dir, wheelPhase } = car;
+  const bounce = Math.sin((ts || 0) * 0.018) * 0.45;
+  const isTall = model === 'suv' || model === 'pickup';
+  const wheelR = isTall ? 6.1 : 5.4;
+  const wheelX = model === 'hatchback' ? 20 : 23;
+  const headlightX = model === 'hatchback' ? 34 : (model === 'sports' ? 40 : 38);
+  const headlightY = model === 'sports' ? -9.5 : (isTall ? -12 : -10.5);
+  const taillightX = model === 'hatchback' ? -33 : (model === 'pickup' ? -41 : -38);
+  const taillightY = isTall ? -12.5 : -11;
+
+  c.save();
+  c.translate(car.x, wheelY);
+  c.scale(dir * scale, scale);
+
+  // Ground shadow
+  c.fillStyle = 'rgba(2, 6, 23, 0.48)';
+  c.beginPath();
+  c.ellipse(0, 0.5, model === 'hatchback' ? 35 : 41, 3.2, 0, 0, Math.PI * 2);
+  c.fill();
+
+  c.save();
+  c.translate(0, bounce);
+
+  // Night headlight beam & taillight glow
+  if (nightFactor > 0.2) {
+    const beamAlpha = Math.min(0.45, (nightFactor - 0.2) * 0.65);
+    const beam = c.createLinearGradient(headlightX, headlightY, headlightX + 86, headlightY + 6);
+    beam.addColorStop(0, `rgba(254, 240, 138, ${beamAlpha})`);
+    beam.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    c.fillStyle = beam;
+    c.beginPath();
+    c.moveTo(headlightX, headlightY - 2);
+    c.lineTo(headlightX + 86, headlightY - 12);
+    c.lineTo(headlightX + 86, headlightY + 13);
+    c.lineTo(headlightX, headlightY + 2);
+    c.closePath();
+    c.fill();
+
+    const tailGlow = c.createRadialGradient(taillightX, taillightY, 1, taillightX - 4, taillightY, 16);
+    tailGlow.addColorStop(0, `rgba(239, 68, 68, ${beamAlpha * 0.9})`);
+    tailGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+    c.fillStyle = tailGlow;
+    c.beginPath();
+    c.arc(taillightX - 2, taillightY, 16, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Body gradient for depth
+  const bodyGrad = c.createLinearGradient(0, -28, 0, -4);
+  bodyGrad.addColorStop(0, color.light);
+  bodyGrad.addColorStop(0.28, color.body);
+  bodyGrad.addColorStop(1, color.dark);
+  c.fillStyle = bodyGrad;
+  c.strokeStyle = 'rgba(15, 23, 42, 0.55)';
+  c.lineWidth = 1;
+
+  switch (model) {
+    case 'suv': {
+      c.beginPath();
+      c.moveTo(-38, -6.5);
+      c.lineTo(-39, -15);
+      c.lineTo(-35, -27);
+      c.quadraticCurveTo(-34, -29, -30, -29);
+      c.lineTo(10, -29);
+      c.quadraticCurveTo(14, -29, 17, -26);
+      c.lineTo(24, -17);
+      c.lineTo(36, -15.5);
+      c.quadraticCurveTo(39, -15, 39, -11);
+      c.lineTo(38, -6.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Roof rack
+      c.strokeStyle = '#94a3b8';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-29, -30.5);
+      c.lineTo(8, -30.5);
+      c.moveTo(-24, -29);
+      c.lineTo(-24, -30.5);
+      c.moveTo(4, -29);
+      c.lineTo(4, -30.5);
+      c.stroke();
+
+      // Rear spare tire mount
+      c.fillStyle = '#1e293b';
+      c.fillRect(-41.5, -21, 3, 10);
+
+      // Side windows
+      drawCarGlass(c, () => {
+        c.moveTo(-32, -17.5);
+        c.lineTo(-30, -26);
+        c.lineTo(-17, -26);
+        c.lineTo(-17, -17.5);
+      });
+      drawCarGlass(c, () => {
+        c.moveTo(-14, -17.5);
+        c.lineTo(-14, -26);
+        c.lineTo(-2, -26);
+        c.lineTo(-2, -17.5);
+      });
+      drawCarGlass(c, () => {
+        c.moveTo(1, -17.5);
+        c.lineTo(1, -26);
+        c.lineTo(12, -26);
+        c.lineTo(20.5, -17.5);
+      });
+      break;
+    }
+    case 'sports': {
+      // Rear spoiler wing
+      c.fillStyle = color.dark;
+      c.fillRect(-36, -17.5, 2.5, 4);
+      c.fillStyle = color.body;
+      c.beginPath();
+      c.moveTo(-40, -18.5);
+      c.lineTo(-29, -17.5);
+      c.lineTo(-30, -19.5);
+      c.lineTo(-41, -19.5);
+      c.closePath();
+      c.fill();
+
+      c.fillStyle = bodyGrad;
+      c.beginPath();
+      c.moveTo(-39, -5);
+      c.lineTo(-39, -12.5);
+      c.lineTo(-24, -14);
+      c.quadraticCurveTo(-15, -21.5, -8, -21.5);
+      c.lineTo(6, -21.5);
+      c.quadraticCurveTo(13, -21.5, 21, -13.5);
+      c.lineTo(38, -10.5);
+      c.quadraticCurveTo(41, -9.5, 40.5, -6);
+      c.lineTo(39, -5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Side air intake accent
+      c.fillStyle = 'rgba(15, 23, 42, 0.45)';
+      c.beginPath();
+      c.moveTo(-15, -8);
+      c.lineTo(-6, -12);
+      c.lineTo(-6, -7.5);
+      c.closePath();
+      c.fill();
+
+      // Cockpit window
+      drawCarGlass(c, () => {
+        c.moveTo(-17, -14);
+        c.quadraticCurveTo(-11, -19.5, -6, -19.5);
+        c.lineTo(5, -19.5);
+        c.lineTo(16.5, -13.8);
+      });
+      break;
+    }
+    case 'pickup': {
+      // Dark interior cargo bed rim
+      c.fillStyle = '#0f172a';
+      c.fillRect(-40, -17.5, 31, 3);
+
+      c.fillStyle = bodyGrad;
+      c.beginPath();
+      c.moveTo(-41, -6.5);
+      c.lineTo(-42, -16);
+      c.lineTo(-9, -16);
+      c.lineTo(-7, -27);
+      c.quadraticCurveTo(-6, -28.5, -3, -28.5);
+      c.lineTo(12, -28.5);
+      c.quadraticCurveTo(15, -28.5, 18, -25);
+      c.lineTo(24, -16.5);
+      c.lineTo(37, -15);
+      c.quadraticCurveTo(40, -14.5, 39.5, -10);
+      c.lineTo(39, -6.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Cab window
+      drawCarGlass(c, () => {
+        c.moveTo(-4, -17);
+        c.lineTo(-3.5, -25.8);
+        c.lineTo(12, -25.8);
+        c.lineTo(20, -17);
+      });
+      break;
+    }
+    case 'van': {
+      c.beginPath();
+      c.moveTo(-38, -5.5);
+      c.lineTo(-39, -17);
+      c.quadraticCurveTo(-38.5, -28, -32, -28);
+      c.lineTo(24, -28);
+      c.quadraticCurveTo(32, -28, 35, -18);
+      c.lineTo(37, -11);
+      c.quadraticCurveTo(37.5, -6, 35, -5.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Classic two-tone roof cap
+      c.fillStyle = 'rgba(248, 250, 252, 0.88)';
+      c.beginPath();
+      c.moveTo(-36.5, -18.5);
+      c.quadraticCurveTo(-36, -27, -31.5, -27);
+      c.lineTo(23.5, -27);
+      c.quadraticCurveTo(30, -27, 33, -18.5);
+      c.closePath();
+      c.fill();
+
+      // Panoramic van windows
+      drawCarGlass(c, () => {
+        c.moveTo(-33, -18);
+        c.lineTo(-31, -25);
+        c.lineTo(-14, -25);
+        c.lineTo(-14, -18);
+      });
+      drawCarGlass(c, () => {
+        c.moveTo(-11, -18);
+        c.lineTo(-11, -25);
+        c.lineTo(8, -25);
+        c.lineTo(8, -18);
+      });
+      drawCarGlass(c, () => {
+        c.moveTo(11, -18);
+        c.lineTo(11, -25);
+        c.lineTo(24, -25);
+        c.lineTo(29.5, -18);
+      });
+      break;
+    }
+    case 'convertible': {
+      // Open cockpit interior + headrests
+      c.fillStyle = '#1e293b';
+      c.fillRect(-16, -16.5, 28, 4.5);
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.roundRect(-13, -19.5, 5, 5, 2);
+      c.roundRect(-2, -19.5, 5, 5, 2);
+      c.fill();
+
+      // Sleek body
+      c.fillStyle = bodyGrad;
+      c.beginPath();
+      c.moveTo(-38, -5);
+      c.lineTo(-39, -13);
+      c.quadraticCurveTo(-38, -15, -34, -15);
+      c.lineTo(-16, -15);
+      c.lineTo(-14, -13);
+      c.lineTo(12, -13);
+      c.lineTo(15, -15);
+      c.lineTo(35, -13);
+      c.quadraticCurveTo(39, -12, 39, -7);
+      c.lineTo(38, -5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Raked windshield frame
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(14, -14.5);
+      c.lineTo(6, -22.5);
+      c.stroke();
+      c.strokeStyle = 'rgba(147, 197, 253, 0.5)';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(12.5, -14.5);
+      c.lineTo(5, -22);
+      c.stroke();
+      break;
+    }
+    case 'hatchback': {
+      c.beginPath();
+      c.moveTo(-33, -5.5);
+      c.lineTo(-34, -13.5);
+      c.lineTo(-28, -24.5);
+      c.quadraticCurveTo(-26, -25.5, -22, -25.5);
+      c.lineTo(6, -25.5);
+      c.quadraticCurveTo(10, -25.5, 13, -22.5);
+      c.lineTo(20, -15);
+      c.lineTo(32, -13.5);
+      c.quadraticCurveTo(35, -12.5, 35, -7.5);
+      c.lineTo(34, -5.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Small rear roof spoiler
+      c.fillStyle = color.dark;
+      c.fillRect(-31, -26, 6, 2);
+
+      drawCarGlass(c, () => {
+        c.moveTo(-26.5, -15.5);
+        c.lineTo(-22.5, -23);
+        c.lineTo(-5, -23);
+        c.lineTo(-5, -15.5);
+      });
+      drawCarGlass(c, () => {
+        c.moveTo(-2, -15.5);
+        c.lineTo(-2, -23);
+        c.lineTo(8, -23);
+        c.lineTo(16.5, -15.5);
+      });
+      break;
+    }
+    case 'sedan':
+    default: {
+      c.beginPath();
+      c.moveTo(-38, -5.5);
+      c.lineTo(-39, -13);
+      c.quadraticCurveTo(-38.5, -15, -34, -15);
+      c.lineTo(-24, -15.5);
+      c.lineTo(-15, -24.5);
+      c.quadraticCurveTo(-12, -25.5, -8, -25.5);
+      c.lineTo(8, -25.5);
+      c.quadraticCurveTo(12, -25.5, 15, -22.5);
+      c.lineTo(21, -15);
+      c.lineTo(35, -13.5);
+      c.quadraticCurveTo(39, -12.5, 38.5, -7.5);
+      c.lineTo(37.5, -5.5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      drawCarGlass(c, () => {
+        c.moveTo(-19.5, -15.5);
+        c.lineTo(-13, -23);
+        c.lineTo(-2, -23);
+        c.lineTo(-2, -15.5);
+      });
+      drawCarGlass(c, () => {
+        c.moveTo(1, -15.5);
+        c.lineTo(1, -23);
+        c.lineTo(10, -23);
+        c.lineTo(17.5, -15.5);
+      });
+      break;
+    }
+  }
+
+  // Headlight & taillight lenses
+  c.fillStyle = '#fef9c3';
+  c.beginPath();
+  c.roundRect(headlightX - 3, headlightY - 2, 3.8, 3.6, 1.2);
+  c.fill();
+  c.fillStyle = '#ef4444';
+  c.beginPath();
+  c.roundRect(taillightX - 0.5, taillightY - 2, 3.2, 3.6, 1);
+  c.fill();
+
+  // Subtle bumpers
+  c.fillStyle = '#1e293b';
+  c.fillRect(taillightX - 1.5, -7.2, 4, 2.2);
+  c.fillRect(headlightX - 2.5, -7.2, 4, 2.2);
+
+  c.restore(); // End bounce
+
+  // Wheel wells & spinning wheels
+  c.fillStyle = '#020617';
+  c.beginPath();
+  c.arc(-wheelX, -wheelR, wheelR + 1.4, Math.PI, 0);
+  c.arc(wheelX, -wheelR, wheelR + 1.4, Math.PI, 0);
+  c.fill();
+
+  drawCarWheel(c, -wheelX, -wheelR, wheelR, wheelPhase);
+  drawCarWheel(c, wheelX, -wheelR, wheelR, wheelPhase);
+
+  c.restore();
+}
+
+function updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts) {
+  if (!da.roadCarState) {
+    da.roadCarState = {
+      activeCar: null,
+      nextSpawnAt: now + getRandomCarIntervalMs(),
+      lastModel: null,
+      lastColorName: null,
+      lastFrameAt: now,
+      lastDistM: distM
+    };
+  }
+  const cs = da.roadCarState;
+  const rawDtMs = now - cs.lastFrameAt;
+  const dtMs = Math.min(50, Math.max(0, rawDtMs));
+  const dtSec = dtMs / 1000;
+  const deltaDistM = distM - cs.lastDistM;
+  cs.lastFrameAt = now;
+  cs.lastDistM = distM;
+
+  if (state.settings.reducedMotion) {
+    cs.activeCar = null;
+    if (now >= cs.nextSpawnAt) {
+      cs.nextSpawnAt = now + getRandomCarIntervalMs();
+    }
+    return;
+  }
+
+  // Spawn a new car when the random 30s-2m interval elapses
+  if (!cs.activeCar && now >= cs.nextSpawnAt) {
+    const nextCar = createRoadCar(w, cs.lastModel, cs.lastColorName);
+    cs.activeCar = nextCar;
+    cs.lastModel = nextCar.model;
+    cs.lastColorName = nextCar.color.name;
+  }
+
+  const car = cs.activeCar;
+  if (!car) return;
+
+  // Keep car grounded on the asphalt relative to camera scroll (ignoring instant resets)
+  const scrollShift = Math.abs(deltaDistM) < 120 ? deltaDistM * pxPerMeter : 0;
+  car.x += car.dir * car.speed * dtSec - scrollShift;
+  const wheelR = (car.model === 'suv' || car.model === 'pickup') ? 6.1 : 5.4;
+  car.wheelPhase += (car.speed * dtSec) / wheelR;
+
+  // Far lane (above yellow dashed line) vs near lane (below dashed line)
+  const wheelY = car.dir === -1 ? roadTop + 19 : roadTop + 33;
+  const scale = car.dir === -1 ? 0.94 : 1.04;
+  drawRoadCar(c, car, wheelY, scale, nightFactor, ts);
+
+  if (car.x < -170 || car.x > w + 170) {
+    cs.activeCar = null;
+    cs.nextSpawnAt = now + getRandomCarIntervalMs();
+  }
+}
+
 function drawThrowerCharacter(c, x, streetY, hasThrown, ts, throwProgress = 1) {
   const bob = (state.settings.reducedMotion || hasThrown) ? 0 : Math.sin((ts || 0) * 0.005) * 2;
   const swing = hasThrown && throwProgress < 1
@@ -990,13 +1510,15 @@ function drawWorldStreet(ts) {
     c.restore();
   }
 
-  // 10. Street Thrower Character (at 0m) & Flying Paper Plane!
+  // 10. Street Thrower Character (at 0m), Passing Road Cars & Flying Paper Plane!
   const throwerX = worldOriginX - 36;
   const throwElapsed = da.planeThrowAt ? (now - da.planeThrowAt) : 1000;
   const throwProgress = state.settings.reducedMotion ? 1 : Math.min(1, throwElapsed / 560);
   if (throwerX > -80 && throwerX < w + 80) {
     drawThrowerCharacter(c, throwerX, streetY, state.phase !== 'home', ts, throwProgress);
   }
+
+  updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts);
 
   if (state.phase !== 'home') {
     const reduced = state.settings.reducedMotion;
