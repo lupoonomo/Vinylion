@@ -54,12 +54,12 @@ const WORLD_BIOMES = {
   metropolis: {
     farDay: [78, 114, 152], farNight: [22, 34, 66],
     nearDay: [54, 96, 92],  nearNight: [18, 42, 54],
-    shape: 'hills', water: { day: [56, 138, 184], night: [20, 48, 86] }
+    shape: 'hills'
   },
   bay: {
     farDay: [134, 146, 112], farNight: [34, 48, 68],
     nearDay: [110, 128, 78], nearNight: [26, 44, 58],
-    shape: 'cliffs', water: { day: [36, 126, 176], night: [14, 44, 82] }
+    shape: 'cliffs'
   },
   mediterranean: {
     farDay: [118, 138, 96],  farNight: [30, 44, 62],
@@ -84,7 +84,7 @@ const WORLD_BIOMES = {
   river: {
     farDay: [64, 128, 108],  farNight: [20, 48, 56],
     nearDay: [44, 108, 82],  nearNight: [16, 46, 48],
-    shape: 'hills', water: { day: [46, 148, 168], night: [24, 58, 92] }
+    shape: 'hills'
   },
   jungle: {
     farDay: [38, 114, 82],   farNight: [14, 44, 46],
@@ -104,7 +104,7 @@ const WORLD_BIOMES = {
   ocean: {
     farDay: [64, 124, 148],  farNight: [18, 42, 74],
     nearDay: [48, 102, 118], nearNight: [14, 36, 64],
-    shape: 'cliffs', water: { day: [26, 118, 172], night: [12, 42, 84] }
+    shape: 'cliffs'
   }
 };
 
@@ -309,35 +309,7 @@ function drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFac
     }
   }
 
-  // Shimmering Distant Water Horizon Band (behind the shoreline embankment so houses & buildings sit on solid ground)
-  for (let i = 0; i < nearPts.length - 1; i++) {
-    const pt = nearPts[i];
-    const wCfg = pt.blend.primary.water;
-    if (!wCfg) continue;
-    const wc = lerpColor(wCfg.day, wCfg.night, nightFactor);
-    const waterTop = (pt.blend.id === 'ocean' || pt.blend.id === 'bay') ? streetY - 24 : streetY - 19;
-    const waterBot = streetY - 12;
-    const waterH = waterBot - waterTop;
-    c.fillStyle = `rgba(${wc[0]}, ${wc[1]}, ${wc[2]}, ${pt.blend.t > 0 ? 0.52 : 0.72})`;
-    c.fillRect(pt.x, waterTop, stepX + 1, waterH);
-
-    // Subtle water shimmer highlights & tiny distant sailboat on bays/oceans
-    if (i % 5 === 0) {
-      const glintX = pt.x + ((ts || 0) * 0.015 % 16);
-      c.fillStyle = `rgba(224, 242, 254, ${0.32 - nightFactor * 0.12})`;
-      c.fillRect(glintX, waterTop + 4, 10, 1.4);
-    }
-    if ((pt.blend.id === 'bay' || pt.blend.id === 'ocean') && i % 16 === 6) {
-      const sailY = waterTop + 5;
-      c.fillStyle = nightFactor > 0.5 ? 'rgba(226, 232, 240, 0.55)' : 'rgba(255, 255, 255, 0.82)';
-      c.beginPath();
-      c.moveTo(pt.x, sailY); c.lineTo(pt.x + 3, sailY - 10); c.lineTo(pt.x + 8, sailY);
-      c.closePath();
-      c.fill();
-    }
-  }
-
-  // Solid ground / shoreline embankment right behind the sidewalk so all houses & landmarks rest on terra firma
+  // Solid ground strip right behind the sidewalk so all houses & landmarks sit cleanly on terrain
   c.fillStyle = makeHorizontalBiomeGrad('nearDay', 'nearNight', 0.92);
   c.fillRect(0, streetY - 12, w, 4);
 
