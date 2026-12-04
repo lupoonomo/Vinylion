@@ -4,18 +4,22 @@
 document.querySelectorAll('.nav-tab').forEach(btn => {
   btn.addEventListener('click', () => {
     clearTimer();
+    cancelWorldSkyPan();
     state.view = btn.dataset.nav;
     state.phase = 'home';
     state.activeDive = null;
+    state.worldSkyIntro = state.view === 'daily';
     render();
   });
 });
 
 document.getElementById('brandBtn').addEventListener('click', () => {
   clearTimer();
+  cancelWorldSkyPan();
   state.view = 'daily';
   state.phase = 'home';
   state.activeDive = null;
+  state.worldSkyIntro = true;
   render();
 });
 

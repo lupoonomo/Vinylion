@@ -69,8 +69,12 @@ const state = {
     planeThrowAt: 0,
     planeLandingStart: 0,
     boostEnergy: 0,
-    lastBoostAt: 0
+    lastBoostAt: 0,
+    worldPanning: false,
+    worldPanStart: 0,
+    worldPanDuration: 980
   },
+  worldSkyIntro: true,
   expandedPromptIdx: null,
   pendingConfirmation: null, // { userInput, timedOut, suggestions: [{ canonical, pts }] }
   settings: Object.assign({ sound: true, timed: true, reducedMotion: false, theme: 'music' }, saved?.settings || {}),

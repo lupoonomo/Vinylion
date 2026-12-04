@@ -76,6 +76,7 @@ function getPromptById(id) {
 }
 
 let souvenirPopupTimer = null;
+let worldPanTimer = null;
 
 function clearSouvenirPopupTimer() {
   if (souvenirPopupTimer) {
@@ -84,9 +85,55 @@ function clearSouvenirPopupTimer() {
   }
 }
 
+function cancelWorldSkyPan() {
+  if (worldPanTimer) {
+    clearTimeout(worldPanTimer);
+    worldPanTimer = null;
+  }
+  if (state.diverAnim) {
+    state.diverAnim.worldPanning = false;
+  }
+}
+
+function triggerWorldSkyPan() {
+  if (!isWorldTheme()) {
+    startDailyDive(0);
+    return;
+  }
+  if (state.diverAnim.worldPanning) return;
+  cancelWorldSkyPan();
+  SoundFX.start();
+
+  const welcomeEl = document.getElementById('worldSkyWelcome');
+  if (welcomeEl) {
+    welcomeEl.classList.add('opacity-0', '-translate-y-4', 'pointer-events-none');
+  }
+
+  if (state.settings.reducedMotion) {
+    state.worldSkyIntro = false;
+    state.diverAnim.worldPanning = false;
+    startDailyDive(0);
+    return;
+  }
+
+  state.diverAnim.worldPanning = true;
+  state.diverAnim.worldPanStart = performance.now();
+  state.diverAnim.worldPanDuration = 980;
+  worldPanTimer = setTimeout(() => {
+    worldPanTimer = null;
+    state.diverAnim.worldPanning = false;
+    state.worldSkyIntro = false;
+    if (state.phase === 'home' && state.view === 'daily') {
+      startDailyDive(0);
+    }
+  }, state.diverAnim.worldPanDuration);
+}
+
 function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   clearTimer();
   clearSouvenirPopupTimer();
+  cancelWorldSkyPan();
+  state.worldSkyIntro = false;
   SoundFX.start();
   state.activeDive = {
     id,

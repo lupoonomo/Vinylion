@@ -3033,10 +3033,23 @@ function drawWorldStreet(ts) {
   const isBoosting = da.activePlunge && da.lastPts > 0;
   const boostAmt = Math.min(1, da.boostEnergy || 0);
 
+  // Camera POV: starts pointing at the sky ('Welcome to Atlasion'), then pans down to the boulevard
+  let skyFactor = 0;
+  if (state.phase === 'home' && state.view === 'daily') {
+    if (da.worldPanning) {
+      const p = Math.min(1, (now - da.worldPanStart) / (da.worldPanDuration || 980));
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      skyFactor = 1 - eased;
+    } else if (state.worldSkyIntro) {
+      skyFactor = 1;
+    }
+  }
+
   // Street horizon positioned cleanly inside the open scenic window above UI cards
-  const streetY = state.phase === 'home'
+  const targetStreetY = (state.phase === 'home' && !da.worldPanning)
     ? Math.round(h * (w < 640 ? 0.39 : 0.37))
     : Math.round(h * (w < 640 ? 0.44 : 0.42));
+  const streetY = Math.round(targetStreetY + skyFactor * (h - targetStreetY + 210));
   const pxPerMeter = 0.55;
   const planeAnchorX = w * 0.48;
 
@@ -3123,6 +3136,19 @@ function drawWorldStreet(ts) {
     c.ellipse(cx - 22, cy - 4, 24, 9, 0, 0, Math.PI * 2);
     c.fill();
   }
+  // Extra atmospheric clouds across the lower/mid sky during the sky POV intro
+  if (skyFactor > 0.03) {
+    c.fillStyle = `rgba(255, 255, 255, ${(0.34 * skyFactor).toFixed(3)})`;
+    for (let i = 0; i < 4; i++) {
+      const cx = ((w * (0.08 + i * 0.27) + cloudDrift * 1.15) % (w + 220)) - 110;
+      const cy = streetY * (0.48 + (i % 2) * 0.14);
+      c.beginPath();
+      c.ellipse(cx, cy, 56, 15, 0, 0, Math.PI * 2);
+      c.ellipse(cx + 26, cy - 7, 34, 12, 0, 0, Math.PI * 2);
+      c.ellipse(cx - 24, cy - 5, 28, 10, 0, 0, Math.PI * 2);
+      c.fill();
+    }
+  }
   if (nightFactor < 0.55 && !state.settings.reducedMotion) {
     c.save();
     c.strokeStyle = `rgba(15, 23, 42, ${0.32 * (1 - nightFactor * 1.6)})`;
@@ -3142,147 +3168,156 @@ function drawWorldStreet(ts) {
   }
 
   // 5. Landmark-Relevant Background Biomes (Cities, Bay, Olive Hills, Dunes, Moors, Canyons, Jungle, Peaks, Sakura & Ocean)
-  const worldOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter;
-  drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFactor, ts);
+  const worldOriginX = state.phase === 'home'
+    ? (da.worldPanning ? w * (0.34 + 0.14 * (1 - skyFactor)) : w * 0.34)
+    : planeAnchorX - distM * pxPerMeter;
+  if (streetY - 210 <= h) {
+    drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFactor, ts);
 
-  // 5a. Far-Distance Silhouette Houses (slower parallax so they read further away from the camera)
-  const silOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter * 0.62;
-  for (const sh of WORLD_SILHOUETTE_HOUSES) {
-    const sx = silOriginX + sh.distM * pxPerMeter;
-    if (sx < -80 || sx > w + 80) continue;
-    const mAtX = (sx - worldOriginX) / pxPerMeter;
-    const sc = getBlendedBiomeColor(getBiomeBlendAt(mAtX), 'nearDay', 'nearNight', nightFactor);
-    const silColor = `rgb(${Math.round(sc[0] * 0.72)}, ${Math.round(sc[1] * 0.72)}, ${Math.round(sc[2] * 0.72)})`;
-    drawSilhouetteHouse(c, sh, sx, streetY - 11, silColor);
+    // 5a. Far-Distance Silhouette Houses (slower parallax so they read further away from the camera)
+    const silOriginX = state.phase === 'home' ? worldOriginX : planeAnchorX - distM * pxPerMeter * 0.62;
+    for (const sh of WORLD_SILHOUETTE_HOUSES) {
+      const sx = silOriginX + sh.distM * pxPerMeter;
+      if (sx < -80 || sx > w + 80) continue;
+      const mAtX = (sx - worldOriginX) / pxPerMeter;
+      const sc = getBlendedBiomeColor(getBiomeBlendAt(mAtX), 'nearDay', 'nearNight', nightFactor);
+      const silColor = `rgb(${Math.round(sc[0] * 0.72)}, ${Math.round(sc[1] * 0.72)}, ${Math.round(sc[2] * 0.72)})`;
+      drawSilhouetteHouse(c, sh, sx, streetY - 11, silColor);
+    }
+
+    // 5b. Distant Houses From Around the World (recessed quietly in the background)
+    const houseOriginX = state.phase === 'home' ? worldOriginX : planeAnchorX - distM * pxPerMeter * 0.80;
+    for (const house of WORLD_HOUSES) {
+      const hx = houseOriginX + house.distM * pxPerMeter;
+      if (hx < -100 || hx > w + 100) continue;
+      drawWorldHouse(c, house, hx, streetY + house.yOffset, nightFactor, ts);
+    }
+
+    // 5c. Well-Known Global Buildings & Architectural Icons filling spaces between Wonders
+    for (const b of WORLD_BUILDINGS) {
+      const bx = worldOriginX + b.distM * pxPerMeter;
+      if (bx < -140 || bx > w + 140) continue;
+      drawWorldBuilding(c, b, bx, streetY - 10, nightFactor, ts);
+    }
+
+    // 6. Wonders of the World & Famous Places scrolling horizontally along the boulevard!
+    for (const lm of WORLD_LANDMARKS) {
+      const lx = worldOriginX + lm.distM * pxPerMeter;
+      if (lx < -180 || lx > w + 180) continue;
+      const nearAmt = state.phase === 'home' ? 0 : Math.max(0, 1 - Math.abs(lx - planeAnchorX) / 145);
+      drawWorldLandmark(c, lm, lx, streetY - 8, nightFactor, ts, nearAmt);
+    }
   }
 
-  // 5b. Distant Houses From Around the World (recessed quietly in the background)
-  const houseOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter * 0.80;
-  for (const house of WORLD_HOUSES) {
-    const hx = houseOriginX + house.distM * pxPerMeter;
-    if (hx < -100 || hx > w + 100) continue;
-    drawWorldHouse(c, house, hx, streetY + house.yOffset, nightFactor, ts);
-  }
+  if (streetY - 60 < h) {
+    // 7. Sidewalk, Curb, Trees & Streetlamps
+    c.fillStyle = nightFactor > 0.5 ? '#334155' : '#cbd5e1';
+    c.fillRect(0, streetY - 10, w, 18);
+    c.fillStyle = nightFactor > 0.5 ? '#1e293b' : '#94a3b8';
+    c.fillRect(0, streetY + 6, w, 4);
 
-  // 5c. Well-Known Global Buildings & Architectural Icons filling spaces between Wonders
-  for (const b of WORLD_BUILDINGS) {
-    const bx = worldOriginX + b.distM * pxPerMeter;
-    if (bx < -140 || bx > w + 140) continue;
-    drawWorldBuilding(c, b, bx, streetY - 10, nightFactor, ts);
-  }
+    // Repeating street trees & lamp posts scrolling horizontally
+    const propSpacing = 170;
+    const scrollPx = distM * pxPerMeter;
+    const firstProp = Math.floor((scrollPx - w) / propSpacing) - 1;
+    const lastProp = Math.ceil((scrollPx + w * 1.5) / propSpacing) + 1;
+    for (let idx = firstProp; idx <= lastProp; idx++) {
+      const px = planeAnchorX + idx * propSpacing - scrollPx;
+      if (px < -40 || px > w + 40) continue;
 
-  // 6. Wonders of the World & Famous Places scrolling horizontally along the boulevard!
-  for (const lm of WORLD_LANDMARKS) {
-    const lx = worldOriginX + lm.distM * pxPerMeter;
-    if (lx < -180 || lx > w + 180) continue;
-    const nearAmt = state.phase === 'home' ? 0 : Math.max(0, 1 - Math.abs(lx - planeAnchorX) / 145);
-    drawWorldLandmark(c, lm, lx, streetY - 8, nightFactor, ts, nearAmt);
-  }
-
-  // 7. Sidewalk, Curb, Trees & Streetlamps
-  // Sidewalk strip
-  c.fillStyle = nightFactor > 0.5 ? '#334155' : '#cbd5e1';
-  c.fillRect(0, streetY - 10, w, 18);
-  c.fillStyle = nightFactor > 0.5 ? '#1e293b' : '#94a3b8';
-  c.fillRect(0, streetY + 6, w, 4);
-
-  // Repeating street trees & lamp posts scrolling horizontally
-  const propSpacing = 170;
-  const scrollPx = distM * pxPerMeter;
-  const firstProp = Math.floor((scrollPx - w) / propSpacing) - 1;
-  const lastProp = Math.ceil((scrollPx + w * 1.5) / propSpacing) + 1;
-  for (let idx = firstProp; idx <= lastProp; idx++) {
-    const px = planeAnchorX + idx * propSpacing - scrollPx;
-    if (px < -40 || px > w + 40) continue;
-
-    if (idx % 2 === 0) {
-      // Streetlamp
-      c.strokeStyle = '#1e293b';
-      c.lineWidth = 3;
-      c.beginPath();
-      c.moveTo(px, streetY - 6);
-      c.lineTo(px, streetY - 46);
-      c.lineTo(px + 8, streetY - 46);
-      c.stroke();
-      const lampOn = nightFactor > 0.25;
-      if (lampOn) {
-        const lg = c.createRadialGradient(px + 8, streetY - 44, 2, px + 8, streetY - 44, 26);
-        lg.addColorStop(0, `rgba(254, 240, 138, ${0.85 * nightFactor})`);
-        lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
-        c.fillStyle = lg;
+      if (idx % 2 === 0) {
+        // Streetlamp
+        c.strokeStyle = '#1e293b';
+        c.lineWidth = 3;
         c.beginPath();
-        c.arc(px + 8, streetY - 44, 26, 0, Math.PI * 2);
+        c.moveTo(px, streetY - 6);
+        c.lineTo(px, streetY - 46);
+        c.lineTo(px + 8, streetY - 46);
+        c.stroke();
+        const lampOn = nightFactor > 0.25;
+        if (lampOn) {
+          const lg = c.createRadialGradient(px + 8, streetY - 44, 2, px + 8, streetY - 44, 26);
+          lg.addColorStop(0, `rgba(254, 240, 138, ${0.85 * nightFactor})`);
+          lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          c.fillStyle = lg;
+          c.beginPath();
+          c.arc(px + 8, streetY - 44, 26, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.fillStyle = lampOn ? '#fef08a' : '#e2e8f0';
+        c.beginPath();
+        c.arc(px + 8, streetY - 44, 3.2, 0, Math.PI * 2);
+        c.fill();
+      } else {
+        // Boulevard Tree
+        c.fillStyle = '#78350f';
+        c.fillRect(px - 2.5, streetY - 26, 5, 20);
+        c.fillStyle = nightFactor > 0.5 ? '#065f46' : '#16a34a';
+        c.beginPath();
+        c.arc(px, streetY - 32, 13, 0, Math.PI * 2);
+        c.arc(px - 8, streetY - 26, 9, 0, Math.PI * 2);
+        c.arc(px + 8, streetY - 26, 9, 0, Math.PI * 2);
         c.fill();
       }
-      c.fillStyle = lampOn ? '#fef08a' : '#e2e8f0';
-      c.beginPath();
-      c.arc(px + 8, streetY - 44, 3.2, 0, Math.PI * 2);
-      c.fill();
-    } else {
-      // Boulevard Tree
-      c.fillStyle = '#78350f';
-      c.fillRect(px - 2.5, streetY - 26, 5, 20);
-      c.fillStyle = nightFactor > 0.5 ? '#065f46' : '#16a34a';
-      c.beginPath();
-      c.arc(px, streetY - 32, 13, 0, Math.PI * 2);
-      c.arc(px - 8, streetY - 26, 9, 0, Math.PI * 2);
-      c.arc(px + 8, streetY - 26, 9, 0, Math.PI * 2);
-      c.fill();
     }
-  }
 
-  // 8. Asphalt Street & Dashed Center Line + Lower Pavement Gradient
-  const roadTop = streetY + 10;
-  const roadGrad = c.createLinearGradient(0, roadTop, 0, h);
-  roadGrad.addColorStop(0, nightFactor > 0.5 ? '#1e293b' : '#334155');
-  roadGrad.addColorStop(0.28, '#0f172a');
-  roadGrad.addColorStop(1, '#020617');
-  c.fillStyle = roadGrad;
-  c.fillRect(0, roadTop, w, h - roadTop);
+    // 8. Asphalt Street & Dashed Center Line + Lower Pavement Gradient
+    const roadTop = streetY + 10;
+    if (roadTop < h) {
+      const roadGrad = c.createLinearGradient(0, roadTop, 0, h);
+      roadGrad.addColorStop(0, nightFactor > 0.5 ? '#1e293b' : '#334155');
+      roadGrad.addColorStop(0.28, '#0f172a');
+      roadGrad.addColorStop(1, '#020617');
+      c.fillStyle = roadGrad;
+      c.fillRect(0, roadTop, w, h - roadTop);
 
-  // Dashed yellow/white road lane lines scrolling horizontally
-  const laneY = roadTop + 26;
-  const dashPeriod = 56;
-  const dashOffset = ((scrollPx % dashPeriod) + dashPeriod) % dashPeriod;
-  c.fillStyle = 'rgba(253, 224, 71, 0.72)';
-  for (let x = -dashOffset - dashPeriod; x < w + dashPeriod; x += dashPeriod) {
-    c.fillRect(x, laneY, 28, 3.5);
-  }
+      // Dashed yellow/white road lane lines scrolling horizontally
+      const laneY = roadTop + 26;
+      const dashPeriod = 56;
+      const dashOffset = ((scrollPx % dashPeriod) + dashPeriod) % dashPeriod;
+      c.fillStyle = 'rgba(253, 224, 71, 0.72)';
+      for (let x = -dashOffset - dashPeriod; x < w + dashPeriod; x += dashPeriod) {
+        c.fillRect(x, laneY, 28, 3.5);
+      }
 
-  // 9. Horizontal Distance Ruler along the Street Curb (during active play/reveal/recap)
-  if (state.phase !== 'home') {
-    const firstMark = Math.floor((distM - planeAnchorX / pxPerMeter) / 250) * 250;
-    const lastMark = distM + (w - planeAnchorX) / pxPerMeter + 250;
-    c.save();
-    c.font = '700 10px "Space Mono", monospace';
-    c.textAlign = 'center';
-    for (let m = Math.max(0, firstMark); m <= lastMark; m += 250) {
-      const mx = planeAnchorX + (m - distM) * pxPerMeter;
-      if (mx < 24 || mx > w - 24) continue;
-      const isMajor = m % 1000 === 0;
-      c.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.75)' : 'rgba(148, 163, 184, 0.35)';
-      c.lineWidth = isMajor ? 2 : 1;
-      c.beginPath();
-      c.moveTo(mx, roadTop);
-      c.lineTo(mx, roadTop + (isMajor ? 14 : 8));
-      c.stroke();
-      if (m % 500 === 0) {
-        c.fillStyle = isMajor ? 'rgba(224, 242, 254, 0.92)' : 'rgba(148, 163, 184, 0.7)';
-        c.fillText(`${m.toLocaleString()}m`, mx, roadTop + 23);
+      // 9. Horizontal Distance Ruler along the Street Curb (during active play/reveal/recap)
+      if (state.phase !== 'home') {
+        const firstMark = Math.floor((distM - planeAnchorX / pxPerMeter) / 250) * 250;
+        const lastMark = distM + (w - planeAnchorX) / pxPerMeter + 250;
+        c.save();
+        c.font = '700 10px "Space Mono", monospace';
+        c.textAlign = 'center';
+        for (let m = Math.max(0, firstMark); m <= lastMark; m += 250) {
+          const mx = planeAnchorX + (m - distM) * pxPerMeter;
+          if (mx < 24 || mx > w - 24) continue;
+          const isMajor = m % 1000 === 0;
+          c.strokeStyle = isMajor ? 'rgba(56, 189, 248, 0.75)' : 'rgba(148, 163, 184, 0.35)';
+          c.lineWidth = isMajor ? 2 : 1;
+          c.beginPath();
+          c.moveTo(mx, roadTop);
+          c.lineTo(mx, roadTop + (isMajor ? 14 : 8));
+          c.stroke();
+          if (m % 500 === 0) {
+            c.fillStyle = isMajor ? 'rgba(224, 242, 254, 0.92)' : 'rgba(148, 163, 184, 0.7)';
+            c.fillText(`${m.toLocaleString()}m`, mx, roadTop + 23);
+          }
+        }
+        c.restore();
       }
     }
-    c.restore();
-  }
 
-  // 10. Street Thrower Character (at 0m), Passing Road Cars & Flying Paper Plane!
-  const throwerX = worldOriginX - 36;
-  const throwElapsed = da.planeThrowAt ? (now - da.planeThrowAt) : 1000;
-  const throwProgress = state.settings.reducedMotion ? 1 : Math.min(1, throwElapsed / 560);
-  if (throwerX > -80 && throwerX < w + 80) {
-    drawThrowerCharacter(c, throwerX, streetY, state.phase !== 'home', ts, throwProgress);
-  }
+    // 10. Street Thrower Character (at 0m) & Passing Road Cars
+    const throwerX = worldOriginX - 36;
+    const throwElapsed = da.planeThrowAt ? (now - da.planeThrowAt) : 1000;
+    const throwProgress = state.settings.reducedMotion ? 1 : Math.min(1, throwElapsed / 560);
+    if (throwerX > -80 && throwerX < w + 80) {
+      drawThrowerCharacter(c, throwerX, streetY, state.phase !== 'home', ts, throwProgress);
+    }
 
-  updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts);
+    if (roadTop < h) {
+      updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts);
+    }
+  }
 
   if (state.phase !== 'home') {
     const reduced = state.settings.reducedMotion;

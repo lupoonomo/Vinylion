@@ -131,6 +131,20 @@ function renderHomeDaily() {
   const resetText = formatResetCountdown(getMsUntilLocalMidnight());
   state.targetDepthMeters = completed ? getCompletedMeters(completed) : (world ? 0 : 400);
 
+  if (world) {
+    return `
+      <div id="worldSkyWelcome" class="min-h-[68dvh] flex flex-col items-center justify-center text-center px-4 transition-all duration-500">
+        <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_26px_rgba(15,23,42,0.52)]">
+          Welcome to Atlasion
+        </h1>
+        <button id="throwTodaysPlaneBtn" type="button" class="mt-6 btn-neon px-7 py-3.5 sm:px-8 sm:py-4 rounded-2xl font-display font-extrabold text-base sm:text-lg text-slate-950 flex items-center gap-2.5 shadow-2xl">
+          <span>Throw Today's Plane</span>
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
+        </button>
+      </div>
+    `;
+  }
+
   return `
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
@@ -817,6 +831,7 @@ function render() {
     // Home views per tab
     if (state.view === 'daily') {
       root.innerHTML = renderHomeDaily();
+      document.getElementById('throwTodaysPlaneBtn')?.addEventListener('click', triggerWorldSkyPan);
       document.getElementById('startDailyBtn')?.addEventListener('click', () => startDailyDive(0));
       document.getElementById('quickUnlimitedBtn')?.addEventListener('click', () => {
         state.view = 'unlimited';
@@ -887,9 +902,11 @@ function attachPlayingListeners() {
   });
   document.getElementById('quitDiveBtn')?.addEventListener('click', () => {
     clearTimer();
+    cancelWorldSkyPan();
     state.pendingConfirmation = null;
     state.phase = 'home';
     state.activeDive = null;
+    state.worldSkyIntro = state.view === 'daily';
     render();
   });
 }
@@ -1158,11 +1175,13 @@ function openStatsModal() {
 function switchGameTheme(nextTheme) {
   if (state.settings.theme === nextTheme) return;
   clearTimer();
+  cancelWorldSkyPan();
   state.settings.theme = nextTheme;
   state.view = 'daily';
   state.packFilter = 'All';
   state.phase = 'home';
   state.activeDive = null;
+  state.worldSkyIntro = nextTheme === 'world';
   state.pendingConfirmation = null;
   state.expandedPromptIdx = null;
   state.diverAnim.displayDepth = 0;
