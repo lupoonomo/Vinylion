@@ -57,7 +57,7 @@ function initDiveCreatures() {
       xFrac: 0.08 + Math.random() * 0.84,
       depthM: p.depthM,
       dir: p.dir,
-      speed: (0.0001 + Math.random() * 0.00014) * (p.type === 'whale' ? 0.5 : p.type === 'shark' ? 1.3 : 1),
+      speed: (0.000035 + Math.random() * 0.00005) * (p.type === 'whale' ? 0.5 : p.type === 'shark' ? 1.3 : 1),
       size: p.size,
       type: p.type,
       layer: p.layer,
@@ -416,7 +416,10 @@ function drawCreatureSilhouette(c, cr, ts, depthRatio) {
 }
 
 let animFrameId = null;
+let lastOceanTs = 0;
 function drawOcean(ts) {
+  const dt = lastOceanTs && ts ? Math.min(50, Math.max(0, ts - lastOceanTs)) : 16;
+  if (ts) lastOceanTs = ts;
   initDiveCreatures();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = window.innerWidth;
@@ -642,17 +645,17 @@ function drawOcean(ts) {
   const sortedCreatures = [...da.creatures].sort((a, b) => a.layer - b.layer);
   for (const cr of sortedCreatures) {
     if (!state.settings.reducedMotion) {
-      cr.xFrac += cr.dir * cr.speed * 16;
+      cr.xFrac += cr.dir * cr.speed * dt;
       if (cr.xFrac < -0.12) cr.xFrac = 1.12;
       if (cr.xFrac > 1.12) cr.xFrac = -0.12;
     }
     const cy = diverY + (cr.depthM - depthM) * (pxPerMeter * (0.65 + cr.layer * 0.35));
     if (cy < -80 || cy > h + 80) continue;
     const cx = cr.xFrac * w;
-    const bob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0025 + cr.phase) * 5;
+    const bob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0014 + cr.phase) * 5;
     c.save();
     c.translate(cx, cy + bob);
-    drawCreatureSilhouette(c, cr, ts || 0, depthRatio);
+    drawCreatureSilhouette(c, cr, (ts || 0) * 0.55, depthRatio);
     c.restore();
   }
 
