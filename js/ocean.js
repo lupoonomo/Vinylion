@@ -26,71 +26,59 @@ const skyAirplane = {
   nextAt: performance.now() + nextAirplaneDelayMs()
 };
 
-function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
-  if (state.settings.reducedMotion) {
-    if (skyAirplane.active) {
-      skyAirplane.active = false;
-      skyAirplane.nextAt = now + nextAirplaneDelayMs();
-    }
-    return;
+function drawAirlinerSprite(c, now, opts = {}) {
+  const {
+    scale = 1,
+    trailLen = 155,
+    trailAlpha = 1,
+    gearOpen = 0,
+    liveryColor = null
+  } = opts;
+
+  if (scale !== 1) {
+    c.scale(scale, scale);
   }
-
-  if (!skyAirplane.active) {
-    if (now >= skyAirplane.nextAt && waterlineY > 68) {
-      skyAirplane.active = true;
-      skyAirplane.startTime = now;
-      skyAirplane.duration = AIRPLANE_MIN_FLIGHT_MS + Math.random() * (AIRPLANE_MAX_FLIGHT_MS - AIRPLANE_MIN_FLIGHT_MS);
-      skyAirplane.dir = Math.random() < 0.5 ? 1 : -1;
-      skyAirplane.yRatio = 0.22 + Math.random() * 0.45;
-      skyAirplane.nextAt = now + nextAirplaneDelayMs();
-    } else {
-      return;
-    }
-  }
-
-  const progress = (now - skyAirplane.startTime) / skyAirplane.duration;
-  if (progress >= 1) {
-    skyAirplane.active = false;
-    if (now >= skyAirplane.nextAt) {
-      skyAirplane.nextAt = now + nextAirplaneDelayMs();
-    }
-    return;
-  }
-
-  const margin = 190;
-  const ax = skyAirplane.dir === 1
-    ? -margin + progress * (w + margin * 2)
-    : w + margin - progress * (w + margin * 2);
-  const topSafe = Math.min(waterlineY - 38, w < 768 ? 104 : 72);
-  const botSafe = Math.max(topSafe + 10, waterlineY - 34);
-  const ay = topSafe + (botSafe - topSafe) * skyAirplane.yRatio;
-  if (ay <= 12 || ay >= waterlineY - 14) return;
-
-  c.save();
-  c.translate(ax, ay);
-  c.scale(skyAirplane.dir, 1);
 
   // Soft fading twilight contrail behind the plane
-  const trailLen = 155;
-  const trailGrad = c.createLinearGradient(-16, 0, -16 - trailLen, 0);
-  trailGrad.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
-  trailGrad.addColorStop(0.45, 'rgba(186, 230, 253, 0.14)');
-  trailGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
-  c.strokeStyle = trailGrad;
-  c.lineWidth = 2.1;
-  c.lineCap = 'round';
-  c.beginPath();
-  c.moveTo(-16, 1.5);
-  c.lineTo(-16 - trailLen, 2.5);
-  c.stroke();
-  c.lineWidth = 1.2;
-  c.beginPath();
-  c.moveTo(-14, -1.5);
-  c.lineTo(-14 - trailLen * 0.78, -0.5);
-  c.stroke();
+  if (trailAlpha > 0.01 && trailLen > 0) {
+    const trailGrad = c.createLinearGradient(-16, 0, -16 - trailLen, 0);
+    trailGrad.addColorStop(0, `rgba(224, 242, 254, ${(0.34 * trailAlpha).toFixed(3)})`);
+    trailGrad.addColorStop(0.45, `rgba(186, 230, 253, ${(0.14 * trailAlpha).toFixed(3)})`);
+    trailGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+    c.strokeStyle = trailGrad;
+    c.lineWidth = 2.1;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-16, 1.5);
+    c.lineTo(-16 - trailLen, 2.5);
+    c.stroke();
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.moveTo(-14, -1.5);
+    c.lineTo(-14 - trailLen * 0.78, -0.5);
+    c.stroke();
+  }
+
+  // Retractable landing gear (used during ground takeoff roll & initial climb)
+  if (gearOpen > 0.05) {
+    const drop = 4.0 * gearOpen;
+    c.strokeStyle = '#475569';
+    c.lineWidth = 1.1;
+    c.beginPath();
+    c.moveTo(11, 2.4);
+    c.lineTo(11.4, 2.4 + drop);
+    c.moveTo(-1.5, 2.6);
+    c.lineTo(-1.8, 2.6 + drop);
+    c.stroke();
+    c.fillStyle = '#0f172a';
+    c.beginPath();
+    c.arc(11.4, 2.4 + drop, 1.25, 0, Math.PI * 2);
+    c.arc(-1.8, 2.6 + drop, 1.45, 0, Math.PI * 2);
+    c.fill();
+  }
 
   // Tail fin & stabilizer
-  c.fillStyle = '#94a3b8';
+  c.fillStyle = liveryColor || '#94a3b8';
   c.beginPath();
   c.moveTo(-11, -1.5);
   c.lineTo(-17, -9.5);
@@ -117,6 +105,16 @@ function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
   c.lineTo(-15, 1.8);
   c.closePath();
   c.fill();
+
+  // Optional fuselage livery stripe
+  if (liveryColor) {
+    c.strokeStyle = liveryColor;
+    c.lineWidth = 0.85;
+    c.beginPath();
+    c.moveTo(-13, 0.6);
+    c.lineTo(14.5, 0.4);
+    c.stroke();
+  }
 
   // Underside fuselage shading
   c.fillStyle = 'rgba(51, 65, 85, 0.38)';
@@ -169,7 +167,52 @@ function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
     c.arc(-14.8, -9.2, 5.2, 0, Math.PI * 2);
     c.fill();
   }
+}
 
+function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
+  if (state.settings.reducedMotion) {
+    if (skyAirplane.active) {
+      skyAirplane.active = false;
+      skyAirplane.nextAt = now + nextAirplaneDelayMs();
+    }
+    return;
+  }
+
+  if (!skyAirplane.active) {
+    if (now >= skyAirplane.nextAt && waterlineY > 68) {
+      skyAirplane.active = true;
+      skyAirplane.startTime = now;
+      skyAirplane.duration = AIRPLANE_MIN_FLIGHT_MS + Math.random() * (AIRPLANE_MAX_FLIGHT_MS - AIRPLANE_MIN_FLIGHT_MS);
+      skyAirplane.dir = Math.random() < 0.5 ? 1 : -1;
+      skyAirplane.yRatio = 0.22 + Math.random() * 0.45;
+      skyAirplane.nextAt = now + nextAirplaneDelayMs();
+    } else {
+      return;
+    }
+  }
+
+  const progress = (now - skyAirplane.startTime) / skyAirplane.duration;
+  if (progress >= 1) {
+    skyAirplane.active = false;
+    if (now >= skyAirplane.nextAt) {
+      skyAirplane.nextAt = now + nextAirplaneDelayMs();
+    }
+    return;
+  }
+
+  const margin = 190;
+  const ax = skyAirplane.dir === 1
+    ? -margin + progress * (w + margin * 2)
+    : w + margin - progress * (w + margin * 2);
+  const topSafe = Math.min(waterlineY - 38, w < 768 ? 104 : 72);
+  const botSafe = Math.max(topSafe + 10, waterlineY - 34);
+  const ay = topSafe + (botSafe - topSafe) * skyAirplane.yRatio;
+  if (ay <= 12 || ay >= waterlineY - 14) return;
+
+  c.save();
+  c.translate(ax, ay);
+  c.scale(skyAirplane.dir, 1);
+  drawAirlinerSprite(c, now);
   c.restore();
 }
 

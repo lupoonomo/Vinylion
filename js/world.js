@@ -2776,6 +2776,127 @@ function updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor,
   }
 }
 
+const TAKEOFF_PLANE_MIN_INTERVAL_MS = 1 * 60 * 1000;
+const TAKEOFF_PLANE_MAX_INTERVAL_MS = 3 * 60 * 1000;
+const TAKEOFF_PLANE_SPAWN_CHANCE = 0.4;
+const TAKEOFF_PLANE_MIN_FLIGHT_MS = 11500;
+const TAKEOFF_PLANE_MAX_FLIGHT_MS = 14500;
+
+function nextTakeoffPlaneDelayMs() {
+  return TAKEOFF_PLANE_MIN_INTERVAL_MS + Math.random() * (TAKEOFF_PLANE_MAX_INTERVAL_MS - TAKEOFF_PLANE_MIN_INTERVAL_MS);
+}
+
+const takeoffAirplane = {
+  active: false,
+  startTime: 0,
+  duration: TAKEOFF_PLANE_MIN_FLIGHT_MS,
+  dir: 1,
+  exitYRatio: 0.4,
+  nextAt: performance.now() + nextTakeoffPlaneDelayMs()
+};
+
+function updateAndDrawTakeoffAirplane(c, w, h, streetY, now) {
+  if (state.settings.reducedMotion) {
+    if (takeoffAirplane.active) {
+      takeoffAirplane.active = false;
+      takeoffAirplane.nextAt = now + nextTakeoffPlaneDelayMs();
+    }
+    return;
+  }
+
+  if (!takeoffAirplane.active) {
+    if (now >= takeoffAirplane.nextAt && streetY < h - 24 && streetY > 90) {
+      takeoffAirplane.nextAt = now + nextTakeoffPlaneDelayMs();
+      if (Math.random() < TAKEOFF_PLANE_SPAWN_CHANCE) {
+        takeoffAirplane.active = true;
+        takeoffAirplane.startTime = now;
+        takeoffAirplane.duration = TAKEOFF_PLANE_MIN_FLIGHT_MS + Math.random() * (TAKEOFF_PLANE_MAX_FLIGHT_MS - TAKEOFF_PLANE_MIN_FLIGHT_MS);
+        takeoffAirplane.dir = Math.random() < 0.5 ? 1 : -1;
+        takeoffAirplane.exitYRatio = Math.random();
+      } else {
+        return;
+      }
+    } else {
+      return;
+    }
+  }
+
+  if (streetY >= h) {
+    takeoffAirplane.active = false;
+    return;
+  }
+
+  const progress = (now - takeoffAirplane.startTime) / takeoffAirplane.duration;
+  if (progress >= 1) {
+    takeoffAirplane.active = false;
+    if (now >= takeoffAirplane.nextAt) {
+      takeoffAirplane.nextAt = now + nextTakeoffPlaneDelayMs();
+    }
+    return;
+  }
+
+  const startMargin = 140;
+  const endMargin = 220;
+  const spanX = w + startMargin + endMargin;
+  const xFrac = 0.72 * progress + 0.28 * progress * progress;
+  const dxDp = spanX * (0.72 + 0.56 * progress);
+  const ax = takeoffAirplane.dir === 1
+    ? -startMargin + xFrac * spanX
+    : w + startMargin - xFrac * spanX;
+
+  const scale = 1.08;
+  const groundY = streetY - 7;
+  const topSky = w < 768 ? 96 : 68;
+  const botSky = Math.max(topSky + 24, streetY * 0.42);
+  const skyExitY = topSky + (botSky - topSky) * takeoffAirplane.exitYRatio;
+  const takeoffP = 0.30;
+
+  let ay = groundY;
+  let dyDp = 0;
+  let gearOpen = 1;
+  let trailAlpha = 0;
+
+  if (progress > takeoffP) {
+    const u = (progress - takeoffP) / (1 - takeoffP);
+    const climb = u * u * (1.6 - 0.6 * u);
+    const dClimbDu = 3.2 * u - 1.8 * u * u;
+    ay = groundY + (skyExitY - groundY) * climb;
+    dyDp = (skyExitY - groundY) * (dClimbDu / (1 - takeoffP));
+    gearOpen = Math.max(0, 1 - Math.max(0, (progress - takeoffP - 0.02) / 0.14));
+    trailAlpha = Math.min(0.9, Math.max(0, (u - 0.18) / 0.32));
+  }
+
+  if (ay < -40 || ay > h + 40) return;
+
+  const pitchAngle = Math.max(-0.52, Math.min(0.05, Math.atan2(dyDp, Math.max(1, dxDp))));
+  const liftHeight = Math.max(0, groundY - ay);
+  if (liftHeight < 65) {
+    const shadowAlpha = 0.34 * (1 - liftHeight / 65);
+    const shadowScale = 1 - (liftHeight / 65) * 0.35;
+    c.save();
+    c.fillStyle = `rgba(2, 6, 23, ${shadowAlpha.toFixed(3)})`;
+    c.beginPath();
+    c.ellipse(ax, streetY + 1.5, 19 * shadowScale, 2.8 * shadowScale, 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  c.save();
+  c.translate(ax, ay);
+  c.scale(takeoffAirplane.dir, 1);
+  c.rotate(pitchAngle);
+  if (typeof drawAirlinerSprite === 'function') {
+    drawAirlinerSprite(c, now, {
+      scale,
+      trailLen: 135,
+      trailAlpha,
+      gearOpen,
+      liveryColor: '#0ea5e9'
+    });
+  }
+  c.restore();
+}
+
 function drawThrowerCharacter(c, x, streetY, hasThrown, ts, throwProgress = 1) {
   const bob = (state.settings.reducedMotion || hasThrown) ? 0 : Math.sin((ts || 0) * 0.005) * 2;
   const swing = hasThrown && throwProgress < 1
@@ -3124,6 +3245,11 @@ function drawWorldStreet(ts) {
     c.fill();
   }
 
+  // 3b. Ambient High-Altitude Sky Airplane (same 1-3 min cadence as Vinylion)
+  if (typeof updateAndDrawSkyAirplane === 'function') {
+    updateAndDrawSkyAirplane(c, w, Math.min(h, streetY), now);
+  }
+
   // 4. Drifting Clouds & Gentle Daytime Birds
   const cloudDrift = state.settings.reducedMotion ? 0 : ((ts || 0) * 0.009) % (w + 260);
   c.fillStyle = `rgba(255, 255, 255, ${0.42 - nightFactor * 0.28})`;
@@ -3318,6 +3444,9 @@ function drawWorldStreet(ts) {
       updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts);
     }
   }
+
+  // 10b. Separate Ground-to-Sky Takeoff Airplane (rolls every 1-3 min with reduced spawn chance)
+  updateAndDrawTakeoffAirplane(c, w, h, streetY, now);
 
   if (state.phase !== 'home') {
     const reduced = state.settings.reducedMotion;
