@@ -179,6 +179,20 @@ function resizeCanvas() {
   canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
 }
 
+function randomAmbientBubble(bubble = {}, initial = false) {
+  bubble.x = Math.random();
+  bubble.y = initial ? Math.random() : 1.03 + Math.random() * 0.08;
+  bubble.r = 1.3 + Math.random() * 5.2;
+  bubble.speed = 0.000032 + Math.pow(Math.random(), 1.3) * 0.000095;
+  bubble.wobble = Math.random() * Math.PI * 2;
+  bubble.wobbleSpeed = 0.0011 + Math.random() * 0.0024;
+  bubble.wobbleAmp = 2.5 + Math.random() * 8.5;
+  bubble.drift = (Math.random() - 0.5) * 0.000014;
+  bubble.flutterPhase = Math.random() * Math.PI * 2;
+  bubble.alpha = 0.2 + Math.random() * 0.52;
+  return bubble;
+}
+
 function initDiveCreatures() {
   if (state.diverAnim.creatures.length > 0) return;
   const list = [];
@@ -231,14 +245,7 @@ function initDiveCreatures() {
   }
   state.diverAnim.creatures = list;
 
-  state.diverAnim.bubbles = Array.from({ length: 65 }, () => ({
-    x: Math.random(),
-    y: Math.random(),
-    r: 1.5 + Math.random() * 5.2,
-    speed: 0.0008 + Math.random() * 0.002,
-    wobble: Math.random() * Math.PI * 2,
-    alpha: 0.24 + Math.random() * 0.52
-  }));
+  state.diverAnim.bubbles = Array.from({ length: 65 }, () => randomAmbientBubble({}, true));
 
   state.diverAnim.snow = Array.from({ length: 85 }, () => ({
     x: Math.random(),
@@ -850,10 +857,14 @@ function drawOcean(ts) {
   if (!state.settings.reducedMotion && da.bubbles) {
     c.save();
     for (const b of da.bubbles) {
-      b.y -= b.speed * scrollBoost * 1.8;
-      b.wobble += 0.038;
-      if (b.y < -0.05) { b.y = 1.05; b.x = Math.random(); }
-      const bx = b.x * w + Math.sin(b.wobble) * 4;
+      const speedVar = 0.82 + Math.sin(b.wobble * 1.3 + b.flutterPhase) * 0.22;
+      b.y -= b.speed * speedVar * scrollBoost * dt;
+      b.x += b.drift * dt;
+      b.wobble += b.wobbleSpeed * dt;
+      if (b.x < -0.04) b.x = 1.04;
+      if (b.x > 1.04) b.x = -0.04;
+      if (b.y < -0.05) randomAmbientBubble(b, false);
+      const bx = b.x * w + Math.sin(b.wobble) * b.wobbleAmp;
       const by = b.y * h;
       const alpha = b.alpha * (1 - depthRatio * 0.32);
       c.beginPath();
