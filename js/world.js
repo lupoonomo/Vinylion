@@ -536,24 +536,11 @@ const GLOBAL_HOUSE_TYPES = [
   'yurt', 'stilt', 'machiya', 'queenslander', 'ndebele', 'polynesian'
 ];
 
-const LOW_PROFILE_HOUSE_TYPES = [
-  'yurt', 'polynesian', 'ndebele', 'egyptian', 'cycladic', 'mexican', 'andean', 'tudor', 'nordic'
-];
-
 function getHouseTypesForDist(distM) {
   for (const region of WORLD_HOUSE_REGIONS) {
     if (distM <= region.maxM) return region.types;
   }
   return GLOBAL_HOUSE_TYPES;
-}
-
-function getNearestLandmarkDist(distM) {
-  let best = Infinity;
-  for (const lm of WORLD_LANDMARKS) {
-    const d = Math.abs(distM - lm.distM);
-    if (d < best) best = d;
-  }
-  return best;
 }
 
 function buildWorldHouses() {
@@ -564,55 +551,543 @@ function buildWorldHouses() {
   };
 
   const houses = [];
-  const buildLayer = (layer, startM, endM, minStep, maxStep, minScale, maxScale, baseYOffset) => {
-    let m = startM;
-    let lastType = null;
-    while (m <= endM) {
-      const nearLandmark = getNearestLandmarkDist(m) < 75;
-      const regionalPool = getHouseTypesForDist(m);
-      const useGlobal = layer === 0 ? nextRand() < 0.38 : nextRand() < 0.22;
-      let pool = useGlobal ? GLOBAL_HOUSE_TYPES : regionalPool;
-      if (nearLandmark && nextRand() < 0.72) {
-        const lowMatches = pool.filter(t => LOW_PROFILE_HOUSE_TYPES.includes(t));
-        pool = lowMatches.length > 0 ? lowMatches : LOW_PROFILE_HOUSE_TYPES;
-      }
-      const candidates = pool.filter(t => t !== lastType);
-      const type = candidates[Math.floor(nextRand() * candidates.length)] || pool[0];
-      lastType = type;
+  let m = -1800;
+  let lastType = null;
+  while (m <= 12200) {
+    const regionalPool = getHouseTypesForDist(m);
+    const pool = nextRand() < 0.35 ? GLOBAL_HOUSE_TYPES : regionalPool;
+    const candidates = pool.filter(t => t !== lastType);
+    const type = candidates[Math.floor(nextRand() * candidates.length)] || pool[0];
+    lastType = type;
 
-      let scale = minScale + nextRand() * (maxScale - minScale);
-      if (nearLandmark) scale *= 0.85;
+    houses.push({
+      distM: m,
+      layer: 0,
+      type,
+      scale: 0.54 + nextRand() * 0.13,
+      variant: Math.floor(nextRand() * 3),
+      flip: nextRand() < 0.5 ? 1 : -1,
+      yOffset: -19 - Math.floor(nextRand() * 4),
+      foliage: nextRand() < 0.38 ? Math.floor(nextRand() * 3) : -1,
+      seed: Math.floor(nextRand() * 1000)
+    });
 
-      houses.push({
-        distM: m,
-        layer,
-        type,
-        scale,
-        variant: Math.floor(nextRand() * 3),
-        flip: nextRand() < 0.5 ? 1 : -1,
-        yOffset: baseYOffset - Math.floor(nextRand() * 4),
-        foliage: nextRand() < 0.48 ? Math.floor(nextRand() * 3) : -1,
-        seed: Math.floor(nextRand() * 1000)
-      });
-
-      m += minStep + nextRand() * (maxStep - minStep);
-    }
-  };
-
-  // Back neighborhood row sits behind front row & wonders; front row fills street backdrop
-  buildLayer(0, -1720, 11720, 74, 102, 0.70, 0.83, -17);
-  buildLayer(1, -1680, 11700, 68, 95, 0.84, 1.00, -11);
+    // Sparser spacing so houses sit quietly in the background without crowding
+    m += 108 + nextRand() * 52;
+  }
 
   return houses;
 }
 
 const WORLD_HOUSES = buildWorldHouses();
 
+// --- Well-Known Global Buildings & Architectural Icons (Mid-ground Between Wonders) ---
+const WORLD_BUILDINGS = [
+  { distM: -920, type: 'windmill',       scale: 0.86 },
+  { distM: -640, type: 'brandenburg',    scale: 0.85 },
+  { distM: -360, type: 'towerbridge',    scale: 0.88 },
+  { distM: 85,   type: 'notredame',      scale: 0.86 },
+  { distM: 520,  type: 'louvre',         scale: 0.88 },
+  { distM: 985,  type: 'empirestate',    scale: 0.88 },
+  { distM: 1470, type: 'spaceneedle',    scale: 0.88 },
+  { distM: 1950, type: 'duomo',          scale: 0.88 },
+  { distM: 2430, type: 'neuschwanstein', scale: 0.86 },
+  { distM: 2925, type: 'hagiasophia',    scale: 0.86 },
+  { distM: 3420, type: 'stbasils',       scale: 0.86 },
+  { distM: 3915, type: 'aqueduct',       scale: 0.88 },
+  { distM: 4405, type: 'hawamahal',      scale: 0.86 },
+  { distM: 4900, type: 'lotustemple',    scale: 0.86 },
+  { distM: 5395, type: 'sagrada',        scale: 0.86 },
+  { distM: 5890, type: 'chrysler',       scale: 0.88 },
+  { distM: 6385, type: 'forbiddencity',  scale: 0.88 },
+  { distM: 6875, type: 'taipei101',      scale: 0.88 },
+  { distM: 7370, type: 'petronas',       scale: 0.88 },
+  { distM: 7865, type: 'tokyotower',     scale: 0.88 },
+  { distM: 8360, type: 'marinabay',      scale: 0.88 },
+  { distM: 8855, type: 'burjalarab',     scale: 0.88 },
+  { distM: 9360, type: 'cntower',        scale: 0.88 },
+  { distM: 9680, type: 'gherkin',        scale: 0.86 }
+];
+
+function drawWorldBuilding(c, b, x, baseY, nightFactor, ts) {
+  const sc = b.scale || 0.86;
+  const lit = nightFactor > 0.3;
+  c.save();
+  c.translate(x, baseY);
+  c.scale(sc, sc);
+  c.globalAlpha = 0.86;
+
+  // Ground shadow
+  c.fillStyle = 'rgba(2, 6, 23, 0.28)';
+  c.fillRect(-44, -2, 88, 3);
+
+  switch (b.type) {
+    case 'windmill': {
+      c.fillStyle = '#92400e';
+      c.beginPath();
+      c.moveTo(-16, 0); c.lineTo(-10, -48); c.lineTo(10, -48); c.lineTo(16, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#475569';
+      c.beginPath();
+      c.arc(0, -48, 10, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = lit ? '#eab308' : '#334155';
+      c.fillRect(-3.5, -28, 7, 9);
+      c.fillStyle = '#451a03';
+      c.fillRect(-4, -12, 8, 12);
+      // Rotating windmill sails
+      const angle = state.settings.reducedMotion ? 0.45 : (ts || 0) * 0.00075;
+      c.save();
+      c.translate(0, -44);
+      c.rotate(angle);
+      for (let i = 0; i < 4; i++) {
+        c.rotate(Math.PI / 2);
+        c.strokeStyle = '#fef3c7';
+        c.lineWidth = 1.6;
+        c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -30); c.stroke();
+        c.fillStyle = 'rgba(248, 250, 252, 0.72)';
+        c.fillRect(1, -28, 5, 20);
+      }
+      c.restore();
+      break;
+    }
+    case 'brandenburg': {
+      c.fillStyle = '#d6cbb8';
+      c.fillRect(-38, -6, 76, 6);
+      for (let px = -32; px <= 32; px += 12.8) {
+        c.fillRect(px - 2.5, -42, 5, 36);
+      }
+      c.fillRect(-40, -48, 80, 6);
+      c.fillStyle = '#b8ad99';
+      c.fillRect(-16, -54, 32, 6);
+      // Quadriga silhouette
+      c.fillStyle = '#334155';
+      c.fillRect(-11, -62, 22, 8);
+      c.fillRect(-4, -67, 8, 5);
+      break;
+    }
+    case 'towerbridge': {
+      // Twin Gothic towers & blue suspension walkways
+      c.fillStyle = '#cbd5e1';
+      c.fillRect(-32, -62, 16, 62);
+      c.fillRect(16, -62, 16, 62);
+      c.fillStyle = '#1e3a8a';
+      for (const tx of [-24, 24]) {
+        c.beginPath();
+        c.moveTo(tx - 9, -62); c.lineTo(tx, -80); c.lineTo(tx + 9, -62);
+        c.closePath();
+        c.fill();
+      }
+      // High walkway & bascule roadway
+      c.fillStyle = '#0284c7';
+      c.fillRect(-16, -54, 32, 5);
+      c.fillRect(-52, -16, 104, 4.5);
+      c.strokeStyle = '#38bdf8';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(-52, -16); c.quadraticCurveTo(-40, -32, -32, -52);
+      c.moveTo(32, -52); c.quadraticCurveTo(40, -32, 52, -16);
+      c.stroke();
+      break;
+    }
+    case 'notredame': {
+      c.fillStyle = '#d6cbb8';
+      c.fillRect(-26, -42, 52, 42);
+      // Twin bell towers
+      c.fillRect(-26, -68, 16, 26);
+      c.fillRect(10, -68, 16, 26);
+      // Central spire
+      c.fillStyle = '#475569';
+      c.beginPath();
+      c.moveTo(-3, -42); c.lineTo(0, -82); c.lineTo(3, -42);
+      c.closePath();
+      c.fill();
+      // Rose window
+      c.fillStyle = lit ? '#fbbf24' : '#3b82f6';
+      c.beginPath();
+      c.arc(0, -30, 6.5, 0, Math.PI * 2);
+      c.fill();
+      // Portals
+      c.fillStyle = '#475569';
+      for (const px of [-16, 0, 16]) {
+        c.beginPath();
+        c.arc(px, -11, 4.5, Math.PI, 0);
+        c.lineTo(px + 4.5, 0); c.lineTo(px - 4.5, 0);
+        c.closePath();
+        c.fill();
+      }
+      break;
+    }
+    case 'louvre': {
+      // Classic palace wings behind glass pyramid
+      c.fillStyle = '#cbd5e1';
+      c.fillRect(-48, -32, 96, 32);
+      c.fillStyle = '#334155';
+      c.fillRect(-49, -39, 98, 7);
+      // Iconic glass pyramid
+      c.fillStyle = lit ? 'rgba(253, 224, 71, 0.42)' : 'rgba(125, 211, 252, 0.55)';
+      c.strokeStyle = '#e2e8f0';
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-26, 0); c.lineTo(0, -38); c.lineTo(26, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.beginPath();
+      c.moveTo(-13, 0); c.lineTo(0, -38); c.lineTo(13, 0);
+      c.stroke();
+      break;
+    }
+    case 'empirestate': {
+      c.fillStyle = '#94a3b8';
+      c.fillRect(-20, -28, 40, 28);
+      c.fillRect(-14, -64, 28, 36);
+      c.fillRect(-9, -86, 18, 22);
+      c.fillStyle = '#cbd5e1';
+      c.fillRect(-5, -96, 10, 10);
+      c.strokeStyle = '#e2e8f0';
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(0, -96); c.lineTo(0, -118); c.stroke();
+      if (lit) {
+        c.fillStyle = 'rgba(253, 224, 71, 0.55)';
+        for (let wy = -78; wy <= -18; wy += 10) {
+          c.fillRect(-5, wy, 3, 5);
+          c.fillRect(2, wy, 3, 5);
+        }
+      }
+      break;
+    }
+    case 'chrysler': {
+      c.fillStyle = '#64748b';
+      c.fillRect(-14, -70, 28, 70);
+      // Terraced Art Deco silver crown
+      c.fillStyle = '#e2e8f0';
+      for (let i = 0; i < 4; i++) {
+        const r = 13 - i * 2.4;
+        c.beginPath();
+        c.arc(0, -70 - i * 6, r, Math.PI, 0);
+        c.closePath();
+        c.fill();
+      }
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(0, -96); c.lineTo(0, -115); c.stroke();
+      break;
+    }
+    case 'spaceneedle': {
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(-14, 0); c.lineTo(-4, -72);
+      c.moveTo(14, 0); c.lineTo(4, -72);
+      c.moveTo(0, 0); c.lineTo(0, -72);
+      c.stroke();
+      // Observation saucer
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.ellipse(0, -75, 24, 5.5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = lit ? '#38bdf8' : '#0284c7';
+      c.fillRect(-16, -77.5, 32, 3);
+      c.strokeStyle = '#e2e8f0';
+      c.lineWidth = 1.6;
+      c.beginPath(); c.moveTo(0, -80); c.lineTo(0, -104); c.stroke();
+      break;
+    }
+    case 'duomo': {
+      c.fillStyle = '#f1f5f9';
+      c.fillRect(-38, -32, 62, 32);
+      // Giotto's Campanile beside the dome
+      c.fillRect(26, -68, 12, 68);
+      // Brunelleschi's terracotta octagonal dome
+      c.fillStyle = '#ea580c';
+      c.beginPath();
+      c.moveTo(-24, -32);
+      c.quadraticCurveTo(-20, -68, -4, -74);
+      c.lineTo(4, -74);
+      c.quadraticCurveTo(20, -68, 24, -32);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-3.5, -83, 7, 9);
+      break;
+    }
+    case 'neuschwanstein': {
+      c.fillStyle = '#065f46';
+      c.beginPath();
+      c.moveTo(-42, 0); c.lineTo(-22, -24); c.lineTo(24, -22); c.lineTo(42, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-24, -52, 46, 30);
+      c.fillRect(-30, -64, 10, 42);
+      c.fillRect(14, -74, 10, 52);
+      c.fillStyle = '#1d4ed8';
+      for (const [tx, ty, tw] of [[-25, -64, 12], [19, -74, 12], [-2, -52, 14]]) {
+        c.beginPath();
+        c.moveTo(tx - tw / 2, ty); c.lineTo(tx, ty - 16); c.lineTo(tx + tw / 2, ty);
+        c.closePath();
+        c.fill();
+      }
+      break;
+    }
+    case 'hagiasophia': {
+      c.fillStyle = '#e7cbb2';
+      c.fillRect(-34, -34, 68, 34);
+      // Cascading domes
+      c.fillStyle = '#64748b';
+      c.beginPath(); c.arc(0, -34, 21, Math.PI, 0); c.fill();
+      c.beginPath(); c.arc(-20, -34, 10, Math.PI, 0); c.fill();
+      c.beginPath(); c.arc(20, -34, 10, Math.PI, 0); c.fill();
+      // Slender minarets
+      for (const mx of [-38, 34]) {
+        c.fillStyle = '#f1f5f9';
+        c.fillRect(mx, -66, 4.5, 66);
+        c.fillStyle = '#334155';
+        c.beginPath();
+        c.moveTo(mx - 1, -66); c.lineTo(mx + 2.25, -78); c.lineTo(mx + 5.5, -66);
+        c.closePath();
+        c.fill();
+      }
+      break;
+    }
+    case 'stbasils': {
+      c.fillStyle = '#e2e8f0';
+      c.fillRect(-28, -32, 56, 32);
+      // Central tent spire
+      c.fillStyle = '#15803d';
+      c.beginPath();
+      c.moveTo(-9, -32); c.lineTo(0, -76); c.lineTo(9, -32);
+      c.closePath();
+      c.fill();
+      // Colorful onion domes
+      const domes = [[-22, -46, 8, '#dc2626'], [-11, -54, 7, '#0284c7'], [11, -54, 7, '#eab308'], [22, -46, 8, '#ea580c']];
+      for (const [dx, dy, r, col] of domes) {
+        c.fillStyle = '#cbd5e1';
+        c.fillRect(dx - 4, dy, 8, Math.abs(dy) - 32);
+        c.fillStyle = col;
+        c.beginPath();
+        c.arc(dx, dy, r, 0, Math.PI * 2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(dx - r * 0.6, dy - r * 0.5); c.lineTo(dx, dy - r * 1.7); c.lineTo(dx + r * 0.6, dy - r * 0.5);
+        c.closePath();
+        c.fill();
+      }
+      break;
+    }
+    case 'aqueduct': {
+      c.fillStyle = '#d6b48c';
+      c.fillRect(-46, -44, 92, 6);
+      c.fillRect(-46, -24, 92, 5);
+      for (let ax = -42; ax <= 42; ax += 14) {
+        c.fillRect(ax - 2, -40, 4, 40);
+      }
+      c.fillStyle = 'rgba(15, 23, 42, 0.35)';
+      for (let ax = -35; ax <= 35; ax += 14) {
+        c.beginPath();
+        c.arc(ax, -32, 4, Math.PI, 0);
+        c.lineTo(ax + 4, -24); c.lineTo(ax - 4, -24);
+        c.fill();
+        c.beginPath();
+        c.arc(ax, -12, 4, Math.PI, 0);
+        c.lineTo(ax + 4, 0); c.lineTo(ax - 4, 0);
+        c.fill();
+      }
+      break;
+    }
+    case 'hawamahal': {
+      c.fillStyle = '#fb7185';
+      c.fillRect(-26, -42, 52, 42);
+      c.fillRect(-18, -56, 36, 14);
+      c.fillRect(-10, -68, 20, 12);
+      c.fillStyle = '#fecdd3';
+      for (let row = 0; row < 4; row++) {
+        const cols = 5 - Math.floor(row / 2);
+        const startX = -(cols * 8) / 2 + 1.5;
+        for (let col = 0; col < cols; col++) {
+          c.fillRect(startX + col * 8, -14 - row * 12, 5, 6);
+        }
+      }
+      break;
+    }
+    case 'lotustemple': {
+      c.fillStyle = '#f8fafc';
+      c.strokeStyle = '#94a3b8';
+      c.lineWidth = 1.1;
+      for (const [px, pw, ph] of [[-26, 18, 28], [8, 18, 28], [-16, 18, 40], [-2, 18, 40], [-9, 18, 48]]) {
+        c.beginPath();
+        c.moveTo(px, 0);
+        c.quadraticCurveTo(px + pw * 0.25, -ph, px + pw * 0.5, -ph);
+        c.quadraticCurveTo(px + pw * 0.75, -ph, px + pw, 0);
+        c.closePath();
+        c.fill();
+        c.stroke();
+      }
+      break;
+    }
+    case 'sagrada': {
+      c.fillStyle = '#d6b48c';
+      c.fillRect(-26, -34, 52, 34);
+      for (const [sx, sh] of [[-20, 74], [-8, 86], [8, 86], [20, 74]]) {
+        c.fillStyle = '#d6b48c';
+        c.beginPath();
+        c.moveTo(sx - 5.5, -34); c.lineTo(sx - 2, -sh); c.lineTo(sx + 2, -sh); c.lineTo(sx + 5.5, -34);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#fde047';
+        c.beginPath(); c.arc(sx, -sh - 2, 2.2, 0, Math.PI * 2); c.fill();
+      }
+      break;
+    }
+    case 'forbiddencity': {
+      c.fillStyle = '#b91c1c';
+      c.fillRect(-40, -24, 80, 24);
+      c.fillStyle = '#991b1b';
+      c.fillRect(-26, -42, 52, 18);
+      // Double-tiered imperial golden roofs
+      c.fillStyle = '#eab308';
+      for (const [ry, rw] of [[-24, 34], [-42, 28]]) {
+        c.beginPath();
+        c.moveTo(-rw, ry);
+        c.quadraticCurveTo(-rw * 0.6, ry - 4, 0, ry - 12);
+        c.quadraticCurveTo(rw * 0.6, ry - 4, rw, ry);
+        c.closePath();
+        c.fill();
+      }
+      c.fillStyle = '#1e293b';
+      for (const ax of [-16, 0, 16]) {
+        c.beginPath();
+        c.arc(ax, -10, 4, Math.PI, 0);
+        c.lineTo(ax + 4, 0); c.lineTo(ax - 4, 0);
+        c.fill();
+      }
+      break;
+    }
+    case 'taipei101': {
+      c.fillStyle = '#0f766e';
+      c.fillRect(-13, -18, 26, 18);
+      for (let seg = 0; seg < 6; seg++) {
+        const yBot = -18 - seg * 11;
+        c.beginPath();
+        c.moveTo(-8, yBot); c.lineTo(-11, yBot - 11); c.lineTo(11, yBot - 11); c.lineTo(8, yBot);
+        c.closePath();
+        c.fill();
+      }
+      c.strokeStyle = '#99f6e4';
+      c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(0, -84); c.lineTo(0, -108); c.stroke();
+      break;
+    }
+    case 'petronas': {
+      c.fillStyle = '#cbd5e1';
+      for (const tx of [-16, 16]) {
+        c.fillRect(tx - 7, -64, 14, 64);
+        c.fillRect(tx - 4.5, -82, 9, 18);
+        c.beginPath();
+        c.moveTo(tx - 2.5, -82); c.lineTo(tx, -104); c.lineTo(tx + 2.5, -82);
+        c.closePath();
+        c.fill();
+      }
+      // Skybridge
+      c.fillStyle = '#94a3b8';
+      c.fillRect(-9, -46, 18, 4.5);
+      break;
+    }
+    case 'tokyotower': {
+      c.strokeStyle = '#ef4444';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(-22, 0); c.lineTo(-4, -76);
+      c.moveTo(22, 0); c.lineTo(4, -76);
+      c.stroke();
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-12, -38, 24, 6);
+      c.fillRect(-7, -68, 14, 5);
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(0, -76); c.lineTo(0, -106); c.stroke();
+      break;
+    }
+    case 'marinabay': {
+      c.fillStyle = '#475569';
+      for (const tx of [-24, 0, 24]) {
+        c.fillRect(tx - 6, -64, 12, 64);
+      }
+      // Sweeping SkyPark deck
+      c.fillStyle = '#cbd5e1';
+      c.beginPath();
+      c.moveTo(-40, -68);
+      c.quadraticCurveTo(0, -62, 42, -70);
+      c.lineTo(38, -63);
+      c.lineTo(-36, -63);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'burjalarab': {
+      c.fillStyle = '#94a3b8';
+      c.fillRect(-22, -4, 44, 4);
+      // Billowing white sail silhouette
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.moveTo(-6, -4);
+      c.quadraticCurveTo(22, -42, 4, -92);
+      c.lineTo(-6, -92);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#38bdf8';
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(-6, 0); c.lineTo(-6, -104); c.stroke();
+      break;
+    }
+    case 'cntower': {
+      c.fillStyle = '#cbd5e1';
+      c.beginPath();
+      c.moveTo(-10, 0); c.lineTo(-3.5, -80); c.lineTo(3.5, -80); c.lineTo(10, 0);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#475569';
+      c.beginPath();
+      c.ellipse(0, -78, 13, 5, 0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(0, -83); c.lineTo(0, -112); c.stroke();
+      break;
+    }
+    case 'gherkin':
+    default: {
+      c.fillStyle = '#0284c7';
+      c.beginPath();
+      c.moveTo(-11, 0);
+      c.quadraticCurveTo(-20, -44, 0, -90);
+      c.quadraticCurveTo(20, -44, 11, 0);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = 'rgba(224, 242, 254, 0.55)';
+      c.lineWidth = 1;
+      for (let gy = -70; gy <= -15; gy += 16) {
+        c.beginPath();
+        c.moveTo(-13, gy); c.lineTo(13, gy - 8);
+        c.moveTo(13, gy); c.lineTo(-13, gy - 8);
+        c.stroke();
+      }
+      break;
+    }
+  }
+
+  c.restore();
+}
+
 function drawHouseWindow(c, x, y, w, h, nightFactor, opts = {}) {
-  const lit = nightFactor > 0.24;
-  const glowAmt = lit ? Math.min(1, (nightFactor - 0.24) / 0.45) : 0;
+  const softNight = opts.softNight !== false;
+  const lit = nightFactor > 0.28;
+  const glowAmt = lit ? Math.min(1, (nightFactor - 0.28) / 0.5) : 0;
   const fill = lit
-    ? (opts.litColor || (glowAmt > 0.5 ? '#fde047' : '#fbbf24'))
+    ? (opts.litColor || (softNight ? 'rgba(250, 204, 21, 0.55)' : (glowAmt > 0.5 ? '#fde047' : '#fbbf24')))
     : (opts.dayColor || '#334155');
 
   if (opts.shutters) {
@@ -622,8 +1097,8 @@ function drawHouseWindow(c, x, y, w, h, nightFactor, opts = {}) {
   }
 
   c.save();
-  if (lit && glowAmt > 0.2) {
-    c.fillStyle = `rgba(253, 224, 71, ${(0.18 * glowAmt).toFixed(3)})`;
+  if (lit && glowAmt > 0.2 && !softNight) {
+    c.fillStyle = `rgba(253, 224, 71, ${(0.14 * glowAmt).toFixed(3)})`;
     c.fillRect(x - 1.5, y - 1.5, w + 3, h + 3);
   }
   c.fillStyle = fill;
@@ -729,15 +1204,16 @@ function drawHouseFoliage(c, kind, x, y, nightFactor) {
 }
 
 function drawWorldHouse(c, house, x, baseY, nightFactor, ts) {
-  const { type, scale, variant, flip, foliage, seed, layer } = house;
-  const lit = nightFactor > 0.24;
+  const { type, scale, variant, flip, foliage, seed } = house;
+  const lit = nightFactor > 0.28;
   c.save();
   c.translate(x, baseY);
   c.scale(scale, scale);
-  c.globalAlpha = layer === 0 ? 0.78 : 0.96;
+  // Recessed background alpha so houses blend softly behind architecture & wonders
+  c.globalAlpha = 0.52;
 
   // Ground shadow
-  c.fillStyle = 'rgba(2, 6, 23, 0.28)';
+  c.fillStyle = 'rgba(2, 6, 23, 0.20)';
   c.fillRect(-26, -1.5, 52, 2.5);
 
   switch (type) {
@@ -2282,12 +2758,20 @@ function drawWorldStreet(ts) {
   c.fill();
   c.restore();
 
-  // 5b. Houses From Around the World filling the backdrop behind the Wonders
+  // 5b. Distant Houses From Around the World (recessed quietly in the background)
   const worldOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter;
+  const houseOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter * 0.80;
   for (const house of WORLD_HOUSES) {
-    const hx = worldOriginX + house.distM * pxPerMeter;
-    if (hx < -120 || hx > w + 120) continue;
+    const hx = houseOriginX + house.distM * pxPerMeter;
+    if (hx < -100 || hx > w + 100) continue;
     drawWorldHouse(c, house, hx, streetY + house.yOffset, nightFactor, ts);
+  }
+
+  // 5c. Well-Known Global Buildings & Architectural Icons filling spaces between Wonders
+  for (const b of WORLD_BUILDINGS) {
+    const bx = worldOriginX + b.distM * pxPerMeter;
+    if (bx < -140 || bx > w + 140) continue;
+    drawWorldBuilding(c, b, bx, streetY - 10, nightFactor, ts);
   }
 
   // 6. Wonders of the World & Famous Places scrolling horizontally along the boulevard!
