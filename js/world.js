@@ -506,6 +506,871 @@ function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts, nearAmt = 0) {
   c.restore();
 }
 
+// --- Houses From Around the World (Layered Behind Wonders of the World) ---
+const WORLD_HOUSE_REGIONS = [
+  { maxM: 120,   types: ['tudor', 'dutch', 'nordic', 'haussmann', 'izba'] },
+  { maxM: 520,   types: ['haussmann', 'chalet', 'dutch', 'tudor', 'tuscan'] },
+  { maxM: 980,   types: ['brownstone', 'victorian', 'tudor', 'dutch', 'nordic'] },
+  { maxM: 1470,  types: ['victorian', 'queenslander', 'mexican', 'brownstone', 'polynesian'] },
+  { maxM: 2430,  types: ['tuscan', 'cycladic', 'haussmann', 'moroccan', 'mexican'] },
+  { maxM: 2930,  types: ['egyptian', 'moroccan', 'ndebele', 'windcatcher'] },
+  { maxM: 3420,  types: ['cycladic', 'tuscan', 'izba', 'moroccan'] },
+  { maxM: 3920,  types: ['tudor', 'nordic', 'chalet', 'izba'] },
+  { maxM: 4410,  types: ['windcatcher', 'egyptian', 'moroccan', 'haveli'] },
+  { maxM: 4900,  types: ['haveli', 'stilt', 'siheyuan', 'windcatcher'] },
+  { maxM: 5390,  types: ['brazilian', 'andean', 'mexican', 'tuscan'] },
+  { maxM: 5890,  types: ['mexican', 'brazilian', 'andean', 'polynesian'] },
+  { maxM: 6390,  types: ['andean', 'mexican', 'chalet', 'brazilian'] },
+  { maxM: 6880,  types: ['siheyuan', 'yurt', 'machiya', 'izba'] },
+  { maxM: 7370,  types: ['stilt', 'siheyuan', 'haveli', 'polynesian'] },
+  { maxM: 7870,  types: ['machiya', 'siheyuan', 'chalet', 'nordic'] },
+  { maxM: 8360,  types: ['queenslander', 'victorian', 'polynesian', 'cycladic'] },
+  { maxM: 8860,  types: ['windcatcher', 'moroccan', 'haveli', 'egyptian'] },
+  { maxM: 99999, types: ['polynesian', 'ndebele', 'yurt', 'nordic', 'queenslander', 'machiya'] }
+];
+
+const GLOBAL_HOUSE_TYPES = [
+  'tudor', 'haussmann', 'brownstone', 'victorian', 'dutch', 'tuscan',
+  'cycladic', 'nordic', 'chalet', 'izba', 'egyptian', 'moroccan',
+  'windcatcher', 'haveli', 'brazilian', 'mexican', 'andean', 'siheyuan',
+  'yurt', 'stilt', 'machiya', 'queenslander', 'ndebele', 'polynesian'
+];
+
+const LOW_PROFILE_HOUSE_TYPES = [
+  'yurt', 'polynesian', 'ndebele', 'egyptian', 'cycladic', 'mexican', 'andean', 'tudor', 'nordic'
+];
+
+function getHouseTypesForDist(distM) {
+  for (const region of WORLD_HOUSE_REGIONS) {
+    if (distM <= region.maxM) return region.types;
+  }
+  return GLOBAL_HOUSE_TYPES;
+}
+
+function getNearestLandmarkDist(distM) {
+  let best = Infinity;
+  for (const lm of WORLD_LANDMARKS) {
+    const d = Math.abs(distM - lm.distM);
+    if (d < best) best = d;
+  }
+  return best;
+}
+
+function buildWorldHouses() {
+  let seed = 42197;
+  const nextRand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+
+  const houses = [];
+  const buildLayer = (layer, startM, endM, minStep, maxStep, minScale, maxScale, baseYOffset) => {
+    let m = startM;
+    let lastType = null;
+    while (m <= endM) {
+      const nearLandmark = getNearestLandmarkDist(m) < 75;
+      const regionalPool = getHouseTypesForDist(m);
+      const useGlobal = layer === 0 ? nextRand() < 0.38 : nextRand() < 0.22;
+      let pool = useGlobal ? GLOBAL_HOUSE_TYPES : regionalPool;
+      if (nearLandmark && nextRand() < 0.72) {
+        const lowMatches = pool.filter(t => LOW_PROFILE_HOUSE_TYPES.includes(t));
+        pool = lowMatches.length > 0 ? lowMatches : LOW_PROFILE_HOUSE_TYPES;
+      }
+      const candidates = pool.filter(t => t !== lastType);
+      const type = candidates[Math.floor(nextRand() * candidates.length)] || pool[0];
+      lastType = type;
+
+      let scale = minScale + nextRand() * (maxScale - minScale);
+      if (nearLandmark) scale *= 0.85;
+
+      houses.push({
+        distM: m,
+        layer,
+        type,
+        scale,
+        variant: Math.floor(nextRand() * 3),
+        flip: nextRand() < 0.5 ? 1 : -1,
+        yOffset: baseYOffset - Math.floor(nextRand() * 4),
+        foliage: nextRand() < 0.48 ? Math.floor(nextRand() * 3) : -1,
+        seed: Math.floor(nextRand() * 1000)
+      });
+
+      m += minStep + nextRand() * (maxStep - minStep);
+    }
+  };
+
+  // Back neighborhood row sits behind front row & wonders; front row fills street backdrop
+  buildLayer(0, -1720, 11720, 74, 102, 0.70, 0.83, -17);
+  buildLayer(1, -1680, 11700, 68, 95, 0.84, 1.00, -11);
+
+  return houses;
+}
+
+const WORLD_HOUSES = buildWorldHouses();
+
+function drawHouseWindow(c, x, y, w, h, nightFactor, opts = {}) {
+  const lit = nightFactor > 0.24;
+  const glowAmt = lit ? Math.min(1, (nightFactor - 0.24) / 0.45) : 0;
+  const fill = lit
+    ? (opts.litColor || (glowAmt > 0.5 ? '#fde047' : '#fbbf24'))
+    : (opts.dayColor || '#334155');
+
+  if (opts.shutters) {
+    c.fillStyle = opts.shutters;
+    c.fillRect(x - 2.6, y, 2.3, h);
+    c.fillRect(x + w + 0.3, y, 2.3, h);
+  }
+
+  c.save();
+  if (lit && glowAmt > 0.2) {
+    c.fillStyle = `rgba(253, 224, 71, ${(0.18 * glowAmt).toFixed(3)})`;
+    c.fillRect(x - 1.5, y - 1.5, w + 3, h + 3);
+  }
+  c.fillStyle = fill;
+  c.beginPath();
+  if (opts.arched) {
+    const r = w / 2;
+    c.arc(x + r, y + r, r, Math.PI, 0);
+    c.lineTo(x + w, y + h);
+    c.lineTo(x, y + h);
+    c.closePath();
+  } else {
+    c.rect(x, y, w, h);
+  }
+  c.fill();
+
+  if (opts.frame) {
+    c.strokeStyle = opts.frame;
+    c.lineWidth = 0.9;
+    c.stroke();
+  }
+  if (opts.mullion) {
+    c.strokeStyle = opts.frame || 'rgba(15, 23, 42, 0.55)';
+    c.lineWidth = 0.7;
+    c.beginPath();
+    c.moveTo(x + w / 2, y);
+    c.lineTo(x + w / 2, y + h);
+    c.moveTo(x, y + h * 0.5);
+    c.lineTo(x + w, y + h * 0.5);
+    c.stroke();
+  }
+  c.restore();
+}
+
+function drawHouseWindowGrid(c, startX, startY, cols, rows, winW, winH, gapX, gapY, nightFactor, opts = {}) {
+  for (let r = 0; r < rows; r++) {
+    for (let col = 0; col < cols; col++) {
+      drawHouseWindow(c, startX + col * gapX, startY + r * gapY, winW, winH, nightFactor, opts);
+    }
+  }
+}
+
+function drawChimneySmoke(c, x, y, nightFactor, ts, seed) {
+  if (state.settings.reducedMotion) return;
+  const t = ((ts || 0) * 0.0011 + seed * 0.37) % 100;
+  c.save();
+  for (let i = 0; i < 3; i++) {
+    const phase = (t * 0.45 + i * 0.33) % 1;
+    const py = y - 3 - phase * 16;
+    const px = x + Math.sin(phase * 4.5 + seed + i) * 3.5 + phase * 3;
+    const pr = 1.8 + phase * 2.8;
+    const alpha = (1 - phase) * (nightFactor > 0.4 ? 0.24 : 0.34);
+    c.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
+    c.beginPath();
+    c.arc(px, py, pr, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+function drawHouseFoliage(c, kind, x, y, nightFactor) {
+  c.save();
+  c.translate(x, y);
+  if (kind === 'cypress') {
+    c.fillStyle = '#451a03';
+    c.fillRect(-1.2, -5, 2.4, 5);
+    c.fillStyle = nightFactor > 0.5 ? '#064e3b' : '#15803d';
+    c.beginPath();
+    c.ellipse(0, -18, 4.5, 14, 0, 0, Math.PI * 2);
+    c.fill();
+  } else if (kind === 'palm') {
+    c.strokeStyle = '#78350f';
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.moveTo(0, 0);
+    c.quadraticCurveTo(3, -13, 1, -24);
+    c.stroke();
+    c.strokeStyle = nightFactor > 0.5 ? '#065f46' : '#16a34a';
+    c.lineWidth = 1.8;
+    for (const [dx, dy] of [[-10, -4], [-7, -9], [8, -8], [11, -3], [1, -10]]) {
+      c.beginPath();
+      c.moveTo(1, -24);
+      c.quadraticCurveTo(1 + dx * 0.55, -27 + dy * 0.3, 1 + dx, -23 + dy);
+      c.stroke();
+    }
+  } else if (kind === 'sakura') {
+    c.fillStyle = '#451a03';
+    c.fillRect(-1.5, -10, 3, 10);
+    c.fillStyle = nightFactor > 0.5 ? '#be185d' : '#f9a8d4';
+    c.beginPath();
+    c.arc(0, -16, 7.5, 0, Math.PI * 2);
+    c.arc(-5.5, -13, 5, 0, Math.PI * 2);
+    c.arc(5.5, -13, 5, 0, Math.PI * 2);
+    c.fill();
+  } else {
+    c.fillStyle = nightFactor > 0.5 ? '#065f46' : '#22c55e';
+    c.beginPath();
+    c.arc(0, -4, 5, 0, Math.PI * 2);
+    c.arc(-4, -3, 3.8, 0, Math.PI * 2);
+    c.arc(4, -3, 3.8, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+function drawWorldHouse(c, house, x, baseY, nightFactor, ts) {
+  const { type, scale, variant, flip, foliage, seed, layer } = house;
+  const lit = nightFactor > 0.24;
+  c.save();
+  c.translate(x, baseY);
+  c.scale(scale, scale);
+  c.globalAlpha = layer === 0 ? 0.78 : 0.96;
+
+  // Ground shadow
+  c.fillStyle = 'rgba(2, 6, 23, 0.28)';
+  c.fillRect(-26, -1.5, 52, 2.5);
+
+  switch (type) {
+    case 'tudor': {
+      const wall = variant === 0 ? '#f8fafc' : (variant === 1 ? '#fef3c7' : '#e2e8f0');
+      const roof = variant === 2 ? '#475569' : '#7c2d12';
+      // Chimney
+      c.fillStyle = '#9a3412';
+      c.fillRect(10 * flip, -46, 5, 16);
+      drawChimneySmoke(c, 12.5 * flip, -46, nightFactor, ts, seed);
+      // Walls
+      c.fillStyle = wall;
+      c.fillRect(-20, -28, 40, 28);
+      // Timber beams
+      c.strokeStyle = '#3f2e21';
+      c.lineWidth = 1.6;
+      c.strokeRect(-20, -28, 40, 28);
+      c.beginPath();
+      c.moveTo(-20, -14); c.lineTo(20, -14);
+      c.moveTo(-8, -28); c.lineTo(-8, 0);
+      c.moveTo(8, -28); c.lineTo(8, 0);
+      c.moveTo(-20, -28); c.lineTo(-8, -14);
+      c.moveTo(20, -28); c.lineTo(8, -14);
+      c.stroke();
+      // Steep pitched roof
+      c.fillStyle = roof;
+      c.beginPath();
+      c.moveTo(-24, -27); c.lineTo(0, -45); c.lineTo(24, -27);
+      c.closePath();
+      c.fill();
+      // Door & windows
+      c.fillStyle = '#78350f';
+      c.beginPath();
+      c.roundRect(-3.5, -11, 7, 11, [3.5, 3.5, 0, 0]);
+      c.fill();
+      drawHouseWindow(c, -16, -24, 5.5, 6.5, nightFactor, { frame: '#3f2e21', mullion: true });
+      drawHouseWindow(c, 10.5, -24, 5.5, 6.5, nightFactor, { frame: '#3f2e21', mullion: true });
+      drawHouseWindow(c, -16, -11, 5.5, 6, nightFactor, { frame: '#3f2e21', mullion: true });
+      drawHouseWindow(c, 10.5, -11, 5.5, 6, nightFactor, { frame: '#3f2e21', mullion: true });
+      if (foliage === 0) drawHouseFoliage(c, 'shrub', -23, 0, nightFactor);
+      break;
+    }
+    case 'haussmann': {
+      const stone = variant === 0 ? '#e7dcc8' : (variant === 1 ? '#f1e8d9' : '#d6cbb8');
+      c.fillStyle = stone;
+      c.fillRect(-19, -46, 38, 46);
+      // Mansard slate roof
+      c.fillStyle = '#334155';
+      c.beginPath();
+      c.moveTo(-20, -46); c.lineTo(-15, -58); c.lineTo(15, -58); c.lineTo(20, -46);
+      c.closePath();
+      c.fill();
+      // Dormers
+      drawHouseWindow(c, -10, -54, 4, 5, nightFactor, { frame: '#cbd5e1' });
+      drawHouseWindow(c, 6, -54, 4, 5, nightFactor, { frame: '#cbd5e1' });
+      // Upper windows + wrought iron balconies
+      drawHouseWindowGrid(c, -14, -41, 3, 2, 5.5, 9, 11.2, 13, nightFactor, { frame: '#94a3b8', mullion: true });
+      c.strokeStyle = '#1e293b';
+      c.lineWidth = 1;
+      for (const by of [-32, -19]) {
+        c.strokeRect(-16, by - 3, 32, 3);
+      }
+      // Ground café awning & doorway
+      c.fillStyle = variant === 1 ? '#be123c' : '#0284c7';
+      c.beginPath();
+      c.moveTo(-19, -14); c.lineTo(19, -14); c.lineTo(21, -9); c.lineTo(-21, -9);
+      c.closePath();
+      c.fill();
+      drawHouseWindow(c, -14, -8, 9, 8, nightFactor, { frame: '#1e293b' });
+      c.fillStyle = '#475569';
+      c.fillRect(2, -10, 7, 10);
+      break;
+    }
+    case 'brownstone': {
+      const brick = variant === 0 ? '#9a3412' : (variant === 1 ? '#7c2d12' : '#78350f');
+      c.fillStyle = brick;
+      c.fillRect(-16, -50, 32, 50);
+      // Cornice
+      c.fillStyle = '#57534e';
+      c.fillRect(-18, -54, 36, 4.5);
+      // Sash windows
+      drawHouseWindowGrid(c, -12, -46, 3, 2, 5.5, 9, 9.2, 13.5, nightFactor, { frame: '#d6d3d1', mullion: true });
+      drawHouseWindow(c, -12, -17, 5.5, 8.5, nightFactor, { frame: '#d6d3d1' });
+      drawHouseWindow(c, -2.5, -17, 5.5, 8.5, nightFactor, { frame: '#d6d3d1' });
+      // Front stoop & door
+      c.fillStyle = '#a8a29e';
+      c.fillRect(5, -6, 10, 6);
+      c.fillRect(7, -10, 7, 4);
+      c.fillStyle = '#292524';
+      c.fillRect(7.5, -19, 5.5, 9);
+      break;
+    }
+    case 'victorian': {
+      const clap = variant === 0 ? '#2dd4bf' : (variant === 1 ? '#c084fc' : '#fb7185');
+      const trim = '#f8fafc';
+      c.fillStyle = clap;
+      c.fillRect(-18, -36, 36, 36);
+      // Steep front gable & turret peak
+      c.fillStyle = '#334155';
+      c.beginPath();
+      c.moveTo(-21, -36); c.lineTo(0, -54); c.lineTo(21, -36);
+      c.closePath();
+      c.fill();
+      c.fillStyle = clap;
+      c.beginPath();
+      c.moveTo(-13, -36); c.lineTo(0, -50); c.lineTo(13, -36);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = trim;
+      c.lineWidth = 1.6;
+      c.stroke();
+      // Turret spire
+      c.beginPath();
+      c.moveTo(0, -54); c.lineTo(0, -59);
+      c.stroke();
+      // Bay window projection
+      c.fillStyle = 'rgba(248, 250, 252, 0.25)';
+      c.fillRect(-14, -27, 13, 22);
+      drawHouseWindow(c, -12, -25, 4, 7.5, nightFactor, { frame: trim });
+      drawHouseWindow(c, -7, -25, 4, 7.5, nightFactor, { frame: trim });
+      drawHouseWindow(c, 5, -31, 6, 8, nightFactor, { frame: trim, arched: true });
+      drawHouseWindow(c, -3, -44, 6, 6, nightFactor, { frame: trim, arched: true });
+      c.fillStyle = '#1e293b';
+      c.fillRect(6, -13, 6.5, 13);
+      break;
+    }
+    case 'dutch': {
+      const brick = variant === 0 ? '#b91c1c' : (variant === 1 ? '#1e3a8a' : '#334155');
+      c.fillStyle = brick;
+      c.fillRect(-13, -40, 26, 40);
+      // Stepped gable
+      c.fillRect(-10, -46, 20, 6);
+      c.fillRect(-6.5, -51, 13, 5);
+      c.fillRect(-3.5, -55, 7, 4);
+      // White coping & hoist beam
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-13, -41, 3, 1.8); c.fillRect(10, -41, 3, 1.8);
+      c.fillRect(-10, -47, 3.5, 1.8); c.fillRect(6.5, -47, 3.5, 1.8);
+      c.fillRect(-3.5, -56, 7, 2);
+      c.fillRect(-0.8, -54, 1.6, 3.5);
+      // Tall white-framed windows
+      drawHouseWindowGrid(c, -9.5, -36, 2, 2, 7.5, 9.5, 11.5, 13, nightFactor, { frame: '#f8fafc', mullion: true });
+      drawHouseWindow(c, -9.5, -10, 7.5, 7.5, nightFactor, { frame: '#f8fafc' });
+      c.fillStyle = '#0f172a';
+      c.fillRect(3, -12, 6, 12);
+      break;
+    }
+    case 'tuscan': {
+      const stucco = variant === 0 ? '#fbbf24' : (variant === 1 ? '#fdba74' : '#fde68a');
+      c.fillStyle = stucco;
+      c.fillRect(-20, -32, 40, 32);
+      // Low terracotta roof
+      c.fillStyle = '#c2410c';
+      c.beginPath();
+      c.moveTo(-24, -32); c.lineTo(0, -43); c.lineTo(24, -32);
+      c.closePath();
+      c.fill();
+      drawHouseWindow(c, -14, -27, 6, 7.5, nightFactor, { shutters: '#15803d', frame: '#fffbeb' });
+      drawHouseWindow(c, 8, -27, 6, 7.5, nightFactor, { shutters: '#15803d', frame: '#fffbeb' });
+      // Arched portico doorway
+      c.fillStyle = '#78350f';
+      c.beginPath();
+      c.arc(0, -9, 5, Math.PI, 0);
+      c.lineTo(5, 0); c.lineTo(-5, 0);
+      c.closePath();
+      c.fill();
+      drawHouseFoliage(c, 'cypress', 24 * flip, 0, nightFactor);
+      break;
+    }
+    case 'cycladic': {
+      // Crisp white cubic blocks
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-19, -24, 24, 24);
+      c.fillRect(2, -30, 17, 30);
+      // Cobalt dome & trim
+      c.fillStyle = '#0284c7';
+      c.fillRect(-19, -25.5, 24, 2.2);
+      c.beginPath();
+      c.arc(10.5, -30, 7.5, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.fillRect(2, -31, 17, 2.2);
+      drawHouseWindow(c, -14, -19, 5.5, 6.5, nightFactor, { shutters: '#0284c7' });
+      drawHouseWindow(c, 7.5, -24, 5.5, 6.5, nightFactor, { arched: true, frame: '#0284c7' });
+      c.fillStyle = '#0369a1';
+      c.fillRect(-4, -11, 6, 11);
+      // Bougainvillea splash
+      c.fillStyle = '#ec4899';
+      c.beginPath();
+      c.arc(-17, -9, 3.8, 0, Math.PI * 2);
+      c.arc(-14, -12, 3, 0, Math.PI * 2);
+      c.fill();
+      break;
+    }
+    case 'nordic': {
+      const wood = variant === 0 ? '#b91c1c' : (variant === 1 ? '#1d4ed8' : '#d97706');
+      c.fillStyle = '#475569';
+      c.fillRect(8 * flip, -42, 4.5, 14);
+      drawChimneySmoke(c, 10.2 * flip, -42, nightFactor, ts, seed);
+      c.fillStyle = wood;
+      c.fillRect(-18, -26, 36, 26);
+      // Crisp white corner boards
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-18, -26, 2.5, 26);
+      c.fillRect(15.5, -26, 2.5, 26);
+      // Steep slate roof
+      c.fillStyle = '#1e293b';
+      c.beginPath();
+      c.moveTo(-22, -25); c.lineTo(0, -44); c.lineTo(22, -25);
+      c.closePath();
+      c.fill();
+      drawHouseWindow(c, -3, -37, 6, 6, nightFactor, { frame: '#f8fafc', mullion: true });
+      drawHouseWindow(c, -13, -18, 6.5, 7.5, nightFactor, { frame: '#f8fafc', mullion: true });
+      drawHouseWindow(c, 6.5, -18, 6.5, 7.5, nightFactor, { frame: '#f8fafc', mullion: true });
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-3.5, -12, 7, 12);
+      break;
+    }
+    case 'chalet': {
+      // Stone base + timber upper
+      c.fillStyle = '#64748b';
+      c.fillRect(-19, -15, 38, 15);
+      c.fillStyle = '#92400e';
+      c.fillRect(-20, -32, 40, 17);
+      // Wide snow-rimmed overhanging roof
+      c.fillStyle = '#334155';
+      c.beginPath();
+      c.moveTo(-26, -30); c.lineTo(0, -46); c.lineTo(26, -30);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-26, -30); c.lineTo(0, -46); c.lineTo(26, -30);
+      c.stroke();
+      // Balcony with flower boxes
+      c.fillStyle = '#78350f';
+      c.fillRect(-18, -19, 36, 3.5);
+      c.fillStyle = '#ef4444';
+      c.fillRect(-15, -20.5, 8, 2);
+      c.fillRect(7, -20.5, 8, 2);
+      drawHouseWindow(c, -13, -29, 6, 6.5, nightFactor, { frame: '#fef3c7', mullion: true });
+      drawHouseWindow(c, 7, -29, 6, 6.5, nightFactor, { frame: '#fef3c7', mullion: true });
+      c.fillStyle = '#451a03';
+      c.fillRect(-3.5, -11, 7, 11);
+      break;
+    }
+    case 'izba': {
+      c.fillStyle = '#78350f';
+      c.fillRect(9 * flip, -44, 5, 16);
+      drawChimneySmoke(c, 11.5 * flip, -44, nightFactor, ts, seed);
+      c.fillStyle = variant === 1 ? '#b45309' : '#92400e';
+      c.fillRect(-18, -26, 36, 26);
+      // Log lines
+      c.strokeStyle = 'rgba(69, 26, 3, 0.45)';
+      c.lineWidth = 0.8;
+      for (let ly = -22; ly <= -4; ly += 4.5) {
+        c.beginPath(); c.moveTo(-18, ly); c.lineTo(18, ly); c.stroke();
+      }
+      // Steep painted gable
+      c.fillStyle = '#0f766e';
+      c.beginPath();
+      c.moveTo(-22, -26); c.lineTo(0, -45); c.lineTo(22, -26);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#fef08a';
+      c.lineWidth = 1.4;
+      c.stroke();
+      drawHouseWindow(c, -3, -38, 6, 6.5, nightFactor, { frame: '#fef08a' });
+      drawHouseWindow(c, -13, -18, 6, 7.5, nightFactor, { frame: '#fef08a', shutters: '#0284c7' });
+      drawHouseWindow(c, 7, -18, 6, 7.5, nightFactor, { frame: '#fef08a', shutters: '#0284c7' });
+      break;
+    }
+    case 'egyptian': {
+      const adobe = variant === 0 ? '#d97706' : (variant === 1 ? '#eab308' : '#b45309');
+      c.fillStyle = adobe;
+      c.fillRect(-21, -26, 42, 26);
+      // Nubian vaulted dome
+      c.fillStyle = '#f59e0b';
+      c.beginPath();
+      c.arc(6 * flip, -26, 10, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      // Flat parapet crenellations
+      c.fillStyle = adobe;
+      for (let px = -20; px <= 16; px += 8) {
+        c.fillRect(px, -29, 4, 3);
+      }
+      drawHouseWindow(c, -15, -19, 5, 6.5, nightFactor, { arched: true, frame: '#fef3c7' });
+      drawHouseWindow(c, 9, -19, 5, 6.5, nightFactor, { arched: true, frame: '#fef3c7' });
+      // Keyhole arch doorway
+      c.fillStyle = '#451a03';
+      c.beginPath();
+      c.arc(-2, -10, 4.5, Math.PI, 0);
+      c.lineTo(2.5, 0); c.lineTo(-6.5, 0);
+      c.closePath();
+      c.fill();
+      drawHouseFoliage(c, 'palm', -23 * flip, 0, nightFactor);
+      break;
+    }
+    case 'moroccan': {
+      c.fillStyle = variant === 0 ? '#e11d48' : (variant === 1 ? '#ea580c' : '#be123c');
+      c.fillRect(-20, -34, 40, 34);
+      // Corner kasbah turrets
+      c.fillRect(-22, -41, 9, 41);
+      c.fillRect(13, -41, 9, 41);
+      // Zellige tile band
+      c.fillStyle = '#2dd4bf';
+      c.fillRect(-20, -24, 40, 3);
+      // Crenellations
+      c.fillStyle = '#fef3c7';
+      for (const cx of [-22, -17, 13, 18]) c.fillRect(cx, -43.5, 3, 2.5);
+      drawHouseWindow(c, -11, -18, 5, 7, nightFactor, { arched: true, frame: '#fef3c7' });
+      drawHouseWindow(c, 6, -18, 5, 7, nightFactor, { arched: true, frame: '#fef3c7' });
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.arc(0, -10, 4.5, Math.PI, 0);
+      c.lineTo(4.5, 0); c.lineTo(-4.5, 0);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'windcatcher': {
+      c.fillStyle = variant === 0 ? '#fed7aa' : '#fde68a';
+      c.fillRect(-21, -28, 42, 28);
+      // Iconic square Barjeel wind-tower
+      c.fillStyle = '#f59e0b';
+      c.fillRect(-9, -54, 18, 28);
+      c.fillStyle = '#78350f';
+      for (const vx of [-6, -1.5, 3]) {
+        c.fillRect(vx, -51, 3, 16);
+      }
+      c.fillStyle = '#fef3c7';
+      c.fillRect(-11, -55.5, 22, 2.5);
+      // Mashrabiya lattice windows
+      drawHouseWindow(c, -16, -20, 6.5, 8, nightFactor, { arched: true, frame: '#78350f', mullion: true });
+      drawHouseWindow(c, 9.5, -20, 6.5, 8, nightFactor, { arched: true, frame: '#78350f', mullion: true });
+      c.fillStyle = '#451a03';
+      c.fillRect(-3.5, -12, 7, 12);
+      break;
+    }
+    case 'haveli': {
+      const stone = variant === 0 ? '#fb7185' : (variant === 1 ? '#f59e0b' : '#f43f5e');
+      c.fillStyle = stone;
+      c.fillRect(-20, -38, 40, 38);
+      // Twin rooftop chhatri pavilions
+      c.fillStyle = '#fef3c7';
+      for (const cx of [-12, 12]) {
+        c.fillRect(cx - 4, -46, 1.8, 8);
+        c.fillRect(cx + 2.2, -46, 1.8, 8);
+        c.beginPath();
+        c.arc(cx, -46, 5.5, Math.PI, 0);
+        c.closePath();
+        c.fill();
+      }
+      // Overhanging Jharokha balcony
+      c.fillStyle = '#ffe4e6';
+      c.fillRect(-8, -32, 16, 11);
+      drawHouseWindow(c, -6, -30, 12, 7.5, nightFactor, { arched: true, frame: '#881337' });
+      drawHouseWindow(c, -16.5, -27, 5, 7, nightFactor, { arched: true, frame: '#fef3c7' });
+      drawHouseWindow(c, 11.5, -27, 5, 7, nightFactor, { arched: true, frame: '#fef3c7' });
+      c.fillStyle = '#450a0a';
+      c.beginPath();
+      c.arc(0, -10, 5, Math.PI, 0);
+      c.lineTo(5, 0); c.lineTo(-5, 0);
+      c.closePath();
+      c.fill();
+      break;
+    }
+    case 'brazilian': {
+      const leftC = variant === 0 ? '#06b6d4' : (variant === 1 ? '#facc15' : '#ec4899');
+      const rightC = variant === 0 ? '#f97316' : (variant === 1 ? '#2dd4bf' : '#3b82f6');
+      c.fillStyle = leftC;
+      c.fillRect(-21, -36, 22, 36);
+      c.fillStyle = rightC;
+      c.fillRect(1, -44, 20, 44);
+      // Terracotta roofs
+      c.fillStyle = '#c2410c';
+      c.fillRect(-22, -39, 24, 4);
+      c.beginPath();
+      c.moveTo(0, -44); c.lineTo(11, -51); c.lineTo(22, -44);
+      c.closePath();
+      c.fill();
+      drawHouseWindow(c, -16, -30, 5.5, 7, nightFactor, { shutters: '#fef08a' });
+      drawHouseWindow(c, -7, -30, 5.5, 7, nightFactor, { shutters: '#fef08a' });
+      drawHouseWindow(c, 5, -38, 5, 7, nightFactor, { frame: '#f8fafc' });
+      drawHouseWindow(c, 13, -38, 5, 7, nightFactor, { frame: '#f8fafc' });
+      // Balcony rail
+      c.strokeStyle = '#0f172a';
+      c.lineWidth = 1;
+      c.strokeRect(3, -24, 16, 4);
+      c.fillStyle = '#1e293b';
+      c.fillRect(-13, -12, 6, 12);
+      c.fillRect(8, -12, 6, 12);
+      break;
+    }
+    case 'mexican': {
+      const wall = variant === 0 ? '#f97316' : (variant === 1 ? '#3b82f6' : '#f43f5e');
+      c.fillStyle = wall;
+      c.fillRect(-21, -28, 42, 28);
+      // Terracotta roof eaves
+      c.fillStyle = '#9a3412';
+      c.beginPath();
+      c.moveTo(-24, -28); c.lineTo(24, -28); c.lineTo(20, -35); c.lineTo(-20, -35);
+      c.closePath();
+      c.fill();
+      drawHouseWindow(c, -15, -22, 6, 7.5, nightFactor, { frame: '#fef9c3', mullion: true });
+      drawHouseWindow(c, 9, -22, 6, 7.5, nightFactor, { frame: '#fef9c3', mullion: true });
+      c.fillStyle = '#451a03';
+      c.beginPath();
+      c.arc(0, -10, 4.5, Math.PI, 0);
+      c.lineTo(4.5, 0); c.lineTo(-4.5, 0);
+      c.closePath();
+      c.fill();
+      // Potted cactus accent
+      c.fillStyle = '#b45309';
+      c.fillRect(16 * flip, -4, 4, 4);
+      c.fillStyle = '#16a34a';
+      c.fillRect(17.2 * flip, -12, 2, 8);
+      break;
+    }
+    case 'andean': {
+      // Stone base & whitewashed adobe upper
+      c.fillStyle = '#64748b';
+      c.fillRect(-20, -14, 40, 14);
+      c.fillStyle = '#f1f5f9';
+      c.fillRect(-20, -30, 40, 16);
+      c.fillStyle = '#b91c1c';
+      c.beginPath();
+      c.moveTo(-23, -30); c.lineTo(0, -42); c.lineTo(23, -30);
+      c.closePath();
+      c.fill();
+      // Wooden balcony
+      c.fillStyle = '#78350f';
+      c.fillRect(-15, -18, 30, 3);
+      drawHouseWindow(c, -12, -27, 6, 7, nightFactor, { frame: '#78350f' });
+      drawHouseWindow(c, 6, -27, 6, 7, nightFactor, { frame: '#78350f' });
+      c.fillStyle = '#451a03';
+      c.fillRect(-3.5, -11, 7, 11);
+      break;
+    }
+    case 'siheyuan': {
+      // Grey brick platform & crimson pillars
+      c.fillStyle = '#475569';
+      c.fillRect(-24, -4, 48, 4);
+      c.fillStyle = '#f1f5f9';
+      c.fillRect(-20, -26, 40, 22);
+      c.fillStyle = '#dc2626';
+      for (const px of [-20, -8, 8, 17.5]) c.fillRect(px, -26, 2.5, 22);
+      // Sweeping upturned tiled roof
+      c.fillStyle = '#1e293b';
+      c.beginPath();
+      c.moveTo(-28, -25);
+      c.quadraticCurveTo(-16, -28, 0, -44);
+      c.quadraticCurveTo(16, -28, 28, -25);
+      c.quadraticCurveTo(16, -23, -16, -23);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#fbbf24';
+      c.lineWidth = 1.2;
+      c.stroke();
+      drawHouseWindow(c, -5.5, -21, 11, 12, nightFactor, { frame: '#dc2626', mullion: true, litColor: '#fde047' });
+      // Hanging red lanterns
+      for (const lx of [-14, 14]) {
+        c.fillStyle = lit ? '#fb7185' : '#dc2626';
+        c.beginPath();
+        c.arc(lx, -21, 2.6, 0, Math.PI * 2);
+        c.fill();
+      }
+      break;
+    }
+    case 'yurt': {
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-19, -15, 38, 15);
+      c.beginPath();
+      c.moveTo(-20, -15);
+      c.quadraticCurveTo(0, -32, 20, -15);
+      c.closePath();
+      c.fill();
+      // Decorative traditional band
+      c.fillStyle = variant === 1 ? '#0284c7' : '#dc2626';
+      c.fillRect(-19, -15, 38, 3);
+      // Crown toono + stovepipe
+      c.fillStyle = '#92400e';
+      c.fillRect(-5, -26, 10, 2.5);
+      c.fillStyle = '#475569';
+      c.fillRect(2, -33, 2.5, 8);
+      drawChimneySmoke(c, 3.2, -33, nightFactor, ts, seed);
+      // Painted door
+      c.fillStyle = '#ea580c';
+      c.fillRect(-4, -12, 8, 12);
+      c.strokeStyle = '#fde047';
+      c.lineWidth = 0.9;
+      c.strokeRect(-4, -12, 8, 12);
+      break;
+    }
+    case 'stilt': {
+      // Wooden stilts
+      c.strokeStyle = '#78350f';
+      c.lineWidth = 2.4;
+      for (const sx of [-16, -6, 6, 16]) {
+        c.beginPath(); c.moveTo(sx, 0); c.lineTo(sx, -14); c.stroke();
+      }
+      // Ladder
+      c.strokeStyle = '#a16207';
+      c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(-2, 0); c.lineTo(-5, -14); c.moveTo(3, 0); c.lineTo(0, -14); c.stroke();
+      // Elevated teak body
+      c.fillStyle = '#b45309';
+      c.fillRect(-18, -32, 36, 18);
+      // Steep peaked thatch roof with crossed finials
+      c.fillStyle = '#78350f';
+      c.beginPath();
+      c.moveTo(-23, -31); c.lineTo(0, -49); c.lineTo(23, -31);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#fde68a';
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-3, -52); c.lineTo(3, -46);
+      c.moveTo(3, -52); c.lineTo(-3, -46);
+      c.stroke();
+      drawHouseWindow(c, -12, -27, 6, 6.5, nightFactor, { frame: '#451a03' });
+      drawHouseWindow(c, 6, -27, 6, 6.5, nightFactor, { frame: '#451a03' });
+      break;
+    }
+    case 'machiya': {
+      // Dark cedar & white plaster townhouse
+      c.fillStyle = '#1e293b';
+      c.fillRect(-20, -22, 40, 22);
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-19, -34, 38, 12);
+      // Layered dark kawara tile roof
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.moveTo(-24, -33); c.lineTo(-18, -42); c.lineTo(18, -42); c.lineTo(24, -33);
+      c.closePath();
+      c.fill();
+      c.fillRect(-23, -22, 46, 3);
+      // Glowing Shoji screens
+      drawHouseWindow(c, -15, -17, 13, 13, nightFactor, { frame: '#475569', mullion: true, litColor: '#fef08a' });
+      drawHouseWindow(c, 4, -17, 11, 13, nightFactor, { frame: '#475569', mullion: true, litColor: '#fef08a' });
+      drawHouseWindow(c, -13, -31, 9, 6, nightFactor, { frame: '#334155', mullion: true });
+      drawHouseWindow(c, 4, -31, 9, 6, nightFactor, { frame: '#334155', mullion: true });
+      // Paper lantern
+      c.fillStyle = lit ? '#fb7185' : '#f8fafc';
+      c.beginPath();
+      c.ellipse(17 * flip, -15, 2.2, 3.2, 0, 0, Math.PI * 2);
+      c.fill();
+      if (foliage >= 0) drawHouseFoliage(c, 'sakura', -24 * flip, 0, nightFactor);
+      break;
+    }
+    case 'queenslander': {
+      // Timber stumps
+      c.fillStyle = '#78350f';
+      for (const sx of [-18, -6, 6, 18]) c.fillRect(sx - 1.2, -7, 2.4, 7);
+      // Pastel weatherboard
+      c.fillStyle = variant === 0 ? '#bae6fd' : (variant === 1 ? '#fef08a' : '#a7f3d0');
+      c.fillRect(-21, -27, 42, 20);
+      // Corrugated hipped roof
+      c.fillStyle = '#475569';
+      c.beginPath();
+      c.moveTo(-25, -26); c.lineTo(-13, -40); c.lineTo(13, -40); c.lineTo(25, -26);
+      c.closePath();
+      c.fill();
+      // Shaded veranda posts & railings
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 1.3;
+      c.strokeRect(-20, -14, 40, 7);
+      for (const px of [-20, -7, 7, 20]) {
+        c.beginPath(); c.moveTo(px, -26); c.lineTo(px, -7); c.stroke();
+      }
+      drawHouseWindow(c, -15, -23, 6, 7, nightFactor, { frame: '#f8fafc' });
+      drawHouseWindow(c, 9, -23, 6, 7, nightFactor, { frame: '#f8fafc' });
+      break;
+    }
+    case 'ndebele': {
+      // Vibrant geometric painted Ndebele home
+      c.fillStyle = '#f8fafc';
+      c.fillRect(-19, -23, 38, 23);
+      c.fillStyle = '#0284c7';
+      c.fillRect(-19, -23, 38, 5);
+      c.fillStyle = '#f59e0b';
+      c.fillRect(-19, -18, 12, 18);
+      c.fillStyle = '#dc2626';
+      c.fillRect(7, -18, 12, 18);
+      // Geometric chevron/diamond accent
+      c.fillStyle = '#0f172a';
+      c.fillRect(-4, -12, 8, 12);
+      // Conical thatched roof
+      c.fillStyle = '#ca8a04';
+      c.beginPath();
+      c.moveTo(-23, -23); c.lineTo(0, -39); c.lineTo(23, -23);
+      c.closePath();
+      c.fill();
+      drawHouseWindow(c, -15.5, -14, 4.5, 5, nightFactor, { frame: '#0f172a' });
+      drawHouseWindow(c, 11, -14, 4.5, 5, nightFactor, { frame: '#0f172a' });
+      break;
+    }
+    case 'polynesian':
+    default: {
+      // Open-air timber posts
+      c.strokeStyle = '#78350f';
+      c.lineWidth = 2.6;
+      for (const px of [-14, 14]) {
+        c.beginPath(); c.moveTo(px, 0); c.lineTo(px, -16); c.stroke();
+      }
+      // Warm hearth / lantern glow inside
+      c.fillStyle = lit ? 'rgba(251, 191, 36, 0.82)' : 'rgba(120, 53, 15, 0.55)';
+      c.beginPath();
+      c.arc(0, -6, 6, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      // Steep woven palm-thatch A-frame roof
+      c.fillStyle = '#a16207';
+      c.beginPath();
+      c.moveTo(-22, -11); c.lineTo(0, -39); c.lineTo(22, -11);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#fde047';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(-15, -19); c.lineTo(15, -19);
+      c.moveTo(-9, -27); c.lineTo(9, -27);
+      c.stroke();
+      if (foliage >= 0) drawHouseFoliage(c, 'palm', 21 * flip, 0, nightFactor);
+      break;
+    }
+  }
+
+  c.restore();
+}
+
 const ROAD_CAR_MIN_INTERVAL_MS = 30000;
 const ROAD_CAR_MAX_INTERVAL_MS = 120000;
 const ROAD_CAR_MODELS = ['sedan', 'suv', 'sports', 'pickup', 'van', 'convertible', 'hatchback'];
@@ -1391,12 +2256,23 @@ function drawWorldStreet(ts) {
     c.restore();
   }
 
-  // 5. Distant Parallax Hills & City Skyline
+  // 5. Distant Parallax Hills & Rolling Ridge
   c.save();
+  const hillOffset = distM * 0.12;
+  c.fillStyle = `rgba(30, 58, 95, ${0.22 + nightFactor * 0.25})`;
+  c.beginPath();
+  c.moveTo(0, streetY);
+  for (let x = 0; x <= w + 40; x += 40) {
+    const hy = streetY - 38 - Math.sin((x + hillOffset * 0.65) * 0.006) * 18 - Math.cos((x + hillOffset * 0.65) * 0.013) * 9;
+    c.lineTo(x, hy);
+  }
+  c.lineTo(w, streetY);
+  c.closePath();
+  c.fill();
+
   c.fillStyle = `rgba(30, 58, 95, ${0.35 + nightFactor * 0.35})`;
   c.beginPath();
   c.moveTo(0, streetY);
-  const hillOffset = distM * 0.12;
   for (let x = 0; x <= w + 40; x += 40) {
     const hy = streetY - 24 - Math.sin((x + hillOffset) * 0.008) * 16 - Math.cos((x + hillOffset) * 0.017) * 10;
     c.lineTo(x, hy);
@@ -1406,8 +2282,15 @@ function drawWorldStreet(ts) {
   c.fill();
   c.restore();
 
-  // 6. Wonders of the World & Famous Places scrolling horizontally along the boulevard!
+  // 5b. Houses From Around the World filling the backdrop behind the Wonders
   const worldOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter;
+  for (const house of WORLD_HOUSES) {
+    const hx = worldOriginX + house.distM * pxPerMeter;
+    if (hx < -120 || hx > w + 120) continue;
+    drawWorldHouse(c, house, hx, streetY + house.yOffset, nightFactor, ts);
+  }
+
+  // 6. Wonders of the World & Famous Places scrolling horizontally along the boulevard!
   for (const lm of WORLD_LANDMARKS) {
     const lx = worldOriginX + lm.distM * pxPerMeter;
     if (lx < -180 || lx > w + 180) continue;
