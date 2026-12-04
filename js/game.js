@@ -98,8 +98,14 @@ function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   state.diverAnim.activePlunge = false;
   state.diverAnim.lastPts = null;
   state.diverAnim.failRecoil = 0;
+  state.diverAnim.reelStart = 0;
   state.diverAnim.reelActive = false;
   state.diverAnim.caughtFish = null;
+  state.diverAnim.planeTrails = [];
+  state.diverAnim.planeThrowAt = performance.now();
+  state.diverAnim.planeLandingStart = 0;
+  state.diverAnim.boostEnergy = 0;
+  state.diverAnim.lastBoostAt = 0;
   startRoundTimer();
   render();
 }
@@ -114,6 +120,7 @@ function startDailyDive(archiveIdx = 0) {
   if (existing) {
     // Show saved recap directly
     clearTimer();
+    const savedMeters = getCompletedMeters(existing);
     state.activeDive = {
       id: d.id,
       dateKey: d.dateKey,
@@ -125,13 +132,14 @@ function startDailyDive(archiveIdx = 0) {
       results: existing.results
     };
     state.phase = 'recap';
-    state.targetDepthMeters = existing.score * 10;
+    state.targetDepthMeters = savedMeters;
     const catalog = getActiveCatchCatalog();
-    const savedCatch = existing.catchId ? catalog.find(f => f.id === existing.catchId) : pickActiveCatch(existing.score * 10);
+    const savedCatch = existing.catchId ? catalog.find(f => f.id === existing.catchId) : pickActiveCatch(savedMeters);
     state.activeDive.caughtFish = savedCatch;
     state.diverAnim.caughtFish = savedCatch;
     state.diverAnim.reelActive = false;
-    state.diverAnim.displayDepth = isWorldTheme() ? existing.score * 10 : 0;
+    state.diverAnim.planeLandingStart = 0;
+    state.diverAnim.displayDepth = isWorldTheme() ? savedMeters : 0;
     render();
     return;
   }
@@ -223,8 +231,10 @@ function finalizeRoundResult(matched, cleanedRaw, timedOut = false) {
   state.pendingConfirmation = null;
 
   const pts = matched ? matched.pts : 0;
+  const roundMeters = getRoundMeters(pts);
   const canonical = matched ? matched.canonical : null;
   const pickPct = matched ? getAnswerPickPct(promptObj.id, canonical, pts) : 0;
+  const prevMeters = getResultsMeters(dive.results);
 
   dive.results.push({
     promptId: promptObj.id,
@@ -233,15 +243,14 @@ function finalizeRoundResult(matched, cleanedRaw, timedOut = false) {
     matched: Boolean(matched),
     canonical,
     pts,
-    meters: pts * 10,
+    meters: roundMeters,
     pickPct,
     timedOut
   });
 
-  const prevScore = dive.results.slice(0, -1).reduce((s, r) => s + r.pts, 0);
-  const runningScore = prevScore + pts;
-  state.targetDepthMeters = runningScore * 10;
-  triggerDivePlunge(prevScore * 10, runningScore * 10, pts);
+  const runningMeters = prevMeters + roundMeters;
+  state.targetDepthMeters = runningMeters;
+  triggerDivePlunge(prevMeters, runningMeters, pts);
   SoundFX.tier(pts);
   triggerOutcomeEffect(pts);
 
@@ -374,7 +383,8 @@ function finishDive() {
   clearTimer();
   const dive = state.activeDive;
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
-  state.targetDepthMeters = totalPts * 10;
+  const totalMeters = getResultsMeters(dive.results);
+  state.targetDepthMeters = totalMeters;
 
   // Update stats
   const themeStats = getThemeStats();
@@ -382,6 +392,7 @@ function finishDive() {
   themeStats.divesCompleted += 1;
   themeStats.totalPoints += totalPts;
   if (totalPts > themeStats.bestScore) themeStats.bestScore = totalPts;
+  if (totalMeters > (themeStats.bestMeters || 0)) themeStats.bestMeters = totalMeters;
   for (const r of dive.results) {
     themeStats.tierCounts[r.pts] = (themeStats.tierCounts[r.pts] || 0) + 1;
   }
@@ -400,7 +411,7 @@ function finishDive() {
     }
   }
 
-  const caughtFish = pickActiveCatch(totalPts * 10);
+  const caughtFish = pickActiveCatch(totalMeters);
   dive.caughtFish = caughtFish;
   if (!themeStats.caughtSpecies) themeStats.caughtSpecies = {};
   themeStats.caughtSpecies[caughtFish.id] = (themeStats.caughtSpecies[caughtFish.id] || 0) + 1;
@@ -408,6 +419,7 @@ function finishDive() {
   if (dive.mode === 'daily' || dive.mode === 'archive') {
     completedMap[dive.id] = {
       score: totalPts,
+      meters: totalMeters,
       results: dive.results,
       catchId: caughtFish.id,
       date: new Date().toISOString()
@@ -418,12 +430,15 @@ function finishDive() {
 
   state.diverAnim.caughtFish = caughtFish;
   if (isWorldTheme()) {
-    // Paper plane glides smoothly onto its landing plaza at final distance
+    // Paper plane glides smoothly down onto its landing plaza at final distance
     state.diverAnim.reelActive = false;
-    state.diverAnim.displayDepth = totalPts * 10;
+    state.diverAnim.planeLandingStart = state.settings.reducedMotion ? 0 : performance.now();
+    if (state.settings.reducedMotion) {
+      state.diverAnim.displayDepth = totalMeters;
+    }
   } else {
     // Trigger animated reel-in from final depth back up to the boat at 0m!
-    state.diverAnim.fromDepth = totalPts * 10;
+    state.diverAnim.fromDepth = totalMeters;
     state.diverAnim.toDepth = 0;
     state.diverAnim.reelStart = performance.now();
     state.diverAnim.reelActive = !state.settings.reducedMotion;
@@ -440,6 +455,7 @@ function finishDive() {
 
 function buildShareText(dive) {
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
+  const totalMeters = getResultsMeters(dive.results);
   const rank = getActiveRankInfo(totalPts);
   const tiers = getActiveTiers();
   const emojis = dive.results.map(r => tiers[r.pts].emoji).join('');
@@ -449,7 +465,7 @@ function buildShareText(dive) {
     return [
       `✈️ ATLASION — ${dive.title}`,
       `${emojis}`,
-      `Distance: ${(totalPts * 10).toLocaleString()}m (${totalPts}/700 pts)`,
+      `Distance: ${totalMeters.toLocaleString()}m (${totalPts}/700 pts)`,
       catchLine,
       `Rank: ${rank.rank} · Outflew ${pct}% of explorers`
     ].filter(Boolean).join('\n');
@@ -458,7 +474,7 @@ function buildShareText(dive) {
   return [
     `🎣 VINYLION — ${dive.title}`,
     `${emojis}`,
-    `Depth: ${(totalPts * 10).toLocaleString()}m (${totalPts}/700 pts)`,
+    `Depth: ${totalMeters.toLocaleString()}m (${totalPts}/700 pts)`,
     catchLine,
     `Rank: ${rank.rank} · Outscored ${pct}% of anglers`
   ].filter(Boolean).join('\n');

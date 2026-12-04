@@ -4,35 +4,35 @@
 
 const WORLD_LANDMARKS = [
   { distM: -120, name: 'Big Ben',             place: 'London',        type: 'bigben',     scale: 1.0 },
-  { distM: 220,  name: 'Eiffel Tower',        place: 'Paris',         type: 'eiffel',     scale: 1.1 },
-  { distM: 580,  name: 'Statue of Liberty',   place: 'New York',      type: 'liberty',    scale: 1.0 },
-  { distM: 940,  name: 'Golden Gate Bridge',  place: 'San Francisco', type: 'goldengate', scale: 1.05 },
-  { distM: 1320, name: 'Colosseum',           place: 'Rome',          type: 'colosseum',  scale: 1.05 },
-  { distM: 1680, name: 'Tower of Pisa',       place: 'Italy',         type: 'pisa',       scale: 1.0 },
-  { distM: 2060, name: 'Pyramids of Giza',    place: 'Egypt',         type: 'pyramids',   scale: 1.15 },
-  { distM: 2440, name: 'Parthenon',           place: 'Athens',        type: 'parthenon',  scale: 1.0 },
-  { distM: 2820, name: 'Stonehenge',          place: 'England',       type: 'stonehenge', scale: 1.0 },
-  { distM: 3200, name: 'Petra Treasury',      place: 'Jordan',        type: 'petra',      scale: 1.05 },
-  { distM: 3580, name: 'Taj Mahal',           place: 'Agra, India',   type: 'tajmahal',   scale: 1.1 },
-  { distM: 3960, name: 'Christ the Redeemer', place: 'Rio',           type: 'redeemer',   scale: 1.05 },
-  { distM: 4340, name: 'Chichén Itzá',        place: 'Mexico',        type: 'chichen',    scale: 1.05 },
-  { distM: 4720, name: 'Machu Picchu',        place: 'Peru',          type: 'machupicchu',scale: 1.1 },
-  { distM: 5100, name: 'Great Wall',          place: 'China',         type: 'greatwall',  scale: 1.1 },
-  { distM: 5480, name: 'Angkor Wat',          place: 'Cambodia',      type: 'angkor',     scale: 1.05 },
-  { distM: 5860, name: 'Mt. Fuji & Pagoda',   place: 'Japan',         type: 'fuji',       scale: 1.1 },
-  { distM: 6240, name: 'Sydney Opera House',  place: 'Australia',     type: 'sydney',     scale: 1.05 },
-  { distM: 6620, name: 'Burj Khalifa',        place: 'Dubai',         type: 'burj',       scale: 1.15 },
-  { distM: 7000, name: 'Rapa Nui Moai',       place: 'Easter Island', type: 'moai',       scale: 1.05 }
+  { distM: 290,  name: 'Eiffel Tower',        place: 'Paris',         type: 'eiffel',     scale: 1.1 },
+  { distM: 750,  name: 'Statue of Liberty',   place: 'New York',      type: 'liberty',    scale: 1.0 },
+  { distM: 1220, name: 'Golden Gate Bridge',  place: 'San Francisco', type: 'goldengate', scale: 1.05 },
+  { distM: 1720, name: 'Colosseum',           place: 'Rome',          type: 'colosseum',  scale: 1.05 },
+  { distM: 2180, name: 'Tower of Pisa',       place: 'Italy',         type: 'pisa',       scale: 1.0 },
+  { distM: 2680, name: 'Pyramids of Giza',    place: 'Egypt',         type: 'pyramids',   scale: 1.15 },
+  { distM: 3170, name: 'Parthenon',           place: 'Athens',        type: 'parthenon',  scale: 1.0 },
+  { distM: 3670, name: 'Stonehenge',          place: 'England',       type: 'stonehenge', scale: 1.0 },
+  { distM: 4160, name: 'Petra Treasury',      place: 'Jordan',        type: 'petra',      scale: 1.05 },
+  { distM: 4650, name: 'Taj Mahal',           place: 'Agra, India',   type: 'tajmahal',   scale: 1.1 },
+  { distM: 5150, name: 'Christ the Redeemer', place: 'Rio',           type: 'redeemer',   scale: 1.05 },
+  { distM: 5640, name: 'Chichén Itzá',        place: 'Mexico',        type: 'chichen',    scale: 1.05 },
+  { distM: 6140, name: 'Machu Picchu',        place: 'Peru',          type: 'machupicchu',scale: 1.1 },
+  { distM: 6630, name: 'Great Wall',          place: 'China',         type: 'greatwall',  scale: 1.1 },
+  { distM: 7120, name: 'Angkor Wat',          place: 'Cambodia',      type: 'angkor',     scale: 1.05 },
+  { distM: 7620, name: 'Mt. Fuji & Pagoda',   place: 'Japan',         type: 'fuji',       scale: 1.1 },
+  { distM: 8110, name: 'Sydney Opera House',  place: 'Australia',     type: 'sydney',     scale: 1.05 },
+  { distM: 8610, name: 'Burj Khalifa',        place: 'Dubai',         type: 'burj',       scale: 1.15 },
+  { distM: 9100, name: 'Rapa Nui Moai',       place: 'Easter Island', type: 'moai',       scale: 1.05 }
 ];
 
 function getWorldSkyPalette(distM) {
   const stops = [
     { d: 0,    top: [30, 104, 184], mid: [86, 178, 232], bot: [253, 230, 178] }, // Crisp morning sky
-    { d: 1400, top: [29, 78, 168],  mid: [72, 149, 219], bot: [253, 210, 148] }, // Golden afternoon
-    { d: 2800, top: [46, 36, 108],  mid: [185, 76, 118], bot: [251, 146, 60]  }, // Sunset dusk
-    { d: 4200, top: [15, 23, 66],   mid: [49, 46, 129],  bot: [124, 58, 142]  }, // Deep twilight
-    { d: 5600, top: [7, 11, 34],    mid: [17, 24, 64],   bot: [38, 42, 92]    }, // Starry night
-    { d: 7000, top: [4, 7, 24],     mid: [12, 24, 58],   bot: [22, 54, 86]    }  // Aurora horizon
+    { d: 1820, top: [29, 78, 168],  mid: [72, 149, 219], bot: [253, 210, 148] }, // Golden afternoon
+    { d: 3640, top: [46, 36, 108],  mid: [185, 76, 118], bot: [251, 146, 60]  }, // Sunset dusk
+    { d: 5460, top: [15, 23, 66],   mid: [49, 46, 129],  bot: [124, 58, 142]  }, // Deep twilight
+    { d: 7280, top: [7, 11, 34],    mid: [17, 24, 64],   bot: [38, 42, 92]    }, // Starry night
+    { d: 9100, top: [4, 7, 24],     mid: [12, 24, 58],   bot: [22, 54, 86]    }  // Aurora horizon
   ];
   for (let i = 0; i < stops.length - 1; i++) {
     const a = stops[i], b = stops[i + 1];
@@ -49,12 +49,21 @@ function getWorldSkyPalette(distM) {
   return { top: last.top, mid: last.mid, bot: last.bot };
 }
 
-function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts) {
+function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts, nearAmt = 0) {
   const sc = lm.scale || 1;
   const lit = nightFactor > 0.35;
   c.save();
   c.translate(x, baseY);
   c.scale(sc, sc);
+  if (nearAmt > 0.05) {
+    const lmGlow = c.createRadialGradient(0, -56, 8, 0, -56, 95);
+    lmGlow.addColorStop(0, `rgba(253, 224, 71, ${0.22 * nearAmt})`);
+    lmGlow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+    c.fillStyle = lmGlow;
+    c.beginPath();
+    c.arc(0, -56, 95, 0, Math.PI * 2);
+    c.fill();
+  }
 
   switch (lm.type) {
     case 'eiffel': {
@@ -481,22 +490,28 @@ function drawWorldLandmark(c, lm, x, baseY, nightFactor, ts) {
   const label = `${lm.name} · ${lm.place}`;
   c.font = '700 10px "Space Mono", monospace';
   const tw = c.measureText(label).width + 14;
-  c.fillStyle = 'rgba(15, 23, 42, 0.72)';
+  c.fillStyle = nearAmt > 0.15 ? 'rgba(15, 23, 42, 0.88)' : 'rgba(15, 23, 42, 0.72)';
   c.beginPath();
   c.roundRect(-tw / 2, -16, tw, 15, 7);
   c.fill();
-  c.strokeStyle = 'rgba(148, 163, 184, 0.35)';
-  c.lineWidth = 1;
+  c.strokeStyle = nearAmt > 0.15
+    ? `rgba(253, 224, 71, ${0.35 + nearAmt * 0.55})`
+    : 'rgba(148, 163, 184, 0.35)';
+  c.lineWidth = nearAmt > 0.15 ? 1.4 : 1;
   c.stroke();
-  c.fillStyle = '#e2e8f0';
+  c.fillStyle = nearAmt > 0.25 ? '#fef08a' : '#e2e8f0';
   c.textAlign = 'center';
   c.fillText(label, 0, -5);
 
   c.restore();
 }
 
-function drawThrowerCharacter(c, x, streetY, hasThrown, ts) {
+function drawThrowerCharacter(c, x, streetY, hasThrown, ts, throwProgress = 1) {
   const bob = (state.settings.reducedMotion || hasThrown) ? 0 : Math.sin((ts || 0) * 0.005) * 2;
+  const swing = hasThrown && throwProgress < 1
+    ? Math.sin(Math.min(1, throwProgress) * Math.PI)
+    : 0;
+  const lean = hasThrown ? (0.08 + swing * 0.14) : -0.04;
   c.save();
   c.translate(x, streetY - 2);
 
@@ -512,56 +527,62 @@ function drawThrowerCharacter(c, x, streetY, hasThrown, ts) {
   c.lineCap = 'round';
   c.beginPath();
   c.moveTo(-4, -18);
-  c.lineTo(-7, -2);
+  c.lineTo(-7 - (hasThrown ? 2 : 0), -2);
   c.moveTo(4, -18);
-  c.lineTo(7, -2);
+  c.lineTo(7 + (hasThrown ? 3 : 0), -2);
   c.stroke();
+
+  c.save();
+  c.translate(0, -18);
+  c.rotate(lean);
 
   // Backpack
   c.fillStyle = '#f59e0b';
   c.beginPath();
-  c.roundRect(-13, -36 + bob * 0.4, 8, 16, 3);
+  c.roundRect(-13, -18 + bob * 0.4, 8, 16, 3);
   c.fill();
 
   // Torso jacket
   c.fillStyle = '#0ea5e9';
   c.beginPath();
-  c.roundRect(-8, -38 + bob * 0.4, 16, 21, 5);
+  c.roundRect(-8, -20 + bob * 0.4, 16, 21, 5);
   c.fill();
 
   // Head + Cap
   c.fillStyle = '#fde68a';
   c.beginPath();
-  c.arc(1, -46 + bob, 7.5, 0, Math.PI * 2);
+  c.arc(1, -28 + bob, 7.5, 0, Math.PI * 2);
   c.fill();
   c.fillStyle = '#0f172a';
   c.beginPath();
-  c.arc(4, -46.5 + bob, 1.3, 0, Math.PI * 2);
+  c.arc(4, -28.5 + bob, 1.3, 0, Math.PI * 2);
   c.fill();
   // Explorer cap
   c.fillStyle = '#ef4444';
   c.beginPath();
-  c.arc(0, -49 + bob, 8, Math.PI, 0);
+  c.arc(0, -31 + bob, 8, Math.PI, 0);
   c.fill();
-  c.fillRect(-1, -49 + bob, 13, 2.6);
+  c.fillRect(-1, -31 + bob, 13, 2.6);
 
-  // Throwing arm
+  // Throwing arm with smooth follow-through arc
   c.strokeStyle = '#38bdf8';
   c.lineWidth = 4;
   c.beginPath();
   if (hasThrown) {
-    c.moveTo(4, -33);
-    c.lineTo(22, -41);
+    const armAngle = -0.35 - swing * 0.75;
+    const armLen = 20;
+    c.moveTo(4, -15);
+    c.lineTo(4 + Math.cos(armAngle) * armLen, -15 + Math.sin(armAngle) * armLen);
   } else {
-    c.moveTo(2, -33 + bob * 0.4);
-    c.lineTo(14, -45 + bob);
+    c.moveTo(2, -15 + bob * 0.4);
+    c.lineTo(14, -27 + bob);
   }
   c.stroke();
 
   // Paper plane held in hand before throw
   if (!hasThrown) {
     c.save();
-    c.translate(18, -47 + bob);
+    c.translate(18, -29 + bob);
     c.rotate(-0.18);
     c.fillStyle = '#f8fafc';
     c.strokeStyle = '#38bdf8';
@@ -578,40 +599,54 @@ function drawThrowerCharacter(c, x, streetY, hasThrown, ts) {
   }
 
   c.restore();
+  c.restore();
 }
 
-function drawPaperPlane(c, x, y, tilt, isBoosting, ts, da) {
+function getPlaneTierTheme(pts) {
+  if (pts === 0) return { glow: 'rgba(244, 63, 94, 0.45)', stripe: '#fb7185', trail: '251, 113, 133', border: '#e11d48' };
+  if (pts === 100) return { glow: 'rgba(232, 121, 249, 0.62)', stripe: '#e879f9', trail: '232, 121, 249', border: '#c026d3' };
+  if (pts >= 85) return { glow: 'rgba(251, 146, 60, 0.56)', stripe: '#fb923c', trail: '251, 146, 60', border: '#ea580c' };
+  if (pts >= 60) return { glow: 'rgba(45, 212, 191, 0.50)', stripe: '#2dd4bf', trail: '45, 212, 191', border: '#0d9488' };
+  if (pts === 15) return { glow: 'rgba(250, 204, 21, 0.44)', stripe: '#facc15', trail: '250, 204, 21', border: '#ca8a04' };
+  return { glow: 'rgba(56, 189, 248, 0.44)', stripe: '#38bdf8', trail: '56, 189, 248', border: '#0284c7' };
+}
+
+function drawPaperPlane(c, x, y, tilt, bank, boostAmount, ts, da) {
   c.save();
   c.translate(x, y);
   c.rotate(tilt);
 
+  const theme = (da.lastPts === 0 && da.activePlunge)
+    ? getPlaneTierTheme(0)
+    : getPlaneTierTheme(da.lastPts);
+  const pulse = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.012) * 4 * boostAmount;
+  const auraR = 38 + boostAmount * 22 + pulse;
+
   // Soft aerodynamic glow behind plane
-  const auraColor = da.lastPts === 0 && da.activePlunge
-    ? 'rgba(244, 63, 94, 0.45)'
-    : da.lastPts === 100
-      ? 'rgba(232, 121, 249, 0.55)'
-      : da.lastPts >= 85
-        ? 'rgba(251, 146, 60, 0.48)'
-        : 'rgba(56, 189, 248, 0.42)';
-  const aura = c.createRadialGradient(0, 0, 4, 0, 0, isBoosting ? 54 : 38);
-  aura.addColorStop(0, auraColor);
+  const aura = c.createRadialGradient(0, 0, 4, 0, 0, auraR);
+  aura.addColorStop(0, theme.glow);
+  aura.addColorStop(0.55, `rgba(${theme.trail}, ${0.14 + boostAmount * 0.16})`);
   aura.addColorStop(1, 'rgba(0,0,0,0)');
   c.fillStyle = aura;
   c.beginPath();
-  c.arc(0, 0, isBoosting ? 54 : 38, 0, Math.PI * 2);
+  c.arc(0, 0, auraR, 0, Math.PI * 2);
   c.fill();
 
-  // Crisp folded paper airplane facing right!
-  const scale = 1.35;
+  // Crisp folded paper airplane facing right with subtle 3D wing-bank perspective!
+  const scale = 1.35 + boostAmount * 0.08;
   c.scale(scale, scale);
+
+  const topWingY = -13 * (1 - bank * 0.35);
+  const lowWingY = 11 * (1 + bank * 0.35);
+  const keelY = 9 * (1 + bank * 0.25);
 
   // Top sunlit wing
   c.fillStyle = '#ffffff';
-  c.strokeStyle = '#0284c7';
+  c.strokeStyle = theme.border;
   c.lineWidth = 1.3;
   c.beginPath();
   c.moveTo(26, 0);
-  c.lineTo(-22, -13);
+  c.lineTo(-22, topWingY);
   c.lineTo(-14, -1);
   c.closePath();
   c.fill();
@@ -622,7 +657,7 @@ function drawPaperPlane(c, x, y, tilt, isBoosting, ts, da) {
   c.beginPath();
   c.moveTo(26, 0);
   c.lineTo(-14, -1);
-  c.lineTo(-18, 9);
+  c.lineTo(-18, keelY);
   c.closePath();
   c.fill();
   c.stroke();
@@ -632,17 +667,25 @@ function drawPaperPlane(c, x, y, tilt, isBoosting, ts, da) {
   c.beginPath();
   c.moveTo(26, 0);
   c.lineTo(-14, 1);
-  c.lineTo(-22, 11);
+  c.lineTo(-22, lowWingY);
   c.closePath();
   c.fill();
   c.stroke();
 
+  // Crisp center spine highlight
+  c.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  c.lineWidth = 1;
+  c.beginPath();
+  c.moveTo(25, 0);
+  c.lineTo(-13, -0.5);
+  c.stroke();
+
   // Accent racing stripe on wing
-  c.strokeStyle = da.lastPts === 100 ? '#e879f9' : da.lastPts >= 85 ? '#fb923c' : '#38bdf8';
-  c.lineWidth = 1.6;
+  c.strokeStyle = theme.stripe;
+  c.lineWidth = 1.8;
   c.beginPath();
   c.moveTo(18, -1.5);
-  c.lineTo(-17, -9.5);
+  c.lineTo(-17, topWingY * 0.74);
   c.stroke();
 
   c.restore();
@@ -660,23 +703,37 @@ function drawWorldStreet(ts) {
   c.save();
   c.scale(dpr, dpr);
 
+  const now = performance.now();
+  const maxMeters = typeof getMaxMeters === 'function' ? getMaxMeters() : 9100;
   const da = state.diverAnim;
   if (!da.planeTrails) da.planeTrails = [];
 
   let flightVel = 0;
+  let boostProgress = 0;
+  let boostEnvelope = 0;
   if (state.phase === 'home') {
     da.displayDepth += (0 - da.displayDepth) * 0.08;
+    da.boostEnergy = Math.max(0, (da.boostEnergy || 0) * 0.88);
   } else if (state.phase === 'recap') {
     da.displayDepth += (state.targetDepthMeters - da.displayDepth) * 0.1;
+    da.boostEnergy = Math.max(0, (da.boostEnergy || 0) * 0.9);
   } else if (da.activePlunge) {
-    const elapsed = performance.now() - da.plungeStart;
+    const elapsed = now - da.plungeStart;
     const p = Math.min(1, elapsed / da.plungeDuration);
-    const eased = 1 - Math.pow(1 - p, 4);
+    boostProgress = p;
+    // Silky aerodynamic launch + long glide ease
+    const eased = p < 0.12
+      ? (p / 0.12) * (1 - Math.pow(1 - 0.12, 3.3)) * 0.92
+      : 1 - Math.pow(1 - p, 3.3);
     const prev = da.displayDepth;
-    da.displayDepth = da.fromDepth + (da.toDepth - da.fromDepth) * eased;
+    da.displayDepth = da.fromDepth + (da.toDepth - da.fromDepth) * Math.min(1, Math.max(0, eased));
     flightVel = Math.max(0, (da.displayDepth - prev));
     if (da.lastPts === 0) {
-      da.failRecoil = Math.sin(p * Math.PI * 3) * (1 - p);
+      da.failRecoil = Math.sin(p * Math.PI * 3.5) * (1 - p);
+      da.boostEnergy = 0;
+    } else {
+      boostEnvelope = Math.sin(Math.pow(p, 0.72) * Math.PI);
+      da.boostEnergy = Math.max(boostEnvelope, (da.boostEnergy || 0) * 0.94);
     }
     if (p >= 1) {
       da.displayDepth = da.toDepth;
@@ -685,13 +742,15 @@ function drawWorldStreet(ts) {
     }
   } else {
     da.displayDepth += (state.targetDepthMeters - da.displayDepth) * 0.08;
+    da.boostEnergy = Math.max(0, (da.boostEnergy || 0) * 0.91);
   }
 
   const odo = document.getElementById('liveDepthOdometer');
   if (odo) odo.textContent = Math.round(da.displayDepth).toLocaleString();
   const zonePillEl = document.getElementById('liveZoneBadge');
   if (zonePillEl) {
-    const z = getGKRankInfo(Math.round(da.displayDepth / 10));
+    const scaledPts = Math.round((da.displayDepth / maxMeters) * 700);
+    const z = getGKRankInfo(scaledPts);
     zonePillEl.textContent = (state.phase === 'recap' && da.caughtFish)
       ? `SOUVENIR: ${da.caughtFish.rarity.toUpperCase()}!`
       : (da.displayDepth < 15 ? 'STREET START · 0M' : z.name.toUpperCase());
@@ -699,9 +758,10 @@ function drawWorldStreet(ts) {
   }
 
   const distM = Math.max(0, da.displayDepth);
-  const distRatio = Math.min(1, distM / 7000);
+  const distRatio = Math.min(1, distM / maxMeters);
   const nightFactor = Math.max(0, Math.min(1, (distRatio - 0.35) / 0.45));
   const isBoosting = da.activePlunge && da.lastPts > 0;
+  const boostAmt = Math.min(1, da.boostEnergy || 0);
 
   // Street horizon sits around 48% of viewport height so sky + wonders + horizontal plane stay unobstructed
   const streetY = Math.round(h * 0.48);
@@ -779,7 +839,7 @@ function drawWorldStreet(ts) {
     c.fill();
   }
 
-  // 4. Drifting Clouds & Distant Hot Air Balloons
+  // 4. Drifting Clouds & Gentle Daytime Birds
   const cloudDrift = state.settings.reducedMotion ? 0 : ((ts || 0) * 0.009) % (w + 260);
   c.fillStyle = `rgba(255, 255, 255, ${0.42 - nightFactor * 0.28})`;
   for (let i = 0; i < 4; i++) {
@@ -790,6 +850,23 @@ function drawWorldStreet(ts) {
     c.ellipse(cx + 22, cy - 6, 28, 11, 0, 0, Math.PI * 2);
     c.ellipse(cx - 22, cy - 4, 24, 9, 0, 0, Math.PI * 2);
     c.fill();
+  }
+  if (nightFactor < 0.55 && !state.settings.reducedMotion) {
+    c.save();
+    c.strokeStyle = `rgba(15, 23, 42, ${0.32 * (1 - nightFactor * 1.6)})`;
+    c.lineWidth = 1.4;
+    c.lineCap = 'round';
+    for (let b = 0; b < 3; b++) {
+      const bx = ((w * (0.2 + b * 0.26) + ((ts || 0) * 0.018) - distM * 0.15) % (w + 140) + (w + 140)) % (w + 140) - 70;
+      const by = streetY * (0.18 + (b % 2) * 0.12) + Math.sin((ts || 0) * 0.0025 + b) * 5;
+      const flap = Math.sin((ts || 0) * 0.009 + b * 1.9) * 3.5;
+      c.beginPath();
+      c.moveTo(bx - 6, by - flap);
+      c.quadraticCurveTo(bx - 2, by - 2, bx, by);
+      c.quadraticCurveTo(bx + 2, by - 2, bx + 6, by - flap);
+      c.stroke();
+    }
+    c.restore();
   }
 
   // 5. Distant Parallax Hills & City Skyline
@@ -812,7 +889,8 @@ function drawWorldStreet(ts) {
   for (const lm of WORLD_LANDMARKS) {
     const lx = worldOriginX + lm.distM * pxPerMeter;
     if (lx < -180 || lx > w + 180) continue;
-    drawWorldLandmark(c, lm, lx, streetY - 8, nightFactor, ts);
+    const nearAmt = state.phase === 'home' ? 0 : Math.max(0, 1 - Math.abs(lx - planeAnchorX) / 145);
+    drawWorldLandmark(c, lm, lx, streetY - 8, nightFactor, ts, nearAmt);
   }
 
   // 7. Sidewalk, Curb, Trees & Streetlamps
@@ -912,78 +990,196 @@ function drawWorldStreet(ts) {
 
   // 10. Street Thrower Character (at 0m) & Flying Paper Plane!
   const throwerX = worldOriginX - 36;
+  const throwElapsed = da.planeThrowAt ? (now - da.planeThrowAt) : 1000;
+  const throwProgress = state.settings.reducedMotion ? 1 : Math.min(1, throwElapsed / 560);
   if (throwerX > -80 && throwerX < w + 80) {
-    drawThrowerCharacter(c, throwerX, streetY, state.phase !== 'home', ts);
+    drawThrowerCharacter(c, throwerX, streetY, state.phase !== 'home', ts, throwProgress);
   }
 
   if (state.phase !== 'home') {
-    const hoverBob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0045) * 6;
+    const reduced = state.settings.reducedMotion;
+    const hoverBob = reduced ? 0 : Math.sin((ts || 0) * 0.0042) * 5.5 + Math.cos((ts || 0) * 0.0023) * 2;
     const isRecapLanding = state.phase === 'recap';
-    const basePlaneY = isRecapLanding ? streetY - 58 : Math.max(88, streetY - 96);
-    const planeX = planeAnchorX + (da.failRecoil ? -Math.abs(da.failRecoil) * 18 : 0);
-    const planeY = basePlaneY + hoverBob + (isBoosting ? -Math.sin(Math.min(1, flightVel * 0.05) * Math.PI) * 14 : 0);
-    const tilt = da.failRecoil
-      ? -da.failRecoil * 0.38
-      : isBoosting
-        ? -0.14
-        : state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0032) * 0.06;
+    const cruiseY = Math.max(86, streetY - 96);
+    const landedY = streetY - 56;
 
-    // Speed wind streaks when boosting horizontally
-    if (isBoosting && !state.settings.reducedMotion) {
-      const intensity = da.lastPts >= 100 ? 22 : da.lastPts >= 85 ? 16 : 10;
+    // Smooth landing descent curve when entering Recap
+    let landingMix = isRecapLanding ? 1 : 0;
+    let landingFlare = 0;
+    if (isRecapLanding && !reduced && da.planeLandingStart) {
+      const lp = Math.min(1, (now - da.planeLandingStart) / 1050);
+      landingMix = 1 - Math.pow(1 - lp, 3);
+      landingFlare = Math.sin(lp * Math.PI) * (1 - lp * 0.4);
+      if (lp >= 1) da.planeLandingStart = 0;
+    }
+
+    const tierPts = da.lastPts || 0;
+    const tierArcScale = tierPts >= 100 ? 1.0 : tierPts >= 85 ? 0.85 : tierPts >= 60 ? 0.68 : tierPts >= 30 ? 0.48 : tierPts >= 15 ? 0.34 : 0.24;
+
+    // Aerodynamic surge forward & parabolic climb arc during boost
+    const surgeX = (!reduced && isBoosting)
+      ? Math.sin(Math.pow(boostProgress, 0.65) * Math.PI) * (12 + 36 * tierArcScale)
+      : 0;
+    const climbY = (!reduced && isBoosting)
+      ? -(Math.sin(Math.pow(boostProgress, 0.62) * Math.PI) * (16 + 38 * tierArcScale)
+          + (tierPts >= 60 ? Math.sin(boostProgress * Math.PI * 2) * 7 * (1 - boostProgress) : 0))
+      : 0;
+
+    // Smooth pitch based on climb derivative, landing flare, miss recoil, or gentle cruise
+    const arcSlopePitch = (!reduced && isBoosting)
+      ? -Math.cos(boostProgress * Math.PI) * (0.14 + 0.14 * tierArcScale)
+      : 0;
+    const basePlaneY = cruiseY + (landedY - cruiseY) * landingMix;
+    const planeX = planeAnchorX + surgeX + (da.failRecoil ? -Math.abs(da.failRecoil) * 20 : 0);
+    const planeY = basePlaneY + hoverBob * (isRecapLanding ? 0.55 : 1) + climbY + (da.failRecoil ? Math.abs(da.failRecoil) * 10 : 0);
+    const tilt = da.failRecoil
+      ? -da.failRecoil * 0.36 + 0.12 * Math.abs(da.failRecoil)
+      : isBoosting
+        ? arcSlopePitch
+        : isRecapLanding && landingFlare > 0.02
+          ? -landingFlare * 0.16
+          : reduced ? 0 : Math.sin((ts || 0) * 0.0032) * 0.065;
+    const bank = reduced
+      ? 0
+      : isBoosting
+        ? Math.sin(boostProgress * Math.PI * 2) * (0.28 + 0.22 * tierArcScale)
+        : Math.sin((ts || 0) * 0.0027) * 0.14;
+
+    const theme = getPlaneTierTheme(isBoosting || da.activePlunge ? tierPts : (da.lastPts || 30));
+
+    // Spawn expanding aerodynamic airburst ring + wingtip sparkles on boost
+    if (!reduced) {
+      if (da.lastBoostAt && now - da.lastBoostAt < 40 && da.lastPts > 0) {
+        da.planeTrails.push({
+          kind: 'ring',
+          x: planeX - 8,
+          y: planeY,
+          r: 8,
+          maxR: 34 + tierArcScale * 26,
+          life: 1,
+          decay: 0.032,
+          color: theme.trail
+        });
+      }
+      if (isBoosting || boostAmt > 0.12) {
+        const spawnCount = tierPts >= 85 ? 2 : 1;
+        for (let s = 0; s < spawnCount; s++) {
+          const wingSign = s % 2 === 0 ? -1 : 1;
+          da.planeTrails.push({
+            kind: 'spark',
+            x: planeX - 18 + (Math.random() - 0.5) * 8,
+            y: planeY + wingSign * (11 + Math.random() * 4),
+            vx: -(2.8 + flightVel * 0.35 + Math.random() * 2.2),
+            vy: wingSign * (0.15 + Math.random() * 0.35) + (Math.random() - 0.5) * 0.4,
+            size: tierPts >= 85 ? (1.8 + Math.random() * 2.2) : (1.2 + Math.random() * 1.6),
+            life: 0.85 + boostAmt * 0.15,
+            decay: 0.024 + Math.random() * 0.018,
+            color: (tierPts === 100 && Math.random() < 0.35) ? '253, 224, 71' : theme.trail
+          });
+        }
+      }
+      if (da.planeTrails.length > 90) {
+        da.planeTrails.splice(0, da.planeTrails.length - 90);
+      }
+
+      // Draw & update plane trail particles & airburst rings
+      for (let i = da.planeTrails.length - 1; i >= 0; i--) {
+        const pt = da.planeTrails[i];
+        pt.life -= pt.decay;
+        if (pt.life <= 0) {
+          da.planeTrails.splice(i, 1);
+          continue;
+        }
+        if (pt.kind === 'ring') {
+          pt.r += (pt.maxR - pt.r) * 0.16;
+          pt.x -= 2.2;
+          c.save();
+          c.translate(pt.x, pt.y);
+          c.rotate(tilt);
+          c.strokeStyle = `rgba(${pt.color}, ${pt.life * 0.55})`;
+          c.lineWidth = 2;
+          c.beginPath();
+          c.ellipse(0, 0, pt.r * 0.38, pt.r, 0, 0, Math.PI * 2);
+          c.stroke();
+          c.restore();
+        } else {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          c.fillStyle = `rgba(${pt.color}, ${pt.life * 0.8})`;
+          c.beginPath();
+          c.arc(pt.x, pt.y, pt.size * pt.life, 0, Math.PI * 2);
+          c.fill();
+        }
+      }
+    }
+
+    // Smoothly fading speed wind streaks proportional to boostAmt
+    if (boostAmt > 0.04 && !reduced) {
+      const intensity = Math.round((tierPts >= 100 ? 24 : tierPts >= 85 ? 18 : 12) * Math.min(1, boostAmt * 1.15));
       c.save();
       for (let i = 0; i < intensity; i++) {
-        const sx = (planeX + 120) - (((ts || 0) * 0.65 + i * 67) % (w * 0.85));
-        const sy = (planeY - 70) + ((i * 37) % 140);
-        c.strokeStyle = da.lastPts >= 100
-          ? 'rgba(232, 121, 249, 0.55)'
-          : da.lastPts >= 85
-            ? 'rgba(251, 146, 60, 0.5)'
-            : 'rgba(224, 242, 254, 0.45)';
-        c.lineWidth = da.lastPts >= 85 ? 2.2 : 1.4;
+        const sx = (planeX + 130) - (((ts || 0) * (0.6 + boostAmt * 0.25) + i * 67) % (w * 0.85));
+        const sy = (planeY - 76) + ((i * 37) % 152);
+        c.strokeStyle = `rgba(${theme.trail}, ${(0.25 + boostAmt * 0.35).toFixed(3)})`;
+        c.lineWidth = tierPts >= 85 ? 2.2 : 1.4;
+        c.lineCap = 'round';
         c.beginPath();
         c.moveTo(sx, sy);
-        c.lineTo(sx - (24 + flightVel * 2.2), sy);
+        c.lineTo(sx - (22 + flightVel * 2.0 + boostAmt * 26), sy);
         c.stroke();
       }
       c.restore();
     }
 
-    // Crisp horizontal slipstream ribbon behind paper plane
-    if (!state.settings.reducedMotion) {
+    // Dual wingtip contrails + center slipstream ribbon behind paper plane
+    if (!reduced) {
       c.save();
-      const tailLen = isBoosting ? 180 : 110;
-      const trailGrad = c.createLinearGradient(planeX - 24, planeY, planeX - 24 - tailLen, planeY);
-      trailGrad.addColorStop(0, da.lastPts === 100 ? 'rgba(232, 121, 249, 0.55)' : 'rgba(248, 250, 252, 0.52)');
-      trailGrad.addColorStop(1, 'rgba(248, 250, 252, 0)');
-      c.strokeStyle = trailGrad;
-      c.lineWidth = 2.2;
-      c.beginPath();
-      c.moveTo(planeX - 22, planeY + 2);
-      for (let t = 1; t <= 10; t++) {
-        const tx = planeX - 22 - (tailLen * t) / 10;
-        const ty = planeY + 2 + Math.sin((ts || 0) * 0.01 - t * 0.6) * (isBoosting ? 2 : 4);
-        c.lineTo(tx, ty);
-      }
-      c.stroke();
+      const tailLen = 105 + boostAmt * 115;
+      const drawRibbon = (offsetY, width, alphaMult, freqMult) => {
+        const startX = planeX - 20;
+        const startY = planeY + offsetY;
+        const grad = c.createLinearGradient(startX, startY, startX - tailLen, startY);
+        grad.addColorStop(0, `rgba(${theme.trail}, ${(0.55 * alphaMult).toFixed(3)})`);
+        grad.addColorStop(0.5, `rgba(248, 250, 252, ${(0.28 * alphaMult).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(248, 250, 252, 0)');
+        c.strokeStyle = grad;
+        c.lineWidth = width;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(startX, startY);
+        for (let t = 1; t <= 12; t++) {
+          const frac = t / 12;
+          const tx = startX - tailLen * frac;
+          const amp = (2.5 - boostAmt * 1.0) * (0.4 + frac);
+          const ty = startY + Math.sin((ts || 0) * 0.011 * freqMult - t * 0.55) * amp;
+          c.lineTo(tx, ty);
+        }
+        c.stroke();
+      };
+
+      drawRibbon(-11 * (1 - bank * 0.3), 1.3, 0.45 + boostAmt * 0.45, 1.15);
+      drawRibbon(2, 2.3, 0.75 + boostAmt * 0.25, 1.0);
+      drawRibbon(10 * (1 + bank * 0.3), 1.3, 0.45 + boostAmt * 0.45, 0.85);
       c.restore();
     }
 
-    drawPaperPlane(c, planeX, planeY, tilt, isBoosting, ts, da);
+    drawPaperPlane(c, planeX, planeY, tilt, bank, boostAmt, ts, da);
 
     // Souvenir badge floating beside the plane on Recap
     if (isRecapLanding && da.caughtFish) {
       const cf = da.caughtFish;
       const souvenirImg = getGKCatchCanvasImage(cf);
-      const bobS = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.008) * 3.5;
+      const bobS = reduced ? 0 : Math.sin((ts || 0) * 0.008) * 3.5;
+      const badgeAlpha = isRecapLanding && da.planeLandingStart ? Math.min(1, landingMix * 1.3) : 1;
       c.save();
-      c.translate(planeX + 54, planeY - 6 + bobS);
-      const sGlow = c.createRadialGradient(0, 0, 4, 0, 0, 32);
-      sGlow.addColorStop(0, cf.color + '66');
+      c.globalAlpha = badgeAlpha;
+      c.translate(planeX + 56, planeY - 6 + bobS);
+      const sGlow = c.createRadialGradient(0, 0, 4, 0, 0, 34);
+      sGlow.addColorStop(0, cf.color + '77');
       sGlow.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = sGlow;
       c.beginPath();
-      c.arc(0, 0, 32, 0, Math.PI * 2);
+      c.arc(0, 0, 34, 0, Math.PI * 2);
       c.fill();
       if (souvenirImg && souvenirImg.complete && souvenirImg.naturalWidth > 0) {
         c.drawImage(souvenirImg, -26, -26, 52, 52);

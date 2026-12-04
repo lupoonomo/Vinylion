@@ -133,12 +133,20 @@ html, body {
   animation: none !important;
 }
 @keyframes popIn {
-  0% { opacity: 0; transform: translateY(10px) scale(0.97); }
+  0% { opacity: 0; transform: translateY(12px) scale(0.965); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .pop-in {
-  animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+@keyframes planeFloat {
+  0%, 100% { transform: translateY(0px) rotate(-2deg); }
+  50% { transform: translateY(-2px) rotate(2deg); }
+}
+body.theme-world #brandIconWrap svg {
+  animation: planeFloat 3.2s ease-in-out infinite;
+}
+.reduced-motion #brandIconWrap svg,
 .reduced-motion .pop-in,
 .reduced-motion .fail-shake,
 .reduced-motion .success-bounce,
@@ -219,21 +227,21 @@ html, body {
   animation: sonarRing 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 @keyframes raritySlam {
-  0% { opacity: 0; transform: scale(2.1) translateY(14px) rotate(-3deg); filter: blur(8px); }
-  55% { opacity: 1; transform: scale(0.94) translateY(-2px) rotate(1deg); filter: blur(0); }
-  78% { transform: scale(1.04) translateY(0) rotate(-0.4deg); }
+  0% { opacity: 0; transform: scale(1.9) translateY(18px) rotate(-2.5deg); filter: blur(6px); }
+  55% { opacity: 1; transform: scale(0.95) translateY(-3px) rotate(0.8deg); filter: blur(0); }
+  78% { transform: scale(1.03) translateY(0) rotate(-0.3deg); }
   100% { opacity: 1; transform: scale(1) translateY(0) rotate(0deg); }
 }
 @keyframes rarityPop {
-  0% { opacity: 0; transform: scale(0.45) translateY(20px); }
-  60% { opacity: 1; transform: scale(1.08) translateY(-4px); }
+  0% { opacity: 0; transform: scale(0.52) translateY(22px); filter: blur(3px); }
+  62% { opacity: 1; transform: scale(1.06) translateY(-4px); filter: blur(0); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 @keyframes cleverWobble {
-  0% { opacity: 0; transform: scale(0.6) rotate(-10deg); }
-  45% { opacity: 1; transform: scale(1.08) rotate(5deg); }
-  72% { transform: scale(0.98) rotate(-3deg); }
-  100% { opacity: 1; transform: scale(1) rotate(-1.5deg); }
+  0% { opacity: 0; transform: scale(0.65) rotate(-9deg) translateY(10px); }
+  45% { opacity: 1; transform: scale(1.06) rotate(4.5deg) translateY(-2px); }
+  72% { transform: scale(0.98) rotate(-2.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-1deg); }
 }
 @keyframes holoShimmer {
   0% { background-position: 0% 50%; }
@@ -241,18 +249,18 @@ html, body {
   100% { background-position: 0% 50%; }
 }
 @keyframes burstRing {
-  0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.35); }
-  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.6); }
+  0% { opacity: 0.9; transform: translate(-50%, -50%) scale(0.28); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.8); }
 }
-.rarity-slam { animation: raritySlam 0.62s cubic-bezier(0.16, 1, 0.3, 1) both; }
-.rarity-pop { animation: rarityPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.rarity-wobble { animation: cleverWobble 0.58s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rarity-slam { animation: raritySlam 0.66s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rarity-pop { animation: rarityPop 0.54s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.rarity-wobble { animation: cleverWobble 0.6s cubic-bezier(0.22, 1, 0.36, 1) both; }
 .holo-text {
   background-size: 220% 220%;
   animation: holoShimmer 2.4s ease infinite;
 }
 .burst-ring {
-  animation: burstRing 1.05s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: burstRing 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 .reduced-motion .rarity-slam,
 .reduced-motion .rarity-pop,

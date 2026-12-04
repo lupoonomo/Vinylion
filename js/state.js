@@ -9,6 +9,7 @@ function createEmptyStats() {
     streak: 0,
     lastDailyDateKey: null,
     bestScore: 0,
+    bestMeters: 0,
     totalPoints: 0,
     tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 },
     caughtSpecies: {}
@@ -63,7 +64,12 @@ const state = {
     creatures: [],
     reelStart: 0,
     reelActive: false,
-    caughtFish: null
+    caughtFish: null,
+    planeTrails: [],
+    planeThrowAt: 0,
+    planeLandingStart: 0,
+    boostEnergy: 0,
+    lastBoostAt: 0
   },
   expandedPromptIdx: null,
   pendingConfirmation: null, // { userInput, timedOut, suggestions: [{ canonical, pts }] }
@@ -96,6 +102,33 @@ function getActivePacks() {
 
 function getActiveTiers() {
   return isWorldTheme() ? GK_TIERS : TIERS;
+}
+
+function getMaxMeters() {
+  return isWorldTheme() && typeof GK_MAX_METERS === 'number' ? GK_MAX_METERS : 7000;
+}
+
+function getRoundMeters(pts) {
+  const tiers = getActiveTiers();
+  const tier = tiers[pts];
+  return (tier && typeof tier.meters === 'number') ? tier.meters : pts * 10;
+}
+
+function getResultsMeters(results) {
+  if (!Array.isArray(results)) return 0;
+  return results.reduce((s, r) => s + (typeof r.meters === 'number' ? r.meters : getRoundMeters(r.pts)), 0);
+}
+
+function getCompletedMeters(comp) {
+  if (!comp) return 0;
+  if (typeof comp.meters === 'number') return comp.meters;
+  if (Array.isArray(comp.results)) return getResultsMeters(comp.results);
+  return (comp.score || 0) * 10;
+}
+
+function getBestMeters(themeStats) {
+  if (!themeStats) return 0;
+  return Math.max(themeStats.bestMeters || 0, (themeStats.bestScore || 0) * 10);
 }
 
 function getActiveRankInfo(totalPts) {

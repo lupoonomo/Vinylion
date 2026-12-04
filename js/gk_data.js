@@ -2,13 +2,15 @@
 // ATLASION / WORLD FLIGHT — Grade 1 to Grade 12 General Knowledge Mode
 // =========================================================================
 
+const GK_MAX_METERS = 9100;
+
 const GK_TIERS = {
-  100: { name: 'Valedictorian',  short: 'Genius',  pts: 100, meters: 1000, emoji: '🌟', css: 'tier-100', desc: 'AP / Olympiad brilliance! Soars across continents.', pctRange: [0.2, 1.4] },
-  85:  { name: 'Honors Scholar', short: 'Honors',  pts: 85,  meters: 850,  emoji: '🔥', css: 'tier-85',  desc: 'High-school mastery & deep trivia.',                pctRange: [1.5, 4.8] },
-  60:  { name: 'Dean\'s List',   short: 'Scholar', pts: 60,  meters: 600,  emoji: '📜', css: 'tier-60',  desc: 'Strong middle-to-high-school knowledge.',           pctRange: [5.0, 12.5] },
-  30:  { name: 'Honor Roll',     short: 'Solid',   pts: 30,  meters: 300,  emoji: '✈️', css: 'tier-30',  desc: 'Well-known classroom favorite.',                    pctRange: [13.0, 27.0] },
-  15:  { name: 'Tricky Pick',    short: 'Clever',  pts: 15,  meters: 150,  emoji: '😏', css: 'tier-15',  desc: 'The "smart" answer everyone guesses first!',        pctRange: [18.0, 31.0] },
-  10:  { name: 'Grade 1 Basics', short: 'Basics',  pts: 10,  meters: 100,  emoji: '🎒', css: 'tier-10',  desc: 'Everyday elementary pick. Short hop!',             pctRange: [28.0, 58.0] },
+  100: { name: 'Valedictorian',  short: 'Genius',  pts: 100, meters: 1300, emoji: '🌟', css: 'tier-100', desc: 'AP / Olympiad brilliance! Soars across continents.', pctRange: [0.2, 1.4] },
+  85:  { name: 'Honors Scholar', short: 'Honors',  pts: 85,  meters: 1100, emoji: '🔥', css: 'tier-85',  desc: 'High-school mastery & deep trivia.',                pctRange: [1.5, 4.8] },
+  60:  { name: 'Dean\'s List',   short: 'Scholar', pts: 60,  meters: 800,  emoji: '📜', css: 'tier-60',  desc: 'Strong middle-to-high-school knowledge.',           pctRange: [5.0, 12.5] },
+  30:  { name: 'Honor Roll',     short: 'Solid',   pts: 30,  meters: 450,  emoji: '✈️', css: 'tier-30',  desc: 'Well-known classroom favorite.',                    pctRange: [13.0, 27.0] },
+  15:  { name: 'Tricky Pick',    short: 'Clever',  pts: 15,  meters: 250,  emoji: '😏', css: 'tier-15',  desc: 'The "smart" answer everyone guesses first!',        pctRange: [18.0, 31.0] },
+  10:  { name: 'Grade 1 Basics', short: 'Basics',  pts: 10,  meters: 150,  emoji: '🎒', css: 'tier-10',  desc: 'Everyday elementary pick. Crisp street glide!',     pctRange: [28.0, 58.0] },
   0:   { name: 'Paper Jam',      short: 'Miss',    pts: 0,   meters: 0,    emoji: '⬛', css: 'tier-0',   desc: 'No valid match before landing.',                    pctRange: [0, 0] }
 };
 
@@ -29,48 +31,48 @@ function getGKRankInfo(totalPts) {
 
 // --- 28 World Wonders & Famous Places Collectibles (Common -> Mythic) ---
 const GK_CATCH_CATALOG = [
-  // Common (0m - 750m)
-  { id: 'paper-glider',     name: 'Sidewalk Paper Glider',    emoji: '✈️', rarity: 'Common',    minM: 0,    maxM: 180,  color: '#94a3b8', desc: 'Landed just past the corner mailbox on your street.' },
-  { id: 'yellow-cab',       name: 'Midtown Yellow Cab',       emoji: '🚕', rarity: 'Common',    minM: 50,   maxM: 340,  color: '#94a3b8', desc: 'Glided beside a bustling avenue crosswalk.' },
-  { id: 'double-decker',    name: 'London Double-Decker',     emoji: '🚌', rarity: 'Common',    minM: 150,  maxM: 480,  color: '#94a3b8', desc: 'Cruised past crimson buses along Piccadilly.' },
-  { id: 'cafe-croissant',   name: 'Montmartre Café Stamp',    emoji: '🥐', rarity: 'Common',    minM: 280,  maxM: 600,  color: '#94a3b8', desc: 'Touchdown outside a sunny Parisian sidewalk bistro.' },
-  { id: 'venice-gondola',   name: 'Grand Canal Gondola',      emoji: '🛶', rarity: 'Common',    minM: 420,  maxM: 750,  color: '#94a3b8', desc: 'Skimmed gently over Venetian canal bridges.' },
+  // Common (0m - 980m)
+  { id: 'paper-glider',     name: 'Sidewalk Paper Glider',    emoji: '✈️', rarity: 'Common',    minM: 0,    maxM: 240,  color: '#94a3b8', desc: 'Landed just past the corner mailbox on your street.' },
+  { id: 'yellow-cab',       name: 'Midtown Yellow Cab',       emoji: '🚕', rarity: 'Common',    minM: 70,   maxM: 440,  color: '#94a3b8', desc: 'Glided beside a bustling avenue crosswalk.' },
+  { id: 'double-decker',    name: 'London Double-Decker',     emoji: '🚌', rarity: 'Common',    minM: 200,  maxM: 620,  color: '#94a3b8', desc: 'Cruised past crimson buses along Piccadilly.' },
+  { id: 'cafe-croissant',   name: 'Montmartre Café Stamp',    emoji: '🥐', rarity: 'Common',    minM: 360,  maxM: 780,  color: '#94a3b8', desc: 'Touchdown outside a sunny Parisian sidewalk bistro.' },
+  { id: 'venice-gondola',   name: 'Grand Canal Gondola',      emoji: '🛶', rarity: 'Common',    minM: 550,  maxM: 980,  color: '#94a3b8', desc: 'Skimmed gently over Venetian canal bridges.' },
 
-  // Uncommon (650m - 1850m)
-  { id: 'eiffel-crest',     name: 'Eiffel Tower Pin',         emoji: '🗼', rarity: 'Uncommon',  minM: 650,  maxM: 1050, color: '#38bdf8', desc: 'Caught the breeze high above the Champ de Mars.' },
-  { id: 'big-ben-bell',     name: 'Elizabeth Tower Chime',    emoji: '🕰️', rarity: 'Uncommon',  minM: 820,  maxM: 1280, color: '#38bdf8', desc: 'Sailed right past the Westminster clock face.' },
-  { id: 'liberty-torch',    name: 'Liberty Torch Emblem',     emoji: '🗽', rarity: 'Uncommon',  minM: 1050, maxM: 1500, color: '#38bdf8', desc: 'Rode harbor updrafts over New York Bay.' },
-  { id: 'pisa-tilt',        name: 'Leaning Tower of Pisa',    emoji: '🏛️', rarity: 'Uncommon',  minM: 1250, maxM: 1700, color: '#38bdf8', desc: 'Banked at a jaunty 4-degree angle over Tuscany.' },
-  { id: 'golden-gate',      name: 'Golden Gate Span',         emoji: '🌉', rarity: 'Uncommon',  minM: 1450, maxM: 1850, color: '#38bdf8', desc: 'Soared through San Francisco bay fog in International Orange.' },
+  // Uncommon (850m - 2400m)
+  { id: 'eiffel-crest',     name: 'Eiffel Tower Pin',         emoji: '🗼', rarity: 'Uncommon',  minM: 850,  maxM: 1360, color: '#38bdf8', desc: 'Caught the breeze high above the Champ de Mars.' },
+  { id: 'big-ben-bell',     name: 'Elizabeth Tower Chime',    emoji: '🕰️', rarity: 'Uncommon',  minM: 1070, maxM: 1660, color: '#38bdf8', desc: 'Sailed right past the Westminster clock face.' },
+  { id: 'liberty-torch',    name: 'Liberty Torch Emblem',     emoji: '🗽', rarity: 'Uncommon',  minM: 1360, maxM: 1950, color: '#38bdf8', desc: 'Rode harbor updrafts over New York Bay.' },
+  { id: 'pisa-tilt',        name: 'Leaning Tower of Pisa',    emoji: '🏛️', rarity: 'Uncommon',  minM: 1620, maxM: 2210, color: '#38bdf8', desc: 'Banked at a jaunty 4-degree angle over Tuscany.' },
+  { id: 'golden-gate',      name: 'Golden Gate Span',         emoji: '🌉', rarity: 'Uncommon',  minM: 1880, maxM: 2400, color: '#38bdf8', desc: 'Soared through San Francisco bay fog in International Orange.' },
 
-  // Rare (1700m - 3350m)
-  { id: 'colosseum-arch',   name: 'Roman Colosseum Seal',     emoji: '🏟️', rarity: 'Rare',      minM: 1700, maxM: 2250, color: '#2dd4bf', desc: 'Circled the ancient travertine arches of Rome.' },
-  { id: 'parthenon-pillar', name: 'Acropolis Parthenon',      emoji: '🏛️', rarity: 'Rare',      minM: 2050, maxM: 2650, color: '#2dd4bf', desc: 'Glided over marble Doric columns in Athens.' },
-  { id: 'fuji-pagoda',      name: 'Mt. Fuji & Chureito',      emoji: '🗻', rarity: 'Rare',      minM: 2350, maxM: 2950, color: '#2dd4bf', desc: 'Soared across cherry-blossom winds toward Japan\'s sacred peak.' },
-  { id: 'sydney-sails',     name: 'Sydney Opera Sails',       emoji: '⛵', rarity: 'Rare',      minM: 2650, maxM: 3200, color: '#2dd4bf', desc: 'Dipped above Bennelong Point\'s gleaming white shells.' },
-  { id: 'stonehenge-ring',  name: 'Stonehenge Solstice',      emoji: '🪨', rarity: 'Rare',      minM: 2850, maxM: 3350, color: '#2dd4bf', desc: 'Threaded the ancient sarsen stones of Salisbury Plain.' },
+  // Rare (2200m - 4350m)
+  { id: 'colosseum-arch',   name: 'Roman Colosseum Seal',     emoji: '🏟️', rarity: 'Rare',      minM: 2200, maxM: 2920, color: '#2dd4bf', desc: 'Circled the ancient travertine arches of Rome.' },
+  { id: 'parthenon-pillar', name: 'Acropolis Parthenon',      emoji: '🏛️', rarity: 'Rare',      minM: 2660, maxM: 3440, color: '#2dd4bf', desc: 'Glided over marble Doric columns in Athens.' },
+  { id: 'fuji-pagoda',      name: 'Mt. Fuji & Chureito',      emoji: '🗻', rarity: 'Rare',      minM: 3050, maxM: 3840, color: '#2dd4bf', desc: 'Soared across cherry-blossom winds toward Japan\'s sacred peak.' },
+  { id: 'sydney-sails',     name: 'Sydney Opera Sails',       emoji: '⛵', rarity: 'Rare',      minM: 3440, maxM: 4160, color: '#2dd4bf', desc: 'Dipped above Bennelong Point\'s gleaming white shells.' },
+  { id: 'stonehenge-ring',  name: 'Stonehenge Solstice',      emoji: '🪨', rarity: 'Rare',      minM: 3700, maxM: 4350, color: '#2dd4bf', desc: 'Threaded the ancient sarsen stones of Salisbury Plain.' },
 
-  // Epic (3100m - 4950m)
-  { id: 'petra-treasury',   name: 'Petra Rose Treasury',      emoji: '🏜️', rarity: 'Epic',      minM: 3100, maxM: 3750, color: '#fb923c', desc: 'Emerged through the narrow Siq into Jordan\'s rose-red wonder.' },
-  { id: 'christ-redeemer',  name: 'Corcovado Redeemer',       emoji: '⛰️', rarity: 'Epic',      minM: 3500, maxM: 4150, color: '#fb923c', desc: 'Soared over Rio\'s mountain crest above Guanabara Bay.' },
-  { id: 'chichen-itza',     name: 'El Castillo of Chichén',   emoji: '🔺', rarity: 'Epic',      minM: 3900, maxM: 4550, color: '#fb923c', desc: 'Glided above the feathered serpent steps in Yucatán.' },
-  { id: 'angkor-wat',       name: 'Angkor Wat Lotus Spires',  emoji: '🏯', rarity: 'Epic',      minM: 4300, maxM: 4950, color: '#fb923c', desc: 'Crossed Cambodia\'s ancient moat at golden hour.' },
+  // Epic (4030m - 6440m)
+  { id: 'petra-treasury',   name: 'Petra Rose Treasury',      emoji: '🏜️', rarity: 'Epic',      minM: 4030, maxM: 4880, color: '#fb923c', desc: 'Emerged through the narrow Siq into Jordan\'s rose-red wonder.' },
+  { id: 'christ-redeemer',  name: 'Corcovado Redeemer',       emoji: '⛰️', rarity: 'Epic',      minM: 4550, maxM: 5400, color: '#fb923c', desc: 'Soared over Rio\'s mountain crest above Guanabara Bay.' },
+  { id: 'chichen-itza',     name: 'El Castillo of Chichén',   emoji: '🔺', rarity: 'Epic',      minM: 5070, maxM: 5920, color: '#fb923c', desc: 'Glided above the feathered serpent steps in Yucatán.' },
+  { id: 'angkor-wat',       name: 'Angkor Wat Lotus Spires',  emoji: '🏯', rarity: 'Epic',      minM: 5590, maxM: 6440, color: '#fb923c', desc: 'Crossed Cambodia\'s ancient moat at golden hour.' },
 
-  // Legendary (4700m - 6050m)
-  { id: 'great-wall',       name: 'Great Wall Watchtower',    emoji: '🧱', rarity: 'Legendary', minM: 4700, maxM: 5350, color: '#e879f9', desc: 'Rode mountain thermals along thousands of miles of stone.' },
-  { id: 'taj-mahal',        name: 'Taj Mahal Ivory Dome',     emoji: '🕌', rarity: 'Legendary', minM: 5050, maxM: 5650, color: '#e879f9', desc: 'Mirrored in the Yamuna reflection pool at twilight.' },
-  { id: 'machu-picchu',     name: 'Machu Picchu Citadel',     emoji: '🏔️', rarity: 'Legendary', minM: 5350, maxM: 5900, color: '#e879f9', desc: 'Reached the cloud-wrapped Inca terraces high in the Andes.' },
-  { id: 'burj-spire',       name: 'Burj Khalifa Cloudspire',  emoji: '🏙️', rarity: 'Legendary', minM: 5600, maxM: 6050, color: '#e879f9', desc: 'Cleared the tallest skyscraper on Earth under desert stars.' },
+  // Legendary (6110m - 7860m)
+  { id: 'great-wall',       name: 'Great Wall Watchtower',    emoji: '🧱', rarity: 'Legendary', minM: 6110, maxM: 6960, color: '#e879f9', desc: 'Rode mountain thermals along thousands of miles of stone.' },
+  { id: 'taj-mahal',        name: 'Taj Mahal Ivory Dome',     emoji: '🕌', rarity: 'Legendary', minM: 6560, maxM: 7340, color: '#e879f9', desc: 'Mirrored in the Yamuna reflection pool at twilight.' },
+  { id: 'machu-picchu',     name: 'Machu Picchu Citadel',     emoji: '🏔️', rarity: 'Legendary', minM: 6960, maxM: 7670, color: '#e879f9', desc: 'Reached the cloud-wrapped Inca terraces high in the Andes.' },
+  { id: 'burj-spire',       name: 'Burj Khalifa Cloudspire',  emoji: '🏙️', rarity: 'Legendary', minM: 7280, maxM: 7860, color: '#e879f9', desc: 'Cleared the tallest skyscraper on Earth under desert stars.' },
 
-  // Mythic (5850m - 7000m)
-  { id: 'great-pyramid',    name: 'Great Pyramid of Giza',    emoji: '🔺', rarity: 'Mythic',    minM: 5850, maxM: 6450, color: '#fde047', desc: 'The oldest of the Seven Wonders, glowing under cosmic skies.' },
-  { id: 'moai-easter',      name: 'Rapa Nui Moai Monolith',   emoji: '🗿', rarity: 'Mythic',    minM: 6100, maxM: 6650, color: '#fde047', desc: 'Crossed the Pacific horizon to Easter Island\'s ancient statues.' },
-  { id: 'hanging-gardens',  name: 'Hanging Gardens Crown',    emoji: '🌿', rarity: 'Mythic',    minM: 6400, maxM: 6850, color: '#fde047', desc: 'Mythic terraced oasis floating high in ancient Babylon.' },
-  { id: 'world-compass',    name: 'Grand Atlas Compass',      emoji: '🧭', rarity: 'Mythic',    minM: 6650, maxM: 7000, color: '#fde047', desc: 'Master of K–12 knowledge—circumnavigated the Wonders Horizon!' }
+  // Mythic (7600m - 9100m)
+  { id: 'great-pyramid',    name: 'Great Pyramid of Giza',    emoji: '🔺', rarity: 'Mythic',    minM: 7600, maxM: 8380, color: '#fde047', desc: 'The oldest of the Seven Wonders, glowing under cosmic skies.' },
+  { id: 'moai-easter',      name: 'Rapa Nui Moai Monolith',   emoji: '🗿', rarity: 'Mythic',    minM: 7930, maxM: 8650, color: '#fde047', desc: 'Crossed the Pacific horizon to Easter Island\'s ancient statues.' },
+  { id: 'hanging-gardens',  name: 'Hanging Gardens Crown',    emoji: '🌿', rarity: 'Mythic',    minM: 8320, maxM: 8900, color: '#fde047', desc: 'Mythic terraced oasis floating high in ancient Babylon.' },
+  { id: 'world-compass',    name: 'Grand Atlas Compass',      emoji: '🧭', rarity: 'Mythic',    minM: 8650, maxM: 9100, color: '#fde047', desc: 'Master of K–12 knowledge—circumnavigated the Wonders Horizon!' }
 ];
 
 function pickGKCatchForDepth(meters) {
-  const m = Math.max(0, Math.min(7000, meters));
+  const m = Math.max(0, Math.min(GK_MAX_METERS, meters));
   const matching = GK_CATCH_CATALOG.filter(f => m >= f.minM && m <= f.maxM);
   if (matching.length > 0) {
     return matching[Math.floor(Math.random() * matching.length)];

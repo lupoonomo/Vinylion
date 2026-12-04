@@ -81,7 +81,10 @@ function updateNavStyles() {
 function renderDepthGauge(totalPts, currentStep, totalSteps) {
   const world = isWorldTheme();
   const tiers = getActiveTiers();
-  const pct = Math.min(100, (totalPts / 700) * 100);
+  const currentMeters = getResultsMeters(state.activeDive?.results || []);
+  const pct = world
+    ? Math.min(100, (currentMeters / getMaxMeters()) * 100)
+    : Math.min(100, (totalPts / 700) * 100);
   const zone = getActiveRankInfo(totalPts);
   const displayM = Math.round(state.diverAnim.displayDepth);
   return `
@@ -126,7 +129,7 @@ function renderHomeDaily() {
   const themeStats = getThemeStats();
   const tiers = getActiveTiers();
   const resetText = formatResetCountdown(getMsUntilLocalMidnight());
-  state.targetDepthMeters = completed ? completed.score * 10 : (world ? 0 : 400);
+  state.targetDepthMeters = completed ? getCompletedMeters(completed) : (world ? 0 : 400);
 
   return `
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
@@ -149,7 +152,7 @@ function renderHomeDaily() {
         </h1>
         <p class="mt-2.5 text-slate-300 text-sm leading-relaxed max-w-xl">
           ${world
-            ? 'Answer <strong class="text-white">7 Grade 1–12 general knowledge prompts</strong> in 25 seconds each. Grade 1 basics land down the block—dig for high-school honors &amp; rare trivia to throw your paper plane <strong class="text-amber-300 font-mono-num">7,000m</strong> past the Wonders of the World.'
+            ? 'Answer <strong class="text-white">7 Grade 1–12 general knowledge prompts</strong> in 25 seconds each. Grade 1 basics land down the block—dig for high-school honors &amp; rare trivia to throw your paper plane <strong class="text-amber-300 font-mono-num">9,100m</strong> past the Wonders of the World.'
             : 'Answer <strong class="text-white">7 music prompts</strong> in 25 seconds each. Obvious Top 40 hits keep you near the surface—dig for rare B-sides and deep cuts to plunge down to <strong class="text-sky-300 font-mono-num">7,000m</strong>.'}
         </p>
 
@@ -168,7 +171,7 @@ function renderHomeDaily() {
             <div class="min-w-0">
               <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Completed Today</div>
               <div class="text-xs sm:text-sm text-slate-200 mt-0.5 font-medium leading-snug">
-                <span class="font-mono-num font-bold text-white">${(completed.score * 10).toLocaleString()}m</span> · ${completed.score}/700 pts · ${getActiveRankInfo(completed.score).rank}
+                <span class="font-mono-num font-bold text-white">${getCompletedMeters(completed).toLocaleString()}m</span> · ${completed.score}/700 pts · ${getActiveRankInfo(completed.score).rank}
               </div>
             </div>
             <div class="grid grid-cols-7 gap-1.5 w-full sm:w-auto sm:flex sm:items-center sm:gap-1 shrink-0">${completed.results.map(r => `<span class="h-8 sm:w-6 sm:h-6 rounded-lg sm:rounded-md flex items-center justify-center bg-slate-950/75 border border-slate-700/60">${getTierIcon(r.pts, 'w-4 h-4')}</span>`).join('')}</div>
@@ -182,7 +185,7 @@ function renderHomeDaily() {
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Streak</div>
           </div>
           <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
-            <div class="font-mono-num text-base sm:text-lg font-bold ${world ? 'text-amber-300' : 'text-fuchsia-300'} truncate">${(themeStats.bestScore * 10).toLocaleString()}m</div>
+            <div class="font-mono-num text-base sm:text-lg font-bold ${world ? 'text-amber-300' : 'text-fuchsia-300'} truncate">${getBestMeters(themeStats).toLocaleString()}m</div>
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">${world ? 'Farthest' : 'Deepest'}</div>
           </div>
           <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
@@ -196,7 +199,7 @@ function renderHomeDaily() {
       <aside class="lg:col-span-5 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 pop-in">
         <div class="flex items-center justify-between flex-wrap gap-1 mb-2.5 sm:mb-3">
           <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">Rarity Scoring Tiers</h2>
-          <span class="text-[11px] sm:text-xs text-slate-400">${world ? '1 pt = 10m flight' : '1 pt = 10m depth'}</span>
+          <span class="text-[11px] sm:text-xs text-slate-400">${world ? 'Flight boost per tier' : '1 pt = 10m depth'}</span>
         </div>
         <div class="space-y-1.5">
           ${[100, 85, 60, 30, 15, 10, 0].map(pts => {
@@ -210,7 +213,8 @@ function renderHomeDaily() {
                     <div class="text-[10.5px] sm:text-[11px] text-slate-400 leading-tight mt-0.5">${t.desc}</div>
                   </div>
                 </div>
-                <div class="text-right shrink-0">
+                <div class="text-right shrink-0 flex items-center gap-1.5">
+                  ${world && t.meters > 0 ? `<span class="text-[10px] sm:text-[11px] font-mono-num font-bold text-amber-300/90">+${t.meters.toLocaleString()}m</span>` : ''}
                   <span class="inline-block px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono-num font-bold ${t.css}">${t.pts} pts</span>
                 </div>
               </div>
@@ -352,7 +356,7 @@ function renderArchiveView() {
                 <h2 class="text-lg font-bold text-white mt-2.5">${idx === 0 ? (world ? 'Today\'s Daily Flight' : 'Today\'s Daily Dive') : d.title}</h2>
                 ${comp ? `
                   <div class="mt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-300 bg-slate-900/70 px-3 py-2.5 rounded-xl border border-slate-800">
-                    <span class="font-mono-num font-bold text-emerald-300">${(comp.score * 10).toLocaleString()}m (${comp.score} pts)</span>
+                    <span class="font-mono-num font-bold text-emerald-300">${getCompletedMeters(comp).toLocaleString()}m (${comp.score} pts)</span>
                     <span class="grid grid-cols-7 gap-1 w-full sm:w-auto sm:flex sm:items-center sm:gap-1">${comp.results.map(r => `<span class="h-6 sm:w-5 sm:h-5 rounded bg-slate-950/70 flex items-center justify-center">${getTierIcon(r.pts, 'w-3.5 h-3.5')}</span>`).join('')}</span>
                   </div>
                 ` : `
@@ -645,7 +649,7 @@ function renderRecap() {
   const themeStats = getThemeStats();
   const catalog = getActiveCatchCatalog();
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
-  const totalMeters = totalPts * 10;
+  const totalMeters = getResultsMeters(dive.results);
   const rank = getActiveRankInfo(totalPts);
   const pct = computePercentile(totalPts);
   const iconStrip = dive.results.map(r => `<span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shadow-md ${tiers[r.pts].css}">${getTierIcon(r.pts, 'w-4 h-4 sm:w-5 sm:h-5')}</span>`).join('');
@@ -923,11 +927,11 @@ function openHowToModal() {
         Every flight gives you <strong>7 Grade 1–12 general knowledge prompts</strong> with <strong>25 seconds</strong> per prompt. Type any valid answer—the rarer and deeper your knowledge, the farther your paper plane flies down the World Wonders boulevard!
       </p>
       <ul class="mt-4 space-y-2 text-sm text-slate-300">
-        <li class="flex items-center gap-2">${getTierIcon(10, 'w-4 h-4')}<span><strong>Grade 1 Basics (10 pts):</strong> Obvious everyday picks land down the street.</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(15, 'w-4 h-4')}<span><strong>Tricky Pick (15 pts):</strong> The sneaky "clever" answer everyone tries first!</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(60, 'w-4 h-4')}<span><strong>Honor Roll (30 pts) &amp; Dean's List (60 pts):</strong> Strong middle-to-high-school knowledge glides further.</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(85, 'w-4 h-4')}<span><strong>Honors Scholar (85 pts):</strong> Advanced high-school mastery &amp; deep trivia.</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(100, 'w-4 h-4')}<span><strong>Valedictorian (100 pts):</strong> AP &amp; Olympiad brilliance (+1,000m flight!).</span></li>
+        <li class="flex items-center gap-2">${getTierIcon(10, 'w-4 h-4')}<span><strong>Grade 1 Basics (10 pts):</strong> Obvious everyday picks glide +150m down the street.</span></li>
+        <li class="flex items-center gap-2">${getTierIcon(15, 'w-4 h-4')}<span><strong>Tricky Pick (15 pts):</strong> The sneaky "clever" answer everyone tries (+250m!).</span></li>
+        <li class="flex items-center gap-2">${getTierIcon(60, 'w-4 h-4')}<span><strong>Honor Roll (30 pts, +450m) &amp; Dean's List (60 pts, +800m):</strong> Strong middle-to-high-school knowledge glides further.</span></li>
+        <li class="flex items-center gap-2">${getTierIcon(85, 'w-4 h-4')}<span><strong>Honors Scholar (85 pts):</strong> Advanced high-school mastery &amp; deep trivia (+1,100m!).</span></li>
+        <li class="flex items-center gap-2">${getTierIcon(100, 'w-4 h-4')}<span><strong>Valedictorian (100 pts):</strong> AP &amp; Olympiad brilliance (+1,300m flight!).</span></li>
       </ul>
       <p class="mt-4 text-xs text-slate-400">
         Minor spelling typos &amp; alternate names are automatically recognized. You can switch between <strong>General Knowledge · World Flight</strong> and <strong>Music · Ocean Dive</strong> anytime in Settings!
@@ -974,7 +978,7 @@ function openStatsModal() {
         <div class="text-[10px] uppercase text-slate-400 mt-0.5">Streak</div>
       </div>
       <div class="rounded-xl bg-slate-900/70 p-3 border border-slate-800">
-        <div class="font-mono-num text-xl font-bold text-fuchsia-300">${(themeStats.bestScore * 10).toLocaleString()}m</div>
+        <div class="font-mono-num text-xl font-bold text-fuchsia-300">${getBestMeters(themeStats).toLocaleString()}m</div>
         <div class="text-[10px] uppercase text-slate-400 mt-0.5">${world ? 'Farthest' : 'Best Depth'}</div>
       </div>
       <div class="rounded-xl bg-slate-900/70 p-3 border border-slate-800">

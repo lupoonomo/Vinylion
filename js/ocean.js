@@ -278,8 +278,11 @@ function initDiveCreatures() {
 
 function triggerOutcomeEffect(pts) {
   if (state.settings.reducedMotion) return;
-  const cx = window.innerWidth * 0.5;
-  const cy = window.innerHeight * 0.34;
+  const world = typeof isWorldTheme === 'function' && isWorldTheme();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const cx = world ? w * 0.48 : w * 0.5;
+  const cy = world ? Math.max(88, Math.round(h * 0.48) - 96) : h * 0.34;
 
   if (pts === 0) {
     screenFlash = { color: '244, 63, 94', alpha: 0.22 };
@@ -338,16 +341,23 @@ function triggerOutcomeEffect(pts) {
 
 function triggerDivePlunge(fromMeters, toMeters, pts) {
   const da = state.diverAnim;
+  const world = typeof isWorldTheme === 'function' && isWorldTheme();
   da.fromDepth = fromMeters;
   da.toDepth = toMeters;
   da.plungeStart = performance.now();
-  da.plungeDuration = pts >= 85 ? 1450 : pts >= 60 ? 1200 : pts > 0 ? 950 : 680;
+  da.plungeDuration = pts >= 100 ? (world ? 1580 : 1450) : pts >= 85 ? 1450 : pts >= 60 ? 1220 : pts > 0 ? 960 : 680;
   da.activePlunge = true;
   da.lastPts = pts;
   da.failRecoil = pts === 0 ? 1 : 0;
+  da.lastBoostAt = performance.now();
+  da.boostEnergy = pts > 0 ? 1 : 0;
+  if (world && fromMeters < 15 && toMeters > 0) {
+    da.planeThrowAt = performance.now();
+  }
   if (state.settings.reducedMotion) {
     da.displayDepth = toMeters;
     da.activePlunge = false;
+    da.boostEnergy = 0;
   } else {
     if (fromMeters < 40 && toMeters > 0) {
       if (!da.splashDrops) da.splashDrops = [];
