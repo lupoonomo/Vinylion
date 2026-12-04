@@ -8,6 +8,171 @@ const shockwaves = [];
 let screenFlash = { color: '244, 63, 94', alpha: 0 };
 const notes = ['♪', '♫', '♩', '♬'];
 
+const AIRPLANE_MIN_INTERVAL_MS = 6 * 60 * 1000;
+const AIRPLANE_MAX_INTERVAL_MS = 7 * 60 * 1000;
+const AIRPLANE_MIN_FLIGHT_MS = 14000;
+const AIRPLANE_MAX_FLIGHT_MS = 17000;
+
+function nextAirplaneDelayMs() {
+  return AIRPLANE_MIN_INTERVAL_MS + Math.random() * (AIRPLANE_MAX_INTERVAL_MS - AIRPLANE_MIN_INTERVAL_MS);
+}
+
+const skyAirplane = {
+  active: false,
+  startTime: 0,
+  duration: AIRPLANE_MIN_FLIGHT_MS,
+  dir: 1,
+  yRatio: 0.45,
+  nextAt: performance.now() + nextAirplaneDelayMs()
+};
+
+function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
+  if (state.settings.reducedMotion) {
+    if (skyAirplane.active) {
+      skyAirplane.active = false;
+      skyAirplane.nextAt = now + nextAirplaneDelayMs();
+    }
+    return;
+  }
+
+  if (!skyAirplane.active) {
+    if (now >= skyAirplane.nextAt && waterlineY > 68) {
+      skyAirplane.active = true;
+      skyAirplane.startTime = now;
+      skyAirplane.duration = AIRPLANE_MIN_FLIGHT_MS + Math.random() * (AIRPLANE_MAX_FLIGHT_MS - AIRPLANE_MIN_FLIGHT_MS);
+      skyAirplane.dir = Math.random() < 0.5 ? 1 : -1;
+      skyAirplane.yRatio = 0.22 + Math.random() * 0.45;
+      skyAirplane.nextAt = now + nextAirplaneDelayMs();
+    } else {
+      return;
+    }
+  }
+
+  const progress = (now - skyAirplane.startTime) / skyAirplane.duration;
+  if (progress >= 1) {
+    skyAirplane.active = false;
+    if (now >= skyAirplane.nextAt) {
+      skyAirplane.nextAt = now + nextAirplaneDelayMs();
+    }
+    return;
+  }
+
+  const margin = 190;
+  const ax = skyAirplane.dir === 1
+    ? -margin + progress * (w + margin * 2)
+    : w + margin - progress * (w + margin * 2);
+  const topSafe = Math.min(waterlineY - 38, w < 768 ? 104 : 72);
+  const botSafe = Math.max(topSafe + 10, waterlineY - 34);
+  const ay = topSafe + (botSafe - topSafe) * skyAirplane.yRatio;
+  if (ay <= 12 || ay >= waterlineY - 14) return;
+
+  c.save();
+  c.translate(ax, ay);
+  c.scale(skyAirplane.dir, 1);
+
+  // Soft fading twilight contrail behind the plane
+  const trailLen = 155;
+  const trailGrad = c.createLinearGradient(-16, 0, -16 - trailLen, 0);
+  trailGrad.addColorStop(0, 'rgba(224, 242, 254, 0.34)');
+  trailGrad.addColorStop(0.45, 'rgba(186, 230, 253, 0.14)');
+  trailGrad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+  c.strokeStyle = trailGrad;
+  c.lineWidth = 2.1;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(-16, 1.5);
+  c.lineTo(-16 - trailLen, 2.5);
+  c.stroke();
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.moveTo(-14, -1.5);
+  c.lineTo(-14 - trailLen * 0.78, -0.5);
+  c.stroke();
+
+  // Tail fin & stabilizer
+  c.fillStyle = '#94a3b8';
+  c.beginPath();
+  c.moveTo(-11, -1.5);
+  c.lineTo(-17, -9.5);
+  c.lineTo(-13.5, -9.5);
+  c.lineTo(-6.5, -1.5);
+  c.closePath();
+  c.fill();
+
+  c.fillStyle = '#cbd5e1';
+  c.beginPath();
+  c.moveTo(-12, 0.5);
+  c.lineTo(-17, 3.5);
+  c.lineTo(-10, 2);
+  c.closePath();
+  c.fill();
+
+  // Sleek fuselage
+  c.fillStyle = '#e2e8f0';
+  c.beginPath();
+  c.moveTo(-15, 0.5);
+  c.quadraticCurveTo(-2, -3.2, 12, -2.2);
+  c.quadraticCurveTo(18, -1.2, 19, 0.8);
+  c.quadraticCurveTo(16, 3.0, 8, 3.0);
+  c.lineTo(-15, 1.8);
+  c.closePath();
+  c.fill();
+
+  // Underside fuselage shading
+  c.fillStyle = 'rgba(51, 65, 85, 0.38)';
+  c.beginPath();
+  c.moveTo(-14, 1.1);
+  c.lineTo(17, 1.2);
+  c.quadraticCurveTo(14, 3.0, 8, 3.0);
+  c.lineTo(-14, 1.8);
+  c.closePath();
+  c.fill();
+
+  // Cockpit windshield & tiny cabin windows
+  c.fillStyle = '#38bdf8';
+  c.beginPath();
+  c.moveTo(13, -1.6);
+  c.lineTo(16.6, -0.5);
+  c.lineTo(13.5, 0.1);
+  c.closePath();
+  c.fill();
+
+  c.fillStyle = '#fef08a';
+  for (let wx = -6; wx <= 9; wx += 3) {
+    c.fillRect(wx, -0.8, 1.3, 1.1);
+  }
+
+  // Swept main wing & engine pod
+  c.fillStyle = '#cbd5e1';
+  c.beginPath();
+  c.moveTo(3, 1);
+  c.lineTo(-6, 7.5);
+  c.lineTo(-9, 7.2);
+  c.lineTo(-2.5, 1);
+  c.closePath();
+  c.fill();
+
+  c.fillStyle = '#64748b';
+  c.beginPath();
+  c.ellipse(0.5, 3.8, 2.6, 1.1, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Blinking navigation beacon
+  const strobe = Math.sin(now * 0.01) > 0.45;
+  if (strobe) {
+    c.fillStyle = 'rgba(244, 63, 94, 0.92)';
+    c.beginPath();
+    c.arc(-14.8, -9.2, 1.7, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(244, 63, 94, 0.28)';
+    c.beginPath();
+    c.arc(-14.8, -9.2, 5.2, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  c.restore();
+}
+
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
@@ -534,6 +699,8 @@ function drawOcean(ts) {
       c.arc(sunX, sunY, 17, 0, Math.PI * 2);
       c.fill();
     }
+
+    updateAndDrawSkyAirplane(c, w, waterlineY, ts || performance.now());
 
     const cloudDrift = state.settings.reducedMotion ? 0 : ((ts || 0) * 0.008) % (w + 220);
     c.fillStyle = 'rgba(224, 242, 254, 0.15)';
