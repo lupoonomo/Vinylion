@@ -198,45 +198,78 @@ function initDiveCreatures() {
   const list = [];
   const presets = [
     // Sunlight Surface (0m - 1,400m)
-    { depthM: 180,  type: 'school',  size: 11, layer: 0.65, dir: 1 },
-    { depthM: 340,  type: 'turtle',  size: 22, layer: 0.78, dir: -1 },
-    { depthM: 520,  type: 'school',  size: 10, layer: 0.55, dir: -1 },
-    { depthM: 760,  type: 'shark',   size: 38, layer: 0.52, dir: 1 },
-    { depthM: 980,  type: 'turtle',  size: 19, layer: 0.72, dir: 1 },
-    { depthM: 1180, type: 'school',  size: 11, layer: 0.6,  dir: -1 },
+    { depthM: 120,  type: 'seahorse',     size: 13, layer: 0.85, dir: 1 },
+    { depthM: 180,  type: 'school',       size: 11, layer: 0.65, dir: 1 },
+    { depthM: 250,  type: 'dolphin',      size: 32, layer: 0.72, dir: -1 },
+    { depthM: 340,  type: 'turtle',       size: 22, layer: 0.78, dir: -1 },
+    { depthM: 430,  type: 'puffer',       size: 16, layer: 0.86, dir: 1 },
+    { depthM: 520,  type: 'school',       size: 10, layer: 0.55, dir: -1 },
+    { depthM: 640,  type: 'stingray',     size: 28, layer: 0.62, dir: 1 },
+    { depthM: 760,  type: 'shark',        size: 38, layer: 0.52, dir: 1 },
+    { depthM: 880,  type: 'dolphin',      size: 29, layer: 0.66, dir: 1 },
+    { depthM: 980,  type: 'turtle',       size: 19, layer: 0.72, dir: 1 },
+    { depthM: 1080, type: 'puffer',       size: 15, layer: 0.82, dir: -1 },
+    { depthM: 1180, type: 'school',       size: 11, layer: 0.6,  dir: -1 },
+    { depthM: 1300, type: 'swordfish',    size: 34, layer: 0.68, dir: -1 },
     // FM Twilight (1,200m - 2,800m)
-    { depthM: 1420, type: 'manta',   size: 34, layer: 0.62, dir: 1 },
-    { depthM: 1680, type: 'jelly',   size: 17, layer: 0.88, dir: 1 },
-    { depthM: 1920, type: 'whale',   size: 74, layer: 0.42, dir: -1 },
-    { depthM: 2180, type: 'jelly',   size: 14, layer: 0.82, dir: -1 },
-    { depthM: 2450, type: 'shark',   size: 34, layer: 0.5,  dir: -1 },
-    { depthM: 2680, type: 'manta',   size: 30, layer: 0.7,  dir: 1 },
+    { depthM: 1420, type: 'manta',        size: 34, layer: 0.62, dir: 1 },
+    { depthM: 1560, type: 'orca',         size: 52, layer: 0.48, dir: 1 },
+    { depthM: 1680, type: 'jelly',        size: 17, layer: 0.88, dir: 1 },
+    { depthM: 1800, type: 'hammerhead',   size: 36, layer: 0.58, dir: -1 },
+    { depthM: 1920, type: 'whale',        size: 74, layer: 0.42, dir: -1 },
+    { depthM: 2060, type: 'swordfish',    size: 36, layer: 0.64, dir: 1 },
+    { depthM: 2180, type: 'jelly',        size: 14, layer: 0.82, dir: -1 },
+    { depthM: 2320, type: 'stingray',     size: 30, layer: 0.66, dir: -1 },
+    { depthM: 2450, type: 'shark',        size: 34, layer: 0.5,  dir: -1 },
+    { depthM: 2560, type: 'orca',         size: 48, layer: 0.45, dir: -1 },
+    { depthM: 2680, type: 'manta',        size: 30, layer: 0.7,  dir: 1 },
     // B-Side Reef (2,800m - 4,200m)
-    { depthM: 2920, type: 'squid',   size: 32, layer: 0.68, dir: 1 },
-    { depthM: 3180, type: 'jelly',   size: 19, layer: 0.9,  dir: -1 },
-    { depthM: 3450, type: 'lantern', size: 13, layer: 0.75, dir: 1 },
-    { depthM: 3720, type: 'whale',   size: 68, layer: 0.38, dir: 1 },
-    { depthM: 3980, type: 'squid',   size: 36, layer: 0.6,  dir: -1 },
+    { depthM: 2800, type: 'nautilus',     size: 18, layer: 0.84, dir: 1 },
+    { depthM: 2920, type: 'squid',        size: 32, layer: 0.68, dir: 1 },
+    { depthM: 3050, type: 'eel',          size: 34, layer: 0.74, dir: -1 },
+    { depthM: 3180, type: 'jelly',        size: 19, layer: 0.9,  dir: -1 },
+    { depthM: 3310, type: 'hammerhead',   size: 34, layer: 0.54, dir: 1 },
+    { depthM: 3450, type: 'lantern',      size: 13, layer: 0.75, dir: 1 },
+    { depthM: 3580, type: 'narwhal',      size: 44, layer: 0.56, dir: -1 },
+    { depthM: 3720, type: 'whale',        size: 68, layer: 0.38, dir: 1 },
+    { depthM: 3850, type: 'nautilus',     size: 20, layer: 0.82, dir: -1 },
+    { depthM: 3980, type: 'squid',        size: 36, layer: 0.6,  dir: -1 },
+    { depthM: 4120, type: 'eel',          size: 38, layer: 0.7,  dir: 1 },
     // Midnight Trench (4,200m - 5,600m)
-    { depthM: 4260, type: 'angler',  size: 24, layer: 0.8,  dir: 1 },
-    { depthM: 4520, type: 'oarfish', size: 46, layer: 0.55, dir: -1 },
-    { depthM: 4800, type: 'jelly',   size: 20, layer: 0.85, dir: 1 },
-    { depthM: 5080, type: 'lantern', size: 14, layer: 0.72, dir: -1 },
-    { depthM: 5360, type: 'squid',   size: 40, layer: 0.58, dir: 1 },
+    { depthM: 4260, type: 'angler',       size: 24, layer: 0.8,  dir: 1 },
+    { depthM: 4390, type: 'dumbo',        size: 18, layer: 0.86, dir: 1 },
+    { depthM: 4520, type: 'oarfish',      size: 46, layer: 0.55, dir: -1 },
+    { depthM: 4660, type: 'siphonophore', size: 36, layer: 0.76, dir: -1 },
+    { depthM: 4800, type: 'jelly',        size: 20, layer: 0.85, dir: 1 },
+    { depthM: 4940, type: 'narwhal',      size: 42, layer: 0.52, dir: 1 },
+    { depthM: 5080, type: 'lantern',      size: 14, layer: 0.72, dir: -1 },
+    { depthM: 5220, type: 'dumbo',        size: 20, layer: 0.84, dir: -1 },
+    { depthM: 5360, type: 'squid',        size: 40, layer: 0.58, dir: 1 },
+    { depthM: 5520, type: 'eel',          size: 40, layer: 0.68, dir: -1 },
     // Abyssal Crate (5,600m - 7,200m)
-    { depthM: 5680, type: 'angler',  size: 26, layer: 0.82, dir: -1 },
-    { depthM: 5980, type: 'jelly',   size: 22, layer: 0.9,  dir: 1 },
-    { depthM: 6300, type: 'oarfish', size: 52, layer: 0.52, dir: 1 },
-    { depthM: 6650, type: 'angler',  size: 28, layer: 0.78, dir: 1 },
-    { depthM: 6950, type: 'squid',   size: 44, layer: 0.62, dir: -1 }
+    { depthM: 5680, type: 'angler',       size: 26, layer: 0.82, dir: -1 },
+    { depthM: 5830, type: 'siphonophore', size: 42, layer: 0.78, dir: 1 },
+    { depthM: 5980, type: 'jelly',        size: 22, layer: 0.9,  dir: 1 },
+    { depthM: 6140, type: 'dumbo',        size: 21, layer: 0.85, dir: 1 },
+    { depthM: 6300, type: 'oarfish',      size: 52, layer: 0.52, dir: 1 },
+    { depthM: 6480, type: 'siphonophore', size: 46, layer: 0.72, dir: -1 },
+    { depthM: 6650, type: 'angler',       size: 28, layer: 0.78, dir: 1 },
+    { depthM: 6810, type: 'narwhal',      size: 46, layer: 0.48, dir: -1 },
+    { depthM: 6950, type: 'squid',        size: 44, layer: 0.62, dir: -1 }
   ];
+
+  const speedMults = {
+    whale: 0.5, narwhal: 0.65, seahorse: 0.55, nautilus: 0.65,
+    siphonophore: 0.55, dumbo: 0.7, puffer: 0.75,
+    shark: 1.3, hammerhead: 1.25, swordfish: 1.55, dolphin: 1.45, orca: 1.25
+  };
 
   for (const p of presets) {
     list.push({
       xFrac: 0.08 + Math.random() * 0.84,
       depthM: p.depthM,
       dir: p.dir,
-      speed: (0.000035 + Math.random() * 0.00005) * (p.type === 'whale' ? 0.5 : p.type === 'shark' ? 1.3 : 1),
+      speed: (0.000035 + Math.random() * 0.00005) * (speedMults[p.type] || 1),
       size: p.size,
       type: p.type,
       layer: p.layer,
@@ -613,6 +646,254 @@ function drawCreatureSilhouette(c, cr, ts, depthRatio) {
     c.beginPath();
     c.arc(s * 0.45, -s * 0.18, 2, 0, Math.PI * 2);
     c.fill();
+  } else if (cr.type === 'dolphin') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const arc = Math.sin(ts * 0.005 + cr.phase) * 0.12;
+    c.rotate(arc);
+    const tail = Math.sin(ts * 0.008 + cr.phase) * 3;
+    c.beginPath();
+    c.moveTo(s * 1.2, s * 0.06);
+    c.quadraticCurveTo(s * 0.95, -s * 0.04, s * 0.78, -s * 0.16);
+    c.quadraticCurveTo(s * 0.2, -s * 0.38, -s * 0.85, -s * 0.08 + tail * 0.3);
+    c.lineTo(-s * 1.22, -s * 0.28 + tail);
+    c.lineTo(-s * 1.08, tail * 0.4);
+    c.lineTo(-s * 1.2, s * 0.28 + tail);
+    c.lineTo(-s * 0.82, s * 0.1 + tail * 0.3);
+    c.quadraticCurveTo(s * 0.15, s * 0.28, s * 0.85, s * 0.12);
+    c.quadraticCurveTo(s * 1.05, s * 0.12, s * 1.2, s * 0.06);
+    c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.15, -s * 0.24);
+    c.quadraticCurveTo(-s * 0.12, -s * 0.62, -s * 0.22, -s * 0.2);
+    c.fill();
+  } else if (cr.type === 'puffer') {
+    c.scale(cr.dir, 1);
+    const puff = 1 + Math.sin(ts * 0.004 + cr.phase) * 0.09;
+    c.fillStyle = silColor;
+    c.beginPath();
+    c.ellipse(0, 0, s * 0.72 * puff, s * 0.62 * puff, 0, 0, Math.PI * 2);
+    c.fill();
+    // Tail fin & fluttering pectoral fin
+    c.beginPath();
+    c.moveTo(-s * 0.65 * puff, 0);
+    c.lineTo(-s * 1.05, -s * 0.28);
+    c.lineTo(-s * 1.05, s * 0.28);
+    c.closePath();
+    c.fill();
+    c.strokeStyle = silColor;
+    c.lineWidth = 1.4;
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      c.beginPath();
+      c.moveTo(Math.cos(ang) * s * 0.62 * puff, Math.sin(ang) * s * 0.54 * puff);
+      c.lineTo(Math.cos(ang) * s * 0.86 * puff, Math.sin(ang) * s * 0.76 * puff);
+      c.stroke();
+    }
+  } else if (cr.type === 'seahorse') {
+    c.scale(cr.dir, 1);
+    c.strokeStyle = silColor;
+    c.lineWidth = Math.max(3, s * 0.34);
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(0, -s * 0.85);
+    c.bezierCurveTo(s * 0.55, -s * 0.75, -s * 0.35, -s * 0.1, s * 0.25, s * 0.35);
+    c.bezierCurveTo(s * 0.5, s * 0.75, -s * 0.25, s * 0.98, -s * 0.18, s * 0.65);
+    c.stroke();
+    // Snout & fluttering dorsal fin
+    c.lineWidth = Math.max(2, s * 0.18);
+    c.beginPath();
+    c.moveTo(s * 0.15, -s * 0.78);
+    c.lineTo(s * 0.68, -s * 0.68);
+    c.stroke();
+    const flutter = Math.sin(ts * 0.015 + cr.phase) * 2;
+    c.fillStyle = silColor;
+    c.beginPath();
+    c.moveTo(-s * 0.08, -s * 0.2);
+    c.lineTo(-s * 0.45 + flutter * 0.4, -s * 0.05);
+    c.lineTo(-s * 0.05, s * 0.15);
+    c.closePath();
+    c.fill();
+  } else if (cr.type === 'stingray') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const ripple = Math.sin(ts * 0.005 + cr.phase) * s * 0.14;
+    c.beginPath();
+    c.moveTo(s * 0.9, 0);
+    c.quadraticCurveTo(s * 0.1, -s * 0.78 + ripple, -s * 0.55, -s * 0.12);
+    c.lineTo(-s * 0.55, s * 0.12);
+    c.quadraticCurveTo(s * 0.1, s * 0.78 - ripple, s * 0.9, 0);
+    c.fill();
+    c.strokeStyle = silColor;
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(-s * 0.5, 0);
+    c.quadraticCurveTo(-s * 1.1, ripple * 0.8, -s * 1.65, -ripple * 0.6);
+    c.stroke();
+  } else if (cr.type === 'swordfish') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const wag = Math.sin(ts * 0.008 + cr.phase) * 3;
+    c.beginPath();
+    c.moveTo(s * 1.75, 0);
+    c.lineTo(s * 0.75, -s * 0.14);
+    c.quadraticCurveTo(s * 0.15, -s * 0.34, -s * 0.85, -s * 0.08);
+    c.lineTo(-s * 1.32, -s * 0.46 + wag);
+    c.lineTo(-s * 1.06, wag * 0.4);
+    c.lineTo(-s * 1.32, s * 0.46 + wag);
+    c.lineTo(-s * 0.85, s * 0.08);
+    c.quadraticCurveTo(s * 0.15, s * 0.28, s * 0.75, s * 0.1);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.35, -s * 0.22);
+    c.quadraticCurveTo(s * 0.15, -s * 0.82, -s * 0.1, -s * 0.2);
+    c.fill();
+  } else if (cr.type === 'hammerhead') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const wag = Math.sin(ts * 0.0055 + cr.phase) * 3.5;
+    c.beginPath();
+    c.roundRect(s * 0.85, -s * 0.48, s * 0.28, s * 0.96, s * 0.08);
+    c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.9, -s * 0.14);
+    c.quadraticCurveTo(s * 0.2, -s * 0.32, -s * 0.88, -s * 0.08);
+    c.lineTo(-s * 1.42, -s * 0.5 + wag);
+    c.lineTo(-s * 1.12, wag * 0.4);
+    c.lineTo(-s * 1.32, s * 0.36 + wag);
+    c.lineTo(-s * 0.82, s * 0.12);
+    c.quadraticCurveTo(s * 0.2, s * 0.28, s * 0.9, s * 0.14);
+    c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.15, -s * 0.22);
+    c.quadraticCurveTo(-s * 0.05, -s * 0.72, -s * 0.3, -s * 0.18);
+    c.fill();
+  } else if (cr.type === 'orca') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const wag = Math.sin(ts * 0.0035 + cr.phase) * 3.8;
+    c.beginPath();
+    c.moveTo(s * 1.15, s * 0.04);
+    c.quadraticCurveTo(s * 0.7, -s * 0.38, -s * 0.15, -s * 0.28);
+    c.lineTo(-s * 1.05, -s * 0.08 + wag * 0.4);
+    c.lineTo(-s * 1.42, -s * 0.34 + wag);
+    c.lineTo(-s * 1.22, wag * 0.4);
+    c.lineTo(-s * 1.38, s * 0.28 + wag);
+    c.lineTo(-s * 1.0, s * 0.1 + wag * 0.3);
+    c.quadraticCurveTo(0, s * 0.32, s * 1.15, s * 0.04);
+    c.fill();
+    // Tall dorsal fin
+    c.beginPath();
+    c.moveTo(s * 0.18, -s * 0.26);
+    c.lineTo(-s * 0.05, -s * 0.85);
+    c.lineTo(-s * 0.25, -s * 0.24);
+    c.fill();
+    // Subtle pale eye patch
+    c.fillStyle = 'rgba(226, 232, 240, 0.22)';
+    c.beginPath();
+    c.ellipse(s * 0.62, -s * 0.06, s * 0.16, s * 0.07, -0.15, 0, Math.PI * 2);
+    c.fill();
+  } else if (cr.type === 'nautilus') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    c.beginPath();
+    c.arc(0, 0, s * 0.68, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = depthRatio > 0.45 ? 'rgba(253, 230, 138, 0.32)' : 'rgba(186, 230, 253, 0.24)';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.arc(s * 0.1, 0, s * 0.38, 0, Math.PI * 1.5);
+    c.stroke();
+    c.strokeStyle = silColor;
+    c.lineWidth = 1.6;
+    for (let t = -2; t <= 2; t++) {
+      c.beginPath();
+      c.moveTo(-s * 0.55, t * 2.4);
+      c.quadraticCurveTo(-s * 0.95, t * 3.4 + Math.sin(ts * 0.005 + t) * 2.5, -s * 1.28, t * 2.8);
+      c.stroke();
+    }
+  } else if (cr.type === 'eel') {
+    c.scale(cr.dir, 1);
+    c.strokeStyle = silColor;
+    c.lineWidth = Math.max(4, s * 0.16);
+    c.lineCap = 'round';
+    c.beginPath();
+    for (let i = 0; i <= 10; i++) {
+      const px = s * 0.85 - i * (s * 0.21);
+      const py = Math.sin(ts * 0.0065 + i * 0.75 + cr.phase) * 5.5;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.stroke();
+    if (depthRatio > 0.45) {
+      c.fillStyle = 'rgba(74, 222, 128, 0.5)';
+      c.beginPath();
+      c.arc(s * 0.88, -1.5, 1.8, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (cr.type === 'dumbo') {
+    c.scale(cr.dir, 1);
+    const flap = Math.sin(ts * 0.006 + cr.phase) * 0.45;
+    c.fillStyle = depthRatio > 0.65 ? 'rgba(244, 114, 182, 0.32)' : silColor;
+    c.beginPath();
+    c.ellipse(0, 0, s * 0.68, s * 0.78, 0, Math.PI, 0);
+    c.lineTo(s * 0.68, s * 0.35);
+    c.quadraticCurveTo(0, s * 0.55, -s * 0.68, s * 0.35);
+    c.closePath();
+    c.fill();
+    // Flapping ear fins
+    c.save();
+    c.translate(-s * 0.15, -s * 0.42);
+    c.rotate(flap);
+    c.beginPath();
+    c.ellipse(-s * 0.38, 0, s * 0.4, s * 0.2, -0.2, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  } else if (cr.type === 'siphonophore') {
+    c.scale(cr.dir, 1);
+    const glow = depthRatio > 0.65 ? 'rgba(232, 121, 249, 0.52)' : 'rgba(56, 189, 248, 0.45)';
+    c.strokeStyle = glow;
+    c.lineWidth = 2.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (let i = 0; i <= 14; i++) {
+      const px = s * 0.9 - i * (s * 0.18);
+      const py = Math.sin(ts * 0.0035 + i * 0.55 + cr.phase) * 7;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.stroke();
+    for (let i = 0; i <= 14; i += 2) {
+      const px = s * 0.9 - i * (s * 0.18);
+      const py = Math.sin(ts * 0.0035 + i * 0.55 + cr.phase) * 7;
+      c.fillStyle = i === 0 ? 'rgba(253, 224, 71, 0.85)' : 'rgba(56, 189, 248, 0.7)';
+      c.beginPath();
+      c.arc(px, py, i === 0 ? 3.2 : 1.7, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (cr.type === 'narwhal') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const wag = Math.sin(ts * 0.003 + cr.phase) * 3.2;
+    c.beginPath();
+    c.moveTo(s * 0.95, 0);
+    c.quadraticCurveTo(s * 0.5, -s * 0.32, -s * 0.3, -s * 0.22);
+    c.lineTo(-s * 1.1, -s * 0.06 + wag * 0.4);
+    c.lineTo(-s * 1.38, -s * 0.28 + wag);
+    c.lineTo(-s * 1.22, wag * 0.4);
+    c.lineTo(-s * 1.34, s * 0.24 + wag);
+    c.lineTo(-s * 1.05, s * 0.08 + wag * 0.3);
+    c.quadraticCurveTo(0, s * 0.26, s * 0.95, 0);
+    c.fill();
+    // Spiral ivory tusk
+    c.strokeStyle = depthRatio > 0.55 ? 'rgba(253, 224, 71, 0.55)' : 'rgba(226, 232, 240, 0.45)';
+    c.lineWidth = 2.1;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(s * 0.9, -s * 0.03);
+    c.lineTo(s * 1.75, -s * 0.08);
+    c.stroke();
   }
   c.restore();
 }
