@@ -165,7 +165,7 @@ function renderHomeDaily() {
         <p class="mt-2 text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl">
           ${world
             ? 'Answer <strong class="text-white">7 Grade 1–12 general knowledge prompts</strong> in 25 seconds each. Grade 1 basics land down the block—dig for high-school honors &amp; rare trivia to throw your paper plane <strong class="text-amber-300 font-mono-num">9,100m</strong> past the Wonders of the World.'
-            : 'Answer <strong class="text-white">7 music prompts</strong> in 25 seconds each. Obvious Top 40 hits keep you near the surface—dig for rare B-sides and deep cuts to plunge down to <strong class="text-sky-300 font-mono-num">7,000m</strong>.'}
+            : '<strong class="text-white">7 prompts</strong>, 25 seconds on the clock. Skip the obvious hits—drop rare gems to dive all the way to <strong class="text-sky-300 font-mono-num">7,000m</strong>!'}
         </p>
 
         <div class="mt-3.5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
