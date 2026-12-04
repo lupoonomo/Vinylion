@@ -44,7 +44,7 @@ function evaluateAnswer(promptObj, userInput) {
   const cleaned = normalizeText(userInput);
   if (!cleaned) return { exact: null, suggestions: [] };
 
-  const threshold = Number(state.settings.matchThreshold) || 80;
+  const threshold = 80;
   const candidatesMap = new Map();
 
   for (const entry of promptObj.answers) {

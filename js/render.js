@@ -928,24 +928,6 @@ function openSettingsModal() {
         </div>
         <input id="settingMotion" type="checkbox" ${state.settings.reducedMotion ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
       </label>
-      <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <div class="text-sm font-bold text-white">Spelling Match Threshold</div>
-            <div class="text-xs text-slate-400">Minimum letter match % to ask "Did you mean?"</div>
-          </div>
-          <span id="thresholdValLabel" class="font-mono-num text-sm font-bold text-sky-300">${state.settings.matchThreshold}%</span>
-        </div>
-        <div class="mt-2.5 grid grid-cols-4 gap-1.5">
-          ${[75, 80, 85, 90].map(pct => `
-            <button data-thresh="${pct}" type="button" class="thresh-opt-btn py-1.5 rounded-lg text-xs font-mono-num font-bold border transition-all ${
-              Number(state.settings.matchThreshold) === pct
-                ? 'bg-sky-500/25 text-sky-200 border-sky-400/60'
-                : 'bg-slate-950/70 text-slate-400 border-slate-700/60 hover:text-white'
-            }">${pct}%</button>
-          `).join('')}
-        </div>
-      </div>
     </div>
     <div class="mt-5 pt-4 border-t border-slate-800 flex justify-end">
       <button id="resetStatsBtn" type="button" class="text-xs font-semibold text-rose-400 hover:text-rose-300 transition-colors">
@@ -972,14 +954,6 @@ function openSettingsModal() {
     state.settings.reducedMotion = e.target.checked;
     savePersisted();
     updateNavStyles();
-  });
-  document.querySelectorAll('.thresh-opt-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      state.settings.matchThreshold = Number(btn.dataset.thresh);
-      savePersisted();
-      openSettingsModal();
-      showToast(`Spelling threshold set to ${state.settings.matchThreshold}%`, 'info');
-    });
   });
   document.getElementById('resetStatsBtn')?.addEventListener('click', () => {
     state.stats = { divesCompleted: 0, streak: 0, bestScore: 0, totalPoints: 0, tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 } };

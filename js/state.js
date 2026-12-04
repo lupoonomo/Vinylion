@@ -51,7 +51,7 @@ const state = {
   },
   expandedPromptIdx: null,
   pendingConfirmation: null, // { userInput, timedOut, suggestions: [{ canonical, pts }] }
-  settings: Object.assign({ sound: true, timed: true, reducedMotion: false, matchThreshold: 80 }, saved?.settings || {}),
+  settings: Object.assign({ sound: true, timed: true, reducedMotion: false }, saved?.settings || {}),
   stats: Object.assign({
     divesCompleted: 0,
     streak: 0,
