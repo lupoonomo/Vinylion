@@ -8,8 +8,8 @@ const shockwaves = [];
 let screenFlash = { color: '244, 63, 94', alpha: 0 };
 const notes = ['♪', '♫', '♩', '♬'];
 
-const AIRPLANE_MIN_INTERVAL_MS = 6 * 60 * 1000;
-const AIRPLANE_MAX_INTERVAL_MS = 7 * 60 * 1000;
+const AIRPLANE_MIN_INTERVAL_MS = 1 * 60 * 1000;
+const AIRPLANE_MAX_INTERVAL_MS = 3 * 60 * 1000;
 const AIRPLANE_MIN_FLIGHT_MS = 14000;
 const AIRPLANE_MAX_FLIGHT_MS = 17000;
 
