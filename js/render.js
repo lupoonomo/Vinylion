@@ -133,11 +133,11 @@ function renderHomeDaily() {
 
   return `
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
-    <div class="${world ? 'h-[calc(46dvh-5.5rem)] sm:h-[calc(45dvh-4rem)] min-h-[180px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mb-4 sm:mb-6">
+    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-start mb-6 sm:mb-8">
       <!-- Hero Card -->
-      <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-6 pop-in overflow-hidden">
-        <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-3">
+      <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
+        <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-2.5">
           <span class="w-1.5 h-1.5 rounded-full ${world ? 'bg-amber-400' : 'bg-fuchsia-400'} animate-pulse"></span>
           <span>${world ? `Daily Flight #${today.number}` : `Daily Dive #${today.number}`}</span>
           <span class="text-slate-500">·</span>
@@ -145,29 +145,29 @@ function renderHomeDaily() {
           <span class="text-slate-500">·</span>
           <span class="text-teal-300">Resets in <span id="dailyResetCountdown">${resetText}</span></span>
         </div>
-        <h1 class="font-display text-2xl sm:text-[2.15rem] font-extrabold text-white leading-[1.1]">
+        <h1 class="font-display text-2xl sm:text-[2rem] font-extrabold text-white leading-[1.1]">
           ${world
             ? 'How far can your <span class="bg-gradient-to-r from-sky-300 via-teal-200 to-amber-300 bg-clip-text text-transparent">knowledge fly?</span>'
             : 'How deep is your <span class="bg-gradient-to-r from-sky-300 via-teal-200 to-fuchsia-400 bg-clip-text text-transparent">music knowledge?</span>'}
         </h1>
-        <p class="mt-2.5 text-slate-300 text-sm leading-relaxed max-w-xl">
+        <p class="mt-2 text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl">
           ${world
             ? 'Answer <strong class="text-white">7 Grade 1–12 general knowledge prompts</strong> in 25 seconds each. Grade 1 basics land down the block—dig for high-school honors &amp; rare trivia to throw your paper plane <strong class="text-amber-300 font-mono-num">9,100m</strong> past the Wonders of the World.'
             : 'Answer <strong class="text-white">7 music prompts</strong> in 25 seconds each. Obvious Top 40 hits keep you near the surface—dig for rare B-sides and deep cuts to plunge down to <strong class="text-sky-300 font-mono-num">7,000m</strong>.'}
         </p>
 
-        <div class="mt-4 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
-          <button id="startDailyBtn" type="button" class="btn-neon w-full sm:w-auto px-5 py-3 rounded-2xl font-display font-extrabold text-sm sm:text-base text-white flex items-center justify-center gap-2 whitespace-nowrap">
+        <div class="mt-3.5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
+          <button id="startDailyBtn" type="button" class="btn-neon w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-2xl font-display font-extrabold text-sm sm:text-base text-white flex items-center justify-center gap-2 whitespace-nowrap">
             <span>${completed ? 'View Today\'s Recap' : (world ? 'Throw Daily Plane' : 'Start Daily Dive')}</span>
             <svg class="w-4 h-4 sm:w-5 sm:h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
           </button>
-          <button id="quickUnlimitedBtn" type="button" class="w-full sm:w-auto px-5 py-3 rounded-2xl font-bold text-sm bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-slate-600/50 hover:border-sky-400/40 transition-all text-center">
+          <button id="quickUnlimitedBtn" type="button" class="w-full sm:w-auto px-5 py-2.5 sm:py-3 rounded-2xl font-bold text-sm bg-slate-900/80 hover:bg-slate-800 text-slate-100 border border-slate-600/50 hover:border-sky-400/40 transition-all text-center">
             Play Unlimited
           </button>
         </div>
 
         ${completed ? `
-          <div class="mt-3.5 p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="mt-3 p-2.5 sm:p-3 rounded-2xl bg-emerald-500/10 border border-emerald-400/25 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div class="min-w-0">
               <div class="text-[11px] uppercase tracking-wider text-emerald-300 font-bold">Completed Today</div>
               <div class="text-xs sm:text-sm text-slate-200 mt-0.5 font-medium leading-snug">
@@ -179,43 +179,43 @@ function renderHomeDaily() {
         ` : ''}
 
         <!-- Quick Stats Strip -->
-        <div class="mt-4 pt-3.5 border-t border-slate-700/50 grid grid-cols-3 gap-2 sm:gap-3 text-center">
-          <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
-            <div class="font-mono-num text-lg font-bold text-sky-300">${themeStats.streak}</div>
+        <div class="mt-3.5 pt-3 border-t border-slate-700/50 grid grid-cols-3 gap-2 sm:gap-3 text-center">
+          <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
+            <div class="font-mono-num text-base sm:text-lg font-bold text-sky-300">${themeStats.streak}</div>
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">Streak</div>
           </div>
-          <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
+          <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
             <div class="font-mono-num text-base sm:text-lg font-bold ${world ? 'text-amber-300' : 'text-fuchsia-300'} truncate">${getBestMeters(themeStats).toLocaleString()}m</div>
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">${world ? 'Farthest' : 'Deepest'}</div>
           </div>
-          <div class="rounded-xl bg-slate-900/60 p-2 sm:p-2.5 border border-slate-800">
-            <div class="font-mono-num text-lg font-bold text-teal-300">${themeStats.divesCompleted}</div>
+          <div class="rounded-xl bg-slate-900/60 p-2 border border-slate-800">
+            <div class="font-mono-num text-base sm:text-lg font-bold text-teal-300">${themeStats.divesCompleted}</div>
             <div class="text-[10px] sm:text-[11px] text-slate-400 uppercase tracking-wider mt-0.5">${world ? 'Flights' : 'Dives'}</div>
           </div>
         </div>
       </section>
 
       <!-- Rarity Tier Guide Card -->
-      <aside class="lg:col-span-5 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 pop-in">
-        <div class="flex items-center justify-between flex-wrap gap-1 mb-2.5 sm:mb-3">
+      <aside class="lg:col-span-5 glass-panel rounded-2xl sm:rounded-3xl p-3.5 sm:p-4 pop-in">
+        <div class="flex items-center justify-between flex-wrap gap-1 mb-2">
           <h2 class="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-300">Rarity Scoring Tiers</h2>
           <span class="text-[11px] sm:text-xs text-slate-400">${world ? 'Flight boost per tier' : '1 pt = 10m depth'}</span>
         </div>
-        <div class="space-y-1.5">
+        <div class="space-y-1">
           ${[100, 85, 60, 30, 15, 10, 0].map(pts => {
             const t = tiers[pts];
             return `
-              <div class="tier-row flex items-center justify-between gap-2 px-2.5 py-1.5 sm:py-2 rounded-xl bg-slate-900/70 border border-slate-800/90">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <span class="w-6 h-6 rounded-lg bg-slate-950/80 border border-slate-700/60 flex items-center justify-center shrink-0">${getTierIcon(pts, 'w-3.5 h-3.5')}</span>
+              <div class="tier-row flex items-center justify-between gap-2 px-2.5 py-1 sm:py-1.5 rounded-xl bg-slate-900/70 border border-slate-800/90">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-5 h-5 sm:w-6 sm:h-6 rounded-lg bg-slate-950/80 border border-slate-700/60 flex items-center justify-center shrink-0">${getTierIcon(pts, 'w-3.5 h-3.5')}</span>
                   <div class="min-w-0">
-                    <div class="text-xs sm:text-[13px] font-bold text-white leading-tight">${t.name}</div>
-                    <div class="text-[10.5px] sm:text-[11px] text-slate-400 leading-tight mt-0.5">${t.desc}</div>
+                    <div class="text-xs font-bold text-white leading-tight truncate">${t.name}</div>
+                    <div class="text-[10px] sm:text-[10.5px] text-slate-400 leading-tight truncate">${t.desc}</div>
                   </div>
                 </div>
                 <div class="text-right shrink-0 flex items-center gap-1.5">
                   ${world && t.meters > 0 ? `<span class="text-[10px] sm:text-[11px] font-mono-num font-bold text-amber-300/90">+${t.meters.toLocaleString()}m</span>` : ''}
-                  <span class="inline-block px-2 py-0.5 rounded-md text-[11px] sm:text-xs font-mono-num font-bold ${t.css}">${t.pts} pts</span>
+                  <span class="inline-block px-2 py-0.5 rounded-md text-[10.5px] sm:text-[11px] font-mono-num font-bold ${t.css}">${t.pts} pts</span>
                 </div>
               </div>
             `;
@@ -232,8 +232,8 @@ function renderUnlimitedView() {
   const deck = getThemeUnlimitedDeck();
   state.targetDepthMeters = world ? 0 : 900;
   return `
-    <div class="${world ? 'h-[calc(46dvh-5.5rem)] sm:h-[calc(45dvh-4rem)] min-h-[180px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
-    <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 text-center pop-in mb-4 sm:mb-6">
+    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
+    <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center pop-in mb-6 sm:mb-8">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
       </div>
@@ -381,13 +381,13 @@ function renderPlaying() {
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
 
   return `
-    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-9.25rem)] sm:min-h-[calc(100dvh-11rem)] gap-3 sm:gap-4">
+    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-3 sm:gap-4 mb-4 sm:mb-6">
       <div class="w-full">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
 
       <!-- Open Full-Screen Scenic Window Spacer (keeps character, plane & landmarks visible!) -->
-      <div class="flex-1 ${world ? 'min-h-[175px] sm:min-h-[225px]' : 'min-h-[76px] sm:min-h-[180px]'} pointer-events-none"></div>
+      <div class="flex-1 ${world ? 'min-h-[160px] sm:min-h-[205px]' : 'min-h-[76px] sm:min-h-[180px]'} pointer-events-none"></div>
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
       <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
@@ -582,13 +582,13 @@ function renderRoundReveal() {
   const gems = promptObj.answers.filter(a => a[1] === 100).map(a => a[0]);
 
   return `
-    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-9.25rem)] sm:min-h-[calc(100dvh-11rem)] gap-3 sm:gap-4">
+    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-3 sm:gap-4 mb-4 sm:mb-6">
       <div class="w-full">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
 
       <!-- Center-Screen Stylized Rarity Splash over the Live Scene! -->
-      <div class="flex-1 ${world ? 'min-h-[175px] sm:min-h-[225px] items-end pb-1 sm:pb-2' : 'min-h-[112px] sm:min-h-[200px] items-center'} flex justify-center pointer-events-none">
+      <div class="flex-1 ${world ? 'min-h-[160px] sm:min-h-[205px] items-end pb-1 sm:pb-2' : 'min-h-[112px] sm:min-h-[200px] items-center'} flex justify-center pointer-events-none">
         ${renderCenterRarityBanner(last, tier)}
       </div>
 
@@ -658,7 +658,7 @@ function renderRecap() {
   return `
     <div class="max-w-2xl mx-auto space-y-5 pop-in">
       <!-- Open Panoramic Top Spacer for Full-Screen Reveal -->
-      <div class="${world ? 'h-[calc(46dvh-6rem)] sm:h-[calc(46dvh-5rem)] min-h-[175px]' : 'h-40 sm:h-64'} flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
+      <div class="${world ? 'h-[calc(43dvh-6rem)] sm:h-[calc(42dvh-4.5rem)] min-h-[152px]' : 'h-40 sm:h-64'} flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
           <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
           <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `${world ? 'SOUVENIR' : 'CAUGHT'}: ${dive.caughtFish.rarity.toUpperCase()}!` : (world ? 'FLIGHT COMPLETE' : 'DIVE COMPLETE')}</span>

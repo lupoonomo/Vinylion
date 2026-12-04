@@ -765,8 +765,8 @@ function drawWorldStreet(ts) {
 
   // Street horizon positioned cleanly inside the open scenic window above UI cards
   const streetY = state.phase === 'home'
-    ? Math.round(h * (w < 640 ? 0.42 : 0.41))
-    : Math.round(h * (w < 640 ? 0.46 : 0.44));
+    ? Math.round(h * (w < 640 ? 0.39 : 0.37))
+    : Math.round(h * (w < 640 ? 0.44 : 0.42));
   const pxPerMeter = 0.55;
   const planeAnchorX = w * 0.48;
 
@@ -1002,9 +1002,9 @@ function drawWorldStreet(ts) {
     const reduced = state.settings.reducedMotion;
     const hoverBob = reduced ? 0 : Math.sin((ts || 0) * 0.0042) * 5.5 + Math.cos((ts || 0) * 0.0023) * 2;
     const isRecapLanding = state.phase === 'recap';
-    const topSafeY = isRecapLanding ? 132 : (w < 640 ? 222 : 206);
-    const cruiseY = Math.max(topSafeY + 26, streetY - 68);
-    const landedY = streetY - 48;
+    const topSafeY = isRecapLanding ? 126 : (w < 640 ? 216 : 202);
+    const cruiseY = Math.max(topSafeY + 22, streetY - 62);
+    const landedY = streetY - 46;
 
     // Smooth landing descent curve when entering Recap
     let landingMix = isRecapLanding ? 1 : 0;

@@ -281,10 +281,10 @@ function triggerOutcomeEffect(pts) {
   const world = typeof isWorldTheme === 'function' && isWorldTheme();
   const w = window.innerWidth;
   const h = window.innerHeight;
-  const streetY = Math.round(h * (w < 640 ? 0.46 : 0.44));
-  const topSafeY = w < 640 ? 222 : 206;
+  const streetY = Math.round(h * (w < 640 ? 0.44 : 0.42));
+  const topSafeY = w < 640 ? 216 : 202;
   const cx = world ? w * 0.48 : w * 0.5;
-  const cy = world ? Math.max(topSafeY + 26, streetY - 68) : h * 0.34;
+  const cy = world ? Math.max(topSafeY + 22, streetY - 62) : h * 0.34;
 
   if (pts === 0) {
     screenFlash = { color: '244, 63, 94', alpha: 0.22 };
