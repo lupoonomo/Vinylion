@@ -1,0 +1,1094 @@
+// =========================================================================
+// Full-Screen Live Ocean, Boat, Fishing Hook & Deep-Sea Canvas Engine
+// =========================================================================
+const canvas = document.getElementById('oceanCanvas');
+const ctx2d = canvas.getContext('2d');
+const burstParticles = [];
+const shockwaves = [];
+let screenFlash = { color: '244, 63, 94', alpha: 0 };
+const notes = ['♪', '♫', '♩', '♬'];
+
+function resizeCanvas() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+  canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+}
+
+function initDiveCreatures() {
+  if (state.diverAnim.creatures.length > 0) return;
+  const list = [];
+  const presets = [
+    // Sunlight Surface (0m - 1,400m)
+    { depthM: 180,  type: 'school',  size: 11, layer: 0.65, dir: 1 },
+    { depthM: 340,  type: 'turtle',  size: 22, layer: 0.78, dir: -1 },
+    { depthM: 520,  type: 'school',  size: 10, layer: 0.55, dir: -1 },
+    { depthM: 760,  type: 'shark',   size: 38, layer: 0.52, dir: 1 },
+    { depthM: 980,  type: 'turtle',  size: 19, layer: 0.72, dir: 1 },
+    { depthM: 1180, type: 'school',  size: 11, layer: 0.6,  dir: -1 },
+    // FM Twilight (1,200m - 2,800m)
+    { depthM: 1420, type: 'manta',   size: 34, layer: 0.62, dir: 1 },
+    { depthM: 1680, type: 'jelly',   size: 17, layer: 0.88, dir: 1 },
+    { depthM: 1920, type: 'whale',   size: 74, layer: 0.42, dir: -1 },
+    { depthM: 2180, type: 'jelly',   size: 14, layer: 0.82, dir: -1 },
+    { depthM: 2450, type: 'shark',   size: 34, layer: 0.5,  dir: -1 },
+    { depthM: 2680, type: 'manta',   size: 30, layer: 0.7,  dir: 1 },
+    // B-Side Reef (2,800m - 4,200m)
+    { depthM: 2920, type: 'squid',   size: 32, layer: 0.68, dir: 1 },
+    { depthM: 3180, type: 'jelly',   size: 19, layer: 0.9,  dir: -1 },
+    { depthM: 3450, type: 'lantern', size: 13, layer: 0.75, dir: 1 },
+    { depthM: 3720, type: 'whale',   size: 68, layer: 0.38, dir: 1 },
+    { depthM: 3980, type: 'squid',   size: 36, layer: 0.6,  dir: -1 },
+    // Midnight Trench (4,200m - 5,600m)
+    { depthM: 4260, type: 'angler',  size: 24, layer: 0.8,  dir: 1 },
+    { depthM: 4520, type: 'oarfish', size: 46, layer: 0.55, dir: -1 },
+    { depthM: 4800, type: 'jelly',   size: 20, layer: 0.85, dir: 1 },
+    { depthM: 5080, type: 'lantern', size: 14, layer: 0.72, dir: -1 },
+    { depthM: 5360, type: 'squid',   size: 40, layer: 0.58, dir: 1 },
+    // Abyssal Crate (5,600m - 7,200m)
+    { depthM: 5680, type: 'angler',  size: 26, layer: 0.82, dir: -1 },
+    { depthM: 5980, type: 'jelly',   size: 22, layer: 0.9,  dir: 1 },
+    { depthM: 6300, type: 'oarfish', size: 52, layer: 0.52, dir: 1 },
+    { depthM: 6650, type: 'angler',  size: 28, layer: 0.78, dir: 1 },
+    { depthM: 6950, type: 'squid',   size: 44, layer: 0.62, dir: -1 }
+  ];
+
+  for (const p of presets) {
+    list.push({
+      xFrac: 0.08 + Math.random() * 0.84,
+      depthM: p.depthM,
+      dir: p.dir,
+      speed: (0.0001 + Math.random() * 0.00014) * (p.type === 'whale' ? 0.5 : p.type === 'shark' ? 1.3 : 1),
+      size: p.size,
+      type: p.type,
+      layer: p.layer,
+      phase: Math.random() * Math.PI * 2
+    });
+  }
+  state.diverAnim.creatures = list;
+
+  state.diverAnim.bubbles = Array.from({ length: 65 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 1.5 + Math.random() * 5.2,
+    speed: 0.0008 + Math.random() * 0.002,
+    wobble: Math.random() * Math.PI * 2,
+    alpha: 0.24 + Math.random() * 0.52
+  }));
+
+  state.diverAnim.snow = Array.from({ length: 85 }, () => ({
+    x: Math.random(),
+    y: Math.random(),
+    r: 0.8 + Math.random() * 1.8,
+    speed: 0.00035 + Math.random() * 0.001,
+    glow: Math.random() < 0.3
+  }));
+
+  state.diverAnim.plungeBubbles = [];
+}
+
+function triggerOutcomeEffect(pts) {
+  if (state.settings.reducedMotion) return;
+  const cx = window.innerWidth * 0.5;
+  const cy = window.innerHeight * 0.34;
+
+  if (pts === 0) {
+    screenFlash = { color: '244, 63, 94', alpha: 0.22 };
+    shockwaves.push({ x: cx, y: cy, r: 24, maxR: 220, color: '244, 63, 94', alpha: 0.55, lw: 3 });
+    for (let i = 0; i < 24; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1.6 + Math.random() * 4.8;
+      burstParticles.push({
+        x: cx + (Math.random() - 0.5) * 80,
+        y: cy + (Math.random() - 0.5) * 40,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed + 1.2,
+        gravity: 0.14,
+        size: 2.5 + Math.random() * 3.5,
+        color: i % 2 === 0 ? '#fb7185' : '#94a3b8',
+        glyph: i % 4 === 0 ? '✕' : null,
+        life: 1,
+        decay: 0.022 + Math.random() * 0.015
+      });
+    }
+    return;
+  }
+
+  const palettes = {
+    10:  { colors: ['#94a3b8', '#38bdf8'], count: 18, wave: '56, 189, 248', flash: 0.08 },
+    15:  { colors: ['#facc15', '#fbbf24', '#38bdf8'], count: 24, wave: '250, 204, 21', flash: 0.11 },
+    30:  { colors: ['#38bdf8', '#60a5fa', '#e0f2fe'], count: 34, wave: '56, 189, 248', flash: 0.13 },
+    60:  { colors: ['#2dd4bf', '#38bdf8', '#a7f3d0'], count: 48, wave: '45, 212, 191', flash: 0.17 },
+    85:  { colors: ['#fb923c', '#f43f5e', '#fde047', '#38bdf8'], count: 72, wave: '251, 146, 60', flash: 0.21 },
+    100: { colors: ['#e879f9', '#f472b6', '#38bdf8', '#fde047', '#a78bfa'], count: 105, wave: '232, 121, 249', flash: 0.28 }
+  };
+  const cfg = palettes[pts] || palettes[30];
+  screenFlash = { color: cfg.wave, alpha: cfg.flash };
+  shockwaves.push({ x: cx, y: cy, r: 22, maxR: pts >= 85 ? 480 : 320, color: cfg.wave, alpha: 0.78, lw: pts >= 85 ? 4 : 2.5 });
+  if (pts >= 85) {
+    shockwaves.push({ x: cx, y: cy, r: 8, maxR: 360, color: '253, 224, 71', alpha: 0.65, lw: 2.5 });
+  }
+  for (let i = 0; i < cfg.count; i++) {
+    const angle = (Math.PI * 2 * i) / cfg.count + (Math.random() - 0.5) * 0.45;
+    const speed = (pts >= 85 ? 3.5 : 2.2) + Math.random() * (pts >= 85 ? 8.2 : 4.8);
+    burstParticles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - (pts >= 60 ? 2.2 : 1.0),
+      gravity: 0.08,
+      size: 3.2 + Math.random() * 4.8,
+      color: cfg.colors[i % cfg.colors.length],
+      glyph: i % 3 === 0 ? notes[i % notes.length] : (pts === 100 && i % 5 === 0 ? '★' : null),
+      life: 1,
+      decay: 0.011 + Math.random() * 0.013
+    });
+  }
+}
+
+function triggerDivePlunge(fromMeters, toMeters, pts) {
+  const da = state.diverAnim;
+  da.fromDepth = fromMeters;
+  da.toDepth = toMeters;
+  da.plungeStart = performance.now();
+  da.plungeDuration = pts >= 85 ? 1450 : pts >= 60 ? 1200 : pts > 0 ? 950 : 680;
+  da.activePlunge = true;
+  da.lastPts = pts;
+  da.failRecoil = pts === 0 ? 1 : 0;
+  if (state.settings.reducedMotion) {
+    da.displayDepth = toMeters;
+    da.activePlunge = false;
+  } else {
+    if (fromMeters < 40 && toMeters > 0) {
+      if (!da.splashDrops) da.splashDrops = [];
+      for (let i = 0; i < 32; i++) {
+        da.splashDrops.push({
+          ox: (Math.random() - 0.5) * 44,
+          oy: 0,
+          vx: (Math.random() - 0.5) * 5.2,
+          vy: -(3.2 + Math.random() * 5.4),
+          r: 2 + Math.random() * 3.4,
+          life: 1,
+          decay: 0.02 + Math.random() * 0.013
+        });
+      }
+    }
+    const burstCount = pts === 0 ? 22 : pts >= 100 ? 68 : pts >= 85 ? 52 : pts >= 60 ? 40 : 28;
+    if (!da.plungeBubbles) da.plungeBubbles = [];
+    for (let i = 0; i < burstCount; i++) {
+      da.plungeBubbles.push({
+        ox: (Math.random() - 0.5) * 56,
+        oy: (Math.random() - 0.5) * 28,
+        vx: (Math.random() - 0.5) * 2.0,
+        vy: -(1.8 + Math.random() * (pts >= 85 ? 6.2 : 3.8)),
+        r: 1.8 + Math.random() * 5.4,
+        life: 1,
+        decay: 0.009 + Math.random() * 0.011,
+        tint: pts === 0 ? '251, 113, 133' : pts === 100 ? '232, 121, 249' : pts >= 85 ? '253, 186, 116' : '186, 230, 253'
+      });
+    }
+  }
+}
+
+function lerpColor(c1, c2, t) {
+  const k = Math.max(0, Math.min(1, t));
+  return [
+    Math.round(c1[0] + (c2[0] - c1[0]) * k),
+    Math.round(c1[1] + (c2[1] - c1[1]) * k),
+    Math.round(c1[2] + (c2[2] - c1[2]) * k)
+  ];
+}
+
+function getOceanPalette(depthM) {
+  const stops = [
+    { d: 0,    top: [26, 152, 206], bot: [11, 86, 136] },
+    { d: 1000, top: [12, 74, 126],  bot: [7, 38, 76] },
+    { d: 2200, top: [7, 36, 72],    bot: [4, 18, 42] },
+    { d: 3600, top: [4, 16, 36],    bot: [2, 8, 20] },
+    { d: 5000, top: [2, 7, 18],     bot: [1, 3, 9] },
+    { d: 7000, top: [1, 3, 10],     bot: [0, 1, 4] }
+  ];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i], b = stops[i + 1];
+    if (depthM <= b.d) {
+      const t = (depthM - a.d) / (b.d - a.d);
+      return { top: lerpColor(a.top, b.top, t), bot: lerpColor(a.bot, b.bot, t) };
+    }
+  }
+  const last = stops[stops.length - 1];
+  return { top: last.top, bot: last.bot };
+}
+
+function drawCreatureSilhouette(c, cr, ts, depthRatio) {
+  const s = cr.size;
+  const darkAlpha = Math.max(0.18, 0.46 - depthRatio * 0.16) * cr.layer;
+  const silColor = depthRatio > 0.6
+    ? `rgba(2, 6, 18, ${Math.min(0.88, 0.58 + cr.layer * 0.3)})`
+    : `rgba(4, 22, 48, ${darkAlpha + 0.18})`;
+
+  c.save();
+  if (cr.type === 'school') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = depthRatio > 0.4 ? 'rgba(56, 189, 248, 0.26)' : 'rgba(6, 34, 66, 0.42)';
+    const offsets = [[-20, -8], [-6, 2], [9, -5], [20, 6], [-11, 10], [5, 11]];
+    for (let i = 0; i < offsets.length; i++) {
+      const ox = offsets[i][0];
+      const oy = offsets[i][1] + Math.sin(ts * 0.006 + i) * 1.8;
+      c.beginPath();
+      c.ellipse(ox, oy, s * 0.55, s * 0.24, 0, 0, Math.PI * 2);
+      c.fill();
+      c.beginPath();
+      c.moveTo(ox - s * 0.48, oy);
+      c.lineTo(ox - s * 0.85, oy - s * 0.22);
+      c.lineTo(ox - s * 0.85, oy + s * 0.22);
+      c.closePath();
+      c.fill();
+    }
+  } else if (cr.type === 'turtle') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const flap = Math.sin(ts * 0.004 + cr.phase) * 0.28;
+    c.beginPath();
+    c.ellipse(0, 0, s * 0.9, s * 0.52, -0.05, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.ellipse(s * 1.05, -s * 0.06, s * 0.32, s * 0.2, 0, 0, Math.PI * 2);
+    c.fill();
+    c.save();
+    c.translate(s * 0.35, s * 0.25);
+    c.rotate(flap);
+    c.beginPath();
+    c.ellipse(0, s * 0.35, s * 0.22, s * 0.55, -0.45, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+    c.beginPath();
+    c.ellipse(-s * 0.75, s * 0.3, s * 0.28, s * 0.14, 0.4, 0, Math.PI * 2);
+    c.fill();
+  } else if (cr.type === 'shark') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const wag = Math.sin(ts * 0.005 + cr.phase) * 3.5;
+    c.beginPath();
+    c.moveTo(s * 1.35, 0);
+    c.quadraticCurveTo(s * 0.5, -s * 0.36, -s * 0.9, -s * 0.1);
+    c.lineTo(-s * 1.45, -s * 0.52 + wag);
+    c.lineTo(-s * 1.18, wag * 0.4);
+    c.lineTo(-s * 1.38, s * 0.38 + wag);
+    c.lineTo(-s * 0.85, s * 0.14);
+    c.quadraticCurveTo(s * 0.3, s * 0.34, s * 1.35, 0);
+    c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.15, -s * 0.24);
+    c.quadraticCurveTo(-s * 0.05, -s * 0.72, -s * 0.32, -s * 0.2);
+    c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.35, s * 0.18);
+    c.lineTo(s * 0.05, s * 0.55);
+    c.lineTo(-s * 0.08, s * 0.2);
+    c.fill();
+  } else if (cr.type === 'whale') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const tailWag = Math.sin(ts * 0.002 + cr.phase) * 4.5;
+    c.beginPath();
+    c.moveTo(s * 1.1, s * 0.05);
+    c.quadraticCurveTo(s * 0.95, -s * 0.36, 0, -s * 0.32);
+    c.quadraticCurveTo(-s * 0.7, -s * 0.22, -s * 1.2, -s * 0.04 + tailWag * 0.4);
+    c.lineTo(-s * 1.5, -s * 0.32 + tailWag);
+    c.lineTo(-s * 1.32, tailWag * 0.5);
+    c.lineTo(-s * 1.45, s * 0.24 + tailWag);
+    c.lineTo(-s * 1.15, s * 0.08 + tailWag * 0.3);
+    c.quadraticCurveTo(-s * 0.4, s * 0.26, s * 0.45, s * 0.28);
+    c.quadraticCurveTo(s * 0.95, s * 0.26, s * 1.1, s * 0.05);
+    c.fill();
+    c.beginPath();
+    c.moveTo(s * 0.35, s * 0.18);
+    c.quadraticCurveTo(s * 0.1, s * 0.6, -s * 0.15, s * 0.52);
+    c.quadraticCurveTo(s * 0.05, s * 0.3, s * 0.1, s * 0.16);
+    c.fill();
+  } else if (cr.type === 'manta') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    const wing = Math.sin(ts * 0.0035 + cr.phase) * s * 0.22;
+    c.beginPath();
+    c.moveTo(s * 0.95, 0);
+    c.quadraticCurveTo(s * 0.2, -s * 0.95 + wing, -s * 0.45, -s * 0.15);
+    c.lineTo(-s * 1.4, 0);
+    c.lineTo(-s * 0.45, s * 0.15);
+    c.quadraticCurveTo(s * 0.2, s * 0.95 - wing, s * 0.95, 0);
+    c.fill();
+  } else if (cr.type === 'jelly') {
+    const pulse = Math.sin(ts * 0.004 + cr.phase) * 0.14;
+    const glowColor = depthRatio > 0.65 ? 'rgba(232, 121, 249, 0.44)' : 'rgba(125, 211, 252, 0.36)';
+    c.fillStyle = glowColor;
+    c.beginPath();
+    c.ellipse(0, 0, s * (0.85 + pulse), s * (0.62 - pulse * 0.5), 0, Math.PI, 0);
+    c.fill();
+    c.strokeStyle = depthRatio > 0.65 ? 'rgba(244, 114, 182, 0.5)' : 'rgba(165, 243, 252, 0.38)';
+    c.lineWidth = 1.4;
+    for (let t = -2; t <= 2; t++) {
+      c.beginPath();
+      c.moveTo(t * (s * 0.28), 0);
+      c.bezierCurveTo(
+        t * (s * 0.3) + Math.sin(ts * 0.004 + t) * 5, s * 0.7,
+        t * (s * 0.26) - Math.sin(ts * 0.004 + t) * 5, s * 1.3,
+        t * (s * 0.24), s * 1.9
+      );
+      c.stroke();
+    }
+  } else if (cr.type === 'squid') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    c.beginPath();
+    c.moveTo(s * 1.25, 0);
+    c.quadraticCurveTo(s * 0.6, -s * 0.38, -s * 0.25, -s * 0.22);
+    c.lineTo(-s * 0.25, s * 0.22);
+    c.quadraticCurveTo(s * 0.6, s * 0.38, s * 1.25, 0);
+    c.fill();
+    c.strokeStyle = depthRatio > 0.55 ? 'rgba(167, 139, 250, 0.45)' : silColor;
+    c.lineWidth = 1.8;
+    for (let t = -2; t <= 2; t++) {
+      c.beginPath();
+      c.moveTo(-s * 0.22, t * 2.8);
+      c.quadraticCurveTo(-s * 0.85, t * 4.5 + Math.sin(ts * 0.005 + t) * 4, -s * 1.55, t * 3.5);
+      c.stroke();
+    }
+    c.fillStyle = 'rgba(244, 114, 182, 0.75)';
+    c.beginPath();
+    c.arc(-s * 0.05, -s * 0.05, 2, 0, Math.PI * 2);
+    c.fill();
+  } else if (cr.type === 'oarfish') {
+    c.scale(cr.dir, 1);
+    c.strokeStyle = depthRatio > 0.65 ? 'rgba(148, 163, 184, 0.32)' : silColor;
+    c.lineWidth = 5;
+    c.lineCap = 'round';
+    c.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const px = s * 0.9 - i * (s * 0.19);
+      const py = Math.sin(ts * 0.0045 + i * 0.65 + cr.phase) * 6;
+      if (i === 0) c.moveTo(px, py);
+      else c.lineTo(px, py);
+    }
+    c.stroke();
+    c.fillStyle = 'rgba(244, 63, 94, 0.6)';
+    c.beginPath();
+    c.arc(s * 0.92, -3.5, 3.5, 0, Math.PI * 2);
+    c.fill();
+  } else if (cr.type === 'lantern') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = silColor;
+    c.beginPath();
+    c.ellipse(0, 0, s * 0.85, s * 0.42, 0, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(56, 189, 248, 0.88)';
+    for (let i = -2; i <= 2; i++) {
+      c.beginPath();
+      c.arc(i * 3.6, s * 0.18, 1.3, 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (cr.type === 'angler') {
+    c.scale(cr.dir, 1);
+    c.fillStyle = 'rgba(15, 23, 42, 0.85)';
+    c.strokeStyle = 'rgba(148, 163, 184, 0.22)';
+    c.lineWidth = 1.1;
+    c.beginPath();
+    c.ellipse(0, 0, s * 0.85, s * 0.65, 0, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+    c.beginPath();
+    c.moveTo(s * 0.2, -s * 0.55);
+    c.quadraticCurveTo(s * 0.95, -s * 1.15, s * 1.3, -s * 0.45);
+    c.stroke();
+    const lGlow = c.createRadialGradient(s * 1.3, -s * 0.45, 1, s * 1.3, -s * 0.45, 14);
+    lGlow.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+    lGlow.addColorStop(0.4, 'rgba(251, 146, 60, 0.42)');
+    lGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    c.fillStyle = lGlow;
+    c.beginPath();
+    c.arc(s * 1.3, -s * 0.45, 14, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = 'rgba(244, 114, 182, 0.9)';
+    c.beginPath();
+    c.arc(s * 0.45, -s * 0.18, 2, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+let animFrameId = null;
+function drawOcean(ts) {
+  initDiveCreatures();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+    resizeCanvas();
+  }
+
+  const c = ctx2d;
+  c.save();
+  c.scale(dpr, dpr);
+
+  const da = state.diverAnim;
+  let plungeVel = 0;
+  if (state.phase === 'home') {
+    // Gentle surface view on Home / Packs / Archive tabs
+    da.displayDepth += (0 - da.displayDepth) * 0.08;
+  } else if (state.phase === 'recap' && da.caughtFish) {
+    if (da.reelActive) {
+      const elapsed = performance.now() - da.reelStart;
+      const dur = 1650;
+      const p = Math.min(1, elapsed / dur);
+      const eased = 1 - Math.pow(1 - p, 3);
+      const prev = da.displayDepth;
+      da.displayDepth = da.fromDepth * (1 - eased);
+      plungeVel = Math.abs(prev - da.displayDepth);
+      if (p >= 1) {
+        da.displayDepth = 0;
+        da.reelActive = false;
+      }
+    } else {
+      da.displayDepth = 0;
+    }
+  } else if (da.activePlunge) {
+    const elapsed = performance.now() - da.plungeStart;
+    const p = Math.min(1, elapsed / da.plungeDuration);
+    const eased = 1 - Math.pow(1 - p, 4);
+    const prev = da.displayDepth;
+    da.displayDepth = da.fromDepth + (da.toDepth - da.fromDepth) * eased;
+    plungeVel = Math.max(0, (da.displayDepth - prev));
+    if (da.lastPts === 0) {
+      da.failRecoil = Math.sin(p * Math.PI * 3) * (1 - p);
+    }
+    if (p >= 1) {
+      da.displayDepth = da.toDepth;
+      da.activePlunge = false;
+      da.failRecoil = 0;
+    }
+  } else {
+    da.displayDepth += (state.targetDepthMeters - da.displayDepth) * 0.08;
+  }
+
+  const odo = document.getElementById('liveDepthOdometer');
+  if (odo) {
+    odo.textContent = Math.round(da.displayDepth).toLocaleString();
+  }
+  const zonePillEl = document.getElementById('liveZoneBadge');
+  if (zonePillEl) {
+    const z = getRankInfo(Math.round(da.displayDepth / 10));
+    zonePillEl.textContent = (state.phase === 'recap' && da.caughtFish)
+      ? (da.reelActive ? 'REELING IN CATCH...' : `CAUGHT: ${da.caughtFish.rarity.toUpperCase()}!`)
+      : (da.displayDepth < 15 ? 'OCEAN SURFACE · 0M' : z.name.toUpperCase());
+    zonePillEl.style.color = z.color;
+  }
+
+  const depthM = Math.max(0, da.displayDepth);
+  const depthRatio = Math.min(1, depthM / 7000);
+  const isPlunging = da.activePlunge && da.lastPts > 0;
+  const scrollBoost = isPlunging ? (1 + plungeVel * 0.24) : 1;
+
+  const pxPerMeter = 0.28;
+  // Place the boat/hook focal zone cleanly in the upper-third so the floating prompt pop-up sits below it!
+  const diverY = state.phase === 'home' ? h * 0.26 : h * 0.30;
+  const waterlineY = diverY + (0 - depthM) * pxPerMeter;
+  const waterTopY = Math.max(0, waterlineY);
+
+  // 1A. Full-Screen Twilight Coastal Sky above 0m Waterline
+  if (waterlineY > -14) {
+    const skyH = Math.min(h, Math.max(0, waterlineY + 14));
+    const skyGrad = c.createLinearGradient(0, 0, 0, Math.max(80, waterlineY));
+    skyGrad.addColorStop(0, '#070f2b');
+    skyGrad.addColorStop(0.5, '#193366');
+    skyGrad.addColorStop(0.84, '#3670a6');
+    skyGrad.addColorStop(1, '#7dd3fc');
+    c.fillStyle = skyGrad;
+    c.fillRect(0, 0, w, skyH);
+
+    c.save();
+    for (let i = 0; i < 28; i++) {
+      const sx = ((i * 83 + 17) % 97) * 0.01 * w;
+      const sy = ((i * 31 + 9) % 68) * 0.01 * Math.max(40, waterlineY);
+      const tw = 0.3 + 0.5 * Math.sin((ts || 0) * 0.003 + i * 1.9);
+      c.fillStyle = `rgba(248, 250, 252, ${tw})`;
+      c.beginPath();
+      c.arc(sx, sy, i % 3 === 0 ? 1.6 : 1.0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    const sunX = w * 0.80;
+    const sunY = waterlineY - 46;
+    if (sunY > -50) {
+      const sunGlow = c.createRadialGradient(sunX, sunY, 6, sunX, sunY, 82);
+      sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.95)');
+      sunGlow.addColorStop(0.32, 'rgba(251, 146, 60, 0.4)');
+      sunGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+      c.fillStyle = sunGlow;
+      c.beginPath();
+      c.arc(sunX, sunY, 82, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#fef9c3';
+      c.beginPath();
+      c.arc(sunX, sunY, 17, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    const cloudDrift = state.settings.reducedMotion ? 0 : ((ts || 0) * 0.008) % (w + 220);
+    c.fillStyle = 'rgba(224, 242, 254, 0.15)';
+    for (let i = 0; i < 4; i++) {
+      const cx = ((w * (0.14 + i * 0.28) + cloudDrift) % (w + 180)) - 90;
+      const cy = waterlineY - (34 + (i % 2) * 32);
+      if (cy > -25 && cy < waterlineY - 12) {
+        c.beginPath();
+        c.ellipse(cx, cy, 48, 12, 0, 0, Math.PI * 2);
+        c.ellipse(cx + 22, cy - 6, 30, 10, 0, 0, Math.PI * 2);
+        c.ellipse(cx - 24, cy - 3, 26, 9, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+
+    c.strokeStyle = 'rgba(15, 23, 42, 0.45)';
+    c.lineWidth = 1.6;
+    for (let i = 0; i < 4; i++) {
+      const bx = ((w * (0.2 + i * 0.14) - (state.settings.reducedMotion ? 0 : (ts || 0) * 0.015)) % w + w) % w;
+      const by = waterlineY - (54 + (i % 3) * 16) + Math.sin((ts || 0) * 0.005 + i) * 3.5;
+      if (by > 10 && by < waterlineY - 14) {
+        const wingY = Math.sin((ts || 0) * 0.009 + i * 2) * 3.5;
+        c.beginPath();
+        c.moveTo(bx - 7, by + wingY);
+        c.quadraticCurveTo(bx - 3.5, by - 3.5, bx, by);
+        c.quadraticCurveTo(bx + 3.5, by - 3.5, bx + 7, by + wingY);
+        c.stroke();
+      }
+    }
+    c.restore();
+  }
+
+  // 1B. Full-Screen Underwater World (strictly below 0m waterline!)
+  c.save();
+  c.beginPath();
+  if (waterlineY > -14) {
+    c.moveTo(0, h);
+    c.lineTo(0, waterlineY);
+    for (let x = 0; x <= w + 18; x += 18) {
+      const px = Math.min(x, w);
+      const wy = waterlineY + Math.sin(px * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(px * 0.011 - (ts || 0) * 0.002) * 2.5;
+      c.lineTo(px, wy);
+    }
+    c.lineTo(w, h);
+    c.closePath();
+  } else {
+    c.rect(0, 0, w, h);
+  }
+  c.clip();
+
+  const pal = getOceanPalette(depthM);
+  const bg = c.createLinearGradient(0, waterTopY, 0, h);
+  bg.addColorStop(0, `rgb(${pal.top[0]}, ${pal.top[1]}, ${pal.top[2]})`);
+  bg.addColorStop(1, `rgb(${pal.bot[0]}, ${pal.bot[1]}, ${pal.bot[2]})`);
+  c.fillStyle = bg;
+  c.fillRect(0, waterTopY - 12, w, h - waterTopY + 12);
+
+  // 2. Volumetric Sunbeams descending from the waterline
+  if (depthM < 2200) {
+    const lightFactor = Math.pow(1 - depthM / 2200, 1.4);
+    c.save();
+    for (let i = 0; i < 7; i++) {
+      const rx = w * (0.04 + i * 0.16) + Math.sin((ts || 0) * 0.0007 + i * 1.3) * 28;
+      const beamW = 36 + (i % 3) * 24;
+      const rg = c.createLinearGradient(rx, waterTopY, rx + 70, h);
+      rg.addColorStop(0, `rgba(186, 240, 255, ${lightFactor * 0.22})`);
+      rg.addColorStop(0.55, `rgba(125, 211, 252, ${lightFactor * 0.07})`);
+      rg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      c.fillStyle = rg;
+      c.beginPath();
+      c.moveTo(rx - beamW * 0.4, waterTopY - 8);
+      c.lineTo(rx + beamW * 0.6, waterTopY - 8);
+      c.lineTo(rx + beamW * 2.2, h);
+      c.lineTo(rx - beamW * 0.2, h);
+      c.closePath();
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // 3. Deep Trench Canyon Walls on far left/right below 1,800m
+  if (depthM > 1800) {
+    const wallAlpha = Math.min(0.72, (depthM - 1800) / 3000);
+    const offset = (depthM * 0.18) % 160;
+    c.save();
+    c.fillStyle = `rgba(2, 5, 14, ${wallAlpha})`;
+    c.beginPath();
+    c.moveTo(0, 0);
+    for (let y = -160; y <= h + 160; y += 50) {
+      const rx = 32 + Math.sin((y + offset) * 0.03) * 24 + Math.cos((y + offset) * 0.07) * 14;
+      c.lineTo(rx, y - offset + 80);
+    }
+    c.lineTo(0, h + 160);
+    c.closePath();
+    c.fill();
+    c.beginPath();
+    c.moveTo(w, 0);
+    for (let y = -160; y <= h + 160; y += 50) {
+      const rx = w - (30 + Math.cos((y + offset) * 0.035) * 22 + Math.sin((y + offset) * 0.065) * 12);
+      c.lineTo(rx, y - offset + 80);
+    }
+    c.lineTo(w, h + 160);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  // 4. Parallax Sea Creature Silhouettes across the full screen
+  const sortedCreatures = [...da.creatures].sort((a, b) => a.layer - b.layer);
+  for (const cr of sortedCreatures) {
+    if (!state.settings.reducedMotion) {
+      cr.xFrac += cr.dir * cr.speed * 16;
+      if (cr.xFrac < -0.12) cr.xFrac = 1.12;
+      if (cr.xFrac > 1.12) cr.xFrac = -0.12;
+    }
+    const cy = diverY + (cr.depthM - depthM) * (pxPerMeter * (0.65 + cr.layer * 0.35));
+    if (cy < -80 || cy > h + 80) continue;
+    const cx = cr.xFrac * w;
+    const bob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0025 + cr.phase) * 5;
+    c.save();
+    c.translate(cx, cy + bob);
+    drawCreatureSilhouette(c, cr, ts || 0, depthRatio);
+    c.restore();
+  }
+
+  // 5. Marine Snow & Bioluminescent Plankton
+  if (!state.settings.reducedMotion && da.snow) {
+    c.save();
+    for (const sn of da.snow) {
+      sn.y -= sn.speed * scrollBoost * 2.0;
+      if (sn.y < 0) { sn.y = 1; sn.x = Math.random(); }
+      const sx = sn.x * w;
+      const sy = sn.y * h;
+      if (sn.glow && depthRatio > 0.35) {
+        c.fillStyle = depthRatio > 0.65 ? 'rgba(232, 121, 249, 0.55)' : 'rgba(45, 212, 191, 0.45)';
+      } else {
+        c.fillStyle = `rgba(226, 232, 240, ${0.22 - depthRatio * 0.08})`;
+      }
+      c.beginPath();
+      c.arc(sx, sy, sn.r, 0, Math.PI * 2);
+      c.fill();
+    }
+    c.restore();
+  }
+
+  // 6. Abundant Glossy Ambient Rising Bubbles
+  if (!state.settings.reducedMotion && da.bubbles) {
+    c.save();
+    for (const b of da.bubbles) {
+      b.y -= b.speed * scrollBoost * 1.8;
+      b.wobble += 0.038;
+      if (b.y < -0.05) { b.y = 1.05; b.x = Math.random(); }
+      const bx = b.x * w + Math.sin(b.wobble) * 4;
+      const by = b.y * h;
+      const alpha = b.alpha * (1 - depthRatio * 0.32);
+      c.beginPath();
+      c.arc(bx, by, b.r, 0, Math.PI * 2);
+      c.fillStyle = `rgba(186, 230, 253, ${alpha * 0.24})`;
+      c.fill();
+      c.strokeStyle = `rgba(224, 242, 254, ${alpha * 0.68})`;
+      c.lineWidth = 1;
+      c.stroke();
+      if (b.r > 2.4) {
+        c.beginPath();
+        c.arc(bx - b.r * 0.3, by - b.r * 0.3, b.r * 0.24, 0, Math.PI * 2);
+        c.fillStyle = `rgba(255, 255, 255, ${alpha * 0.85})`;
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  // 7. Deep-Sea Darkness Vignette
+  const diverX = w * 0.50 + (da.failRecoil ? da.failRecoil * 16 : 0);
+  const idleBob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.004) * 5;
+  const drawDiverY = diverY + idleBob + (da.failRecoil ? -Math.abs(da.failRecoil) * 12 : 0);
+
+  if (depthRatio > 0.2) {
+    const vigStrength = Math.min(0.86, (depthRatio - 0.2) * 1.15);
+    const vig = c.createRadialGradient(diverX, drawDiverY, 40, diverX, drawDiverY, Math.max(w, h) * 0.72);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.5, `rgba(1, 4, 14, ${vigStrength * 0.55})`);
+    vig.addColorStop(1, `rgba(0, 1, 6, ${vigStrength})`);
+    c.fillStyle = vig;
+    c.fillRect(0, 0, w, h);
+  }
+
+  c.restore(); // End underwater clip
+
+  // 7B. Animated Surface Wave Crests & Entry Splash Droplets
+  if (waterlineY > -18 && waterlineY < h + 18) {
+    c.save();
+    c.strokeStyle = 'rgba(186, 230, 253, 0.38)';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    for (let x = 0; x <= w + 18; x += 18) {
+      const px = Math.min(x, w);
+      const wy = waterlineY - 3 + Math.sin(px * 0.017 - (ts || 0) * 0.0028) * 4;
+      if (x === 0) c.moveTo(px, wy);
+      else c.lineTo(px, wy);
+    }
+    c.stroke();
+
+    c.strokeStyle = 'rgba(240, 249, 255, 0.85)';
+    c.lineWidth = 2.8;
+    c.beginPath();
+    for (let x = 0; x <= w + 18; x += 18) {
+      const px = Math.min(x, w);
+      const wy = waterlineY + Math.sin(px * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(px * 0.011 - (ts || 0) * 0.002) * 2.5;
+      if (x === 0) c.moveTo(px, wy);
+      else c.lineTo(px, wy);
+    }
+    c.stroke();
+
+    if (da.splashDrops && da.splashDrops.length > 0 && !state.settings.reducedMotion) {
+      for (let i = da.splashDrops.length - 1; i >= 0; i--) {
+        const sp = da.splashDrops[i];
+        sp.ox += sp.vx;
+        sp.oy += sp.vy;
+        sp.vy += 0.22;
+        sp.life -= sp.decay;
+        if (sp.life <= 0) { da.splashDrops.splice(i, 1); continue; }
+        c.fillStyle = `rgba(224, 242, 254, ${sp.life * 0.92})`;
+        c.beginPath();
+        c.arc(diverX + sp.ox, waterlineY + sp.oy, sp.r, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  // 8. Full-Screen Scrolling Depth Ruler on the Right Edge (during active dive/recap)
+  if (state.phase !== 'home') {
+    const firstMark = Math.floor((depthM - diverY / pxPerMeter) / 250) * 250;
+    const lastMark = depthM + (h - diverY) / pxPerMeter + 250;
+    c.save();
+    c.font = '700 11px "Space Mono", monospace';
+    c.textAlign = 'right';
+    for (let m = Math.max(0, firstMark); m <= lastMark; m += 250) {
+      const y = diverY + (m - depthM) * pxPerMeter;
+      if (y < 64 || y > h - 20) continue;
+      const isMajor = m % 1000 === 0;
+      c.strokeStyle = isMajor ? 'rgba(125, 211, 252, 0.42)' : 'rgba(148, 163, 184, 0.16)';
+      c.lineWidth = isMajor ? 1.5 : 1;
+      c.beginPath();
+      c.moveTo(w - (isMajor ? 62 : 26), y);
+      c.lineTo(w - 10, y);
+      c.stroke();
+      if (m % 500 === 0) {
+        c.fillStyle = isMajor ? 'rgba(224, 242, 254, 0.85)' : 'rgba(148, 163, 184, 0.55)';
+        c.fillText(`${m.toLocaleString()}m`, w - 12, y - 4);
+      }
+    }
+    c.restore();
+  }
+
+  // 9. Plunge Speed Streaks & Dense Bubble Wake
+  if (isPlunging && !state.settings.reducedMotion) {
+    const intensity = da.lastPts >= 100 ? 28 : da.lastPts >= 85 ? 20 : da.lastPts >= 60 ? 14 : 8;
+    c.save();
+    for (let i = 0; i < intensity; i++) {
+      const sx = (diverX - 160) + ((i * 47 + (ts || 0) * 0.14) % 320);
+      const sy = (drawDiverY + 100) - (((ts || 0) * 0.55 + i * 57) % (h * 0.85));
+      c.strokeStyle = da.lastPts >= 100
+        ? 'rgba(232, 121, 249, 0.55)'
+        : da.lastPts >= 85
+          ? 'rgba(251, 146, 60, 0.5)'
+          : 'rgba(186, 230, 253, 0.44)';
+      c.lineWidth = da.lastPts >= 85 ? 2.2 : 1.4;
+      c.beginPath();
+      c.moveTo(sx, sy);
+      c.lineTo(sx, sy - (22 + plungeVel * 1.8));
+      c.stroke();
+    }
+    c.restore();
+  }
+
+  if (da.plungeBubbles && da.plungeBubbles.length > 0 && !state.settings.reducedMotion) {
+    c.save();
+    for (let i = da.plungeBubbles.length - 1; i >= 0; i--) {
+      const pb = da.plungeBubbles[i];
+      pb.ox += pb.vx;
+      pb.oy += pb.vy;
+      pb.vy *= 0.985;
+      pb.life -= pb.decay;
+      if (pb.life <= 0) { da.plungeBubbles.splice(i, 1); continue; }
+      const bx = diverX + pb.ox;
+      const by = drawDiverY + pb.oy;
+      c.beginPath();
+      c.arc(bx, by, pb.r, 0, Math.PI * 2);
+      c.fillStyle = `rgba(${pb.tint}, ${pb.life * 0.3})`;
+      c.fill();
+      c.strokeStyle = `rgba(${pb.tint}, ${pb.life * 0.85})`;
+      c.lineWidth = 1.2;
+      c.stroke();
+      if (pb.r > 2.4) {
+        c.beginPath();
+        c.arc(bx - pb.r * 0.3, by - pb.r * 0.3, pb.r * 0.25, 0, Math.PI * 2);
+        c.fillStyle = `rgba(255, 255, 255, ${pb.life * 0.9})`;
+        c.fill();
+      }
+    }
+    c.restore();
+  }
+
+  // 10A. Boat & Angler Character floating on the 0m Ocean Surface!
+  const boatX = diverX - 54;
+  const boatWaveY = waterlineY + (state.settings.reducedMotion ? 0 : Math.sin(boatX * 0.02 + (ts || 0) * 0.0034) * 4.5);
+  const boatRock = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0024) * 0.07;
+  let rodTipX = diverX;
+  let rodTipY = -12;
+
+  if (waterlineY > -75 && waterlineY < h + 65) {
+    c.save();
+    c.translate(boatX, boatWaveY);
+    c.rotate(boatRock);
+    c.scale(1.15, 1.15);
+
+    c.fillStyle = '#92400e';
+    c.strokeStyle = '#f59e0b';
+    c.lineWidth = 1.4;
+    c.beginPath();
+    c.moveTo(-34, -4);
+    c.lineTo(36, -4);
+    c.quadraticCurveTo(30, 13, 14, 14);
+    c.lineTo(-18, 14);
+    c.quadraticCurveTo(-30, 12, -34, -4);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#38bdf8';
+    c.fillRect(-26, 0, 54, 3);
+
+    // Angler Character
+    c.fillStyle = '#6366f1';
+    c.beginPath();
+    c.roundRect(-10, -24, 18, 20, 6);
+    c.fill();
+    c.fillStyle = '#fde68a';
+    c.beginPath();
+    c.arc(0, -31, 8, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#0f172a';
+    c.beginPath();
+    c.arc(3.5, -31.5, 1.3, 0, Math.PI * 2);
+    c.fill();
+    // Headphones
+    c.strokeStyle = '#e2e8f0';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.arc(0, -32, 9, Math.PI * 1.1, Math.PI * 1.9);
+    c.stroke();
+    c.fillStyle = '#f472b6';
+    c.beginPath();
+    c.roundRect(-10, -34, 3.5, 6.5, 1.5);
+    c.roundRect(6.5, -34, 3.5, 6.5, 1.5);
+    c.fill();
+    // Bucket hat
+    c.fillStyle = '#0ea5e9';
+    c.beginPath();
+    c.ellipse(0, -37.5, 12, 3, 0, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.arc(0, -38, 7.5, Math.PI, 0);
+    c.fill();
+
+    // Arm & Arched Fishing Rod
+    c.strokeStyle = '#818cf8';
+    c.lineWidth = 4;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(4, -18);
+    c.lineTo(18, -22);
+    c.stroke();
+
+    const bend = (state.phase === 'recap' && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
+    c.strokeStyle = '#e2e8f0';
+    c.lineWidth = 2.4;
+    c.beginPath();
+    c.moveTo(15, -21);
+    c.quadraticCurveTo(36, -42 - (bend * 0.2), 48, -32 + bend);
+    c.stroke();
+    c.fillStyle = '#fbbf24';
+    c.beginPath();
+    c.arc(21, -24, 3.2, 0, Math.PI * 2);
+    c.fill();
+
+    const localTipX = 48 * 1.15;
+    const localTipY = (-32 + bend) * 1.15;
+    rodTipX = boatX + localTipX * Math.cos(boatRock) - localTipY * Math.sin(boatRock);
+    rodTipY = boatWaveY + localTipX * Math.sin(boatRock) + localTipY * Math.cos(boatRock);
+    c.restore();
+  } else {
+    rodTipX = diverX;
+    rodTipY = -8;
+  }
+
+  // 10B & 10C. Fishing Line, Hook, Lure & Caught Fish (shown during active play, reveal & recap)
+  if (state.phase !== 'home') {
+    const isShowingCatchAtBoat = state.phase === 'recap' && da.caughtFish && !da.reelActive;
+    const hookX = isShowingCatchAtBoat ? rodTipX : diverX;
+    const hookY = isShowingCatchAtBoat
+      ? Math.min(waterlineY - 4, rodTipY + 40 + (state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.005) * 3.5))
+      : (depthM < 10 ? waterlineY + 22 + idleBob * 0.4 : drawDiverY);
+
+    // Rising bubble wake behind hook
+    if (!state.settings.reducedMotion && hookY > waterlineY) {
+      c.save();
+      const wakeCount = isPlunging ? 20 : 8;
+      for (let i = 0; i < wakeCount; i++) {
+        const phase = (((ts || 0) * (isPlunging ? 0.16 : 0.05) + i * 21) % 115);
+        const bx = hookX + Math.sin((ts || 0) * 0.007 + i * 1.6) * (isPlunging ? 24 : 11);
+        const by = hookY - 14 - phase;
+        if (by < waterlineY) continue;
+        const br = Math.max(1.2, 4.8 - phase * 0.032);
+        const a = (1 - phase / 115);
+        c.beginPath();
+        c.arc(bx, by, br, 0, Math.PI * 2);
+        c.fillStyle = da.lastPts === 0 && da.activePlunge ? `rgba(251, 113, 133, ${a * 0.35})` : `rgba(186, 230, 253, ${a * 0.3})`;
+        c.fill();
+        c.strokeStyle = da.lastPts === 0 && da.activePlunge ? `rgba(251, 113, 133, ${a * 0.78})` : `rgba(224, 242, 254, ${a * 0.75})`;
+        c.lineWidth = 1;
+        c.stroke();
+      }
+      c.restore();
+    }
+
+    // Taut Fishing Line
+    c.save();
+    c.strokeStyle = depthRatio > 0.5 ? 'rgba(186, 230, 253, 0.7)' : 'rgba(241, 245, 249, 0.84)';
+    c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(rodTipX, rodTipY);
+    const midX = (rodTipX + hookX) * 0.5 + (isPlunging ? 0 : Math.sin((ts || 0) * 0.003) * 3.5);
+    const midY = (rodTipY + hookY) * 0.5;
+    c.quadraticCurveTo(midX, midY, hookX, hookY - 15);
+    c.stroke();
+    c.restore();
+
+    // Hook + Lure + Caught Fish
+    c.save();
+    c.translate(hookX, hookY);
+    const sway = isPlunging
+      ? Math.sin((ts || 0) * 0.025) * 0.06
+      : da.failRecoil
+        ? da.failRecoil * 0.45
+        : Math.sin((ts || 0) * 0.0032) * 0.1;
+    c.rotate(sway);
+
+    const auraColor = da.lastPts === 0 && da.activePlunge
+      ? 'rgba(244, 63, 94, 0.55)'
+      : (isShowingCatchAtBoat && da.caughtFish)
+        ? 'rgba(253, 224, 71, 0.6)'
+        : da.lastPts === 100
+          ? 'rgba(232, 121, 249, 0.68)'
+          : da.lastPts >= 85
+            ? 'rgba(251, 146, 60, 0.58)'
+            : 'rgba(56, 189, 248, 0.5)';
+    const aura = c.createRadialGradient(0, 0, 4, 0, 0, isPlunging || isShowingCatchAtBoat ? 56 : 36);
+    aura.addColorStop(0, auraColor);
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = aura;
+    c.beginPath();
+    c.arc(0, 0, isPlunging || isShowingCatchAtBoat ? 56 : 36, 0, Math.PI * 2);
+    c.fill();
+
+    c.fillStyle = da.lastPts === 0 && da.activePlunge
+      ? '#fb7185'
+      : da.lastPts === 100 ? '#e879f9' : da.lastPts >= 85 ? '#fb923c' : da.lastPts >= 60 ? '#2dd4bf' : '#38bdf8';
+    c.beginPath();
+    c.arc(0, -11, 7.5, 0, Math.PI * 2);
+    c.fill();
+    c.strokeStyle = '#f8fafc';
+    c.lineWidth = 1.6;
+    c.stroke();
+    c.fillStyle = '#040916';
+    c.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('♪', 0, -7.5);
+
+    c.strokeStyle = '#e2e8f0';
+    c.lineWidth = 3.2;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(0, -4);
+    c.lineTo(0, 14);
+    c.arc(8, 14, 8, Math.PI, 0, true);
+    c.lineTo(16, 8);
+    c.lineTo(12, 11.5);
+    c.stroke();
+
+    if (state.phase === 'recap' && da.caughtFish) {
+      const cf = da.caughtFish;
+      const wiggle = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.013) * 0.14;
+      const fishImg = getCatchCanvasImage(cf);
+      c.save();
+      c.translate(12, 18);
+      c.rotate(wiggle);
+      // Soft bioluminescent halo behind the actual stylized animal
+      const cGlow = c.createRadialGradient(0, 22, 4, 0, 22, 34);
+      cGlow.addColorStop(0, cf.color + '66');
+      cGlow.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = cGlow;
+      c.beginPath();
+      c.arc(0, 22, 34, 0, Math.PI * 2);
+      c.fill();
+      if (fishImg && fishImg.complete && fishImg.naturalWidth > 0) {
+        c.drawImage(fishImg, -30, -4, 60, 60);
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+
+  // 11. Screen Flash, Sonar Shockwaves & Outcome Particle Bursts
+  if (screenFlash.alpha > 0.005) {
+    c.fillStyle = `rgba(${screenFlash.color}, ${screenFlash.alpha})`;
+    c.fillRect(0, 0, w, h);
+    screenFlash.alpha *= 0.9;
+  }
+
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.r += (sw.maxR - sw.r) * 0.11 + 2;
+    sw.alpha *= 0.92;
+    c.beginPath();
+    c.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+    c.strokeStyle = `rgba(${sw.color}, ${sw.alpha})`;
+    c.lineWidth = sw.lw;
+    c.stroke();
+    if (sw.alpha < 0.02 || sw.r >= sw.maxR) shockwaves.splice(i, 1);
+  }
+
+  for (let i = burstParticles.length - 1; i >= 0; i--) {
+    const bp = burstParticles[i];
+    bp.x += bp.vx;
+    bp.y += bp.vy;
+    bp.vy += bp.gravity;
+    bp.vx *= 0.985;
+    bp.life -= bp.decay;
+    if (bp.life <= 0) { burstParticles.splice(i, 1); continue; }
+    c.save();
+    c.globalAlpha = Math.max(0, bp.life);
+    if (bp.glyph) {
+      c.font = `bold ${15 + bp.size * 1.8}px "Plus Jakarta Sans", sans-serif`;
+      c.fillStyle = bp.color;
+      c.fillText(bp.glyph, bp.x, bp.y);
+    } else {
+      c.beginPath();
+      c.arc(bp.x, bp.y, bp.size, 0, Math.PI * 2);
+      c.fillStyle = bp.color;
+      c.fill();
+    }
+    c.restore();
+  }
+
+  c.restore();
+  animFrameId = requestAnimationFrame(drawOcean);
+}
+
