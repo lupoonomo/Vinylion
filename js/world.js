@@ -3057,28 +3057,6 @@ function drawWorldStreet(ts) {
     }
 
     drawPaperPlane(c, planeX, planeY, tilt, bank, boostAmt, ts, da);
-
-    // Souvenir badge floating beside the plane on Recap
-    if (isRecapLanding && da.caughtFish) {
-      const cf = da.caughtFish;
-      const souvenirImg = getGKCatchCanvasImage(cf);
-      const bobS = reduced ? 0 : Math.sin((ts || 0) * 0.008) * 3.5;
-      const badgeAlpha = isRecapLanding && da.planeLandingStart ? Math.min(1, landingMix * 1.3) : 1;
-      c.save();
-      c.globalAlpha = badgeAlpha;
-      c.translate(planeX + 56, planeY - 6 + bobS);
-      const sGlow = c.createRadialGradient(0, 0, 4, 0, 0, 34);
-      sGlow.addColorStop(0, cf.color + '77');
-      sGlow.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = sGlow;
-      c.beginPath();
-      c.arc(0, 0, 34, 0, Math.PI * 2);
-      c.fill();
-      if (souvenirImg && souvenirImg.complete && souvenirImg.naturalWidth > 0) {
-        c.drawImage(souvenirImg, -26, -26, 52, 52);
-      }
-      c.restore();
-    }
   }
 
   // 11. Shared Outcome Flash, Shockwaves & Particle Bursts

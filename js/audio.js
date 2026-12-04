@@ -59,6 +59,15 @@ const SoundFX = (() => {
       } else if (pts === 100) {
         [523.25, 659.25, 783.99, 987.77, 1046.5].forEach((f, i) => playTone(f, 0.42, 'triangle', 0.085, i * 0.065));
       }
+    },
+    souvenir(rarity) {
+      if (rarity === 'Mythic' || rarity === 'Legendary') {
+        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, i) => playTone(f, 0.48, 'triangle', 0.08, i * 0.07));
+      } else if (rarity === 'Epic' || rarity === 'Rare') {
+        [440, 554.37, 659.25, 880].forEach((f, i) => playTone(f, 0.36, 'triangle', 0.075, i * 0.07));
+      } else {
+        [392, 493.88, 587.33].forEach((f, i) => playTone(f, 0.28, 'sine', 0.07, i * 0.07));
+      }
     }
   };
 })();

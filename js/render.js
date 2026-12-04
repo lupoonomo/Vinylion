@@ -685,8 +685,8 @@ function renderRecap() {
         <div class="mt-4 sm:mt-5 flex items-center justify-center gap-1.5 sm:gap-2 flex-wrap">${iconStrip}</div>
 
         ${dive.caughtFish ? `
-          <div class="mt-5 max-w-md mx-auto p-4 rounded-2xl bg-slate-900/80 border border-sky-400/30 text-left flex items-center gap-4 shadow-lg">
-            <div class="w-16 h-16 rounded-2xl bg-slate-950/90 border border-sky-400/30 flex items-center justify-center p-1.5 shrink-0 shadow-inner">
+          <button id="inspectSouvenirBtn" type="button" class="mt-5 w-full max-w-md mx-auto p-4 rounded-2xl bg-slate-900/80 hover:bg-slate-900 border border-sky-400/30 hover:border-amber-300/60 text-left flex items-center gap-4 shadow-lg transition-all group cursor-pointer">
+            <div class="w-16 h-16 rounded-2xl bg-slate-950/90 border border-sky-400/30 group-hover:border-amber-300/50 flex items-center justify-center p-1.5 shrink-0 shadow-inner transition-colors">
               ${getActiveCatchSVG(dive.caughtFish, 'w-13 h-13')}
             </div>
             <div class="min-w-0 flex-1">
@@ -696,8 +696,12 @@ function renderRecap() {
               </div>
               <div class="font-display text-lg font-extrabold text-white mt-0.5 truncate">${dive.caughtFish.name}</div>
               <div class="text-xs text-slate-300 mt-0.5">${dive.caughtFish.desc}</div>
+              <div class="text-[11px] font-semibold text-amber-300/90 mt-1 flex items-center gap-1">
+                <span>Tap to view ${world ? 'souvenir' : 'catch'} showcase</span>
+                <span aria-hidden="true">✦</span>
+              </div>
             </div>
-          </div>
+          </button>
         ` : ''}
 
         <div class="mt-5 sm:mt-6 flex flex-col sm:flex-row sm:flex-wrap justify-center gap-2 sm:gap-2.5">
@@ -895,6 +899,13 @@ function attachRevealListeners() {
 }
 
 function attachRecapListeners() {
+  document.getElementById('inspectSouvenirBtn')?.addEventListener('click', () => {
+    const dive = state.activeDive;
+    if (dive && dive.caughtFish) {
+      const totalMeters = getResultsMeters(dive.results);
+      openSouvenirRevealModal(dive.caughtFish, { isNew: false, meters: totalMeters });
+    }
+  });
   document.getElementById('copyShareBtn')?.addEventListener('click', () => {
     copyTextToClipboard(buildShareText(state.activeDive));
   });
@@ -917,8 +928,122 @@ function attachRecapListeners() {
 }
 
 // =========================================================================
-// Modals: How to Play, Stats, Settings
+// Modals: Souvenir Reveal, How to Play, Stats, Settings
 // =========================================================================
+function openSouvenirRevealModal(caught, opts = {}) {
+  if (!caught) return;
+  const world = isWorldTheme();
+  const themeStats = getThemeStats();
+  const catalog = getActiveCatchCatalog();
+  const collectedTotal = Object.keys(themeStats.caughtSpecies || {}).length;
+  const countOwned = (themeStats.caughtSpecies || {})[caught.id] || 1;
+  const isNew = Boolean(opts.isNew);
+  const meters = typeof opts.meters === 'number' ? opts.meters : state.targetDepthMeters;
+  const isHighTier = caught.rarity === 'Legendary' || caught.rarity === 'Mythic' || caught.rarity === 'Epic';
+  const accent = caught.color || '#fde047';
+
+  const sparkles = [
+    { top: '12%', left: '16%', delay: '0s', char: '✦', size: 'text-base' },
+    { top: '18%', left: '82%', delay: '0.35s', char: '★', size: 'text-sm' },
+    { top: '34%', left: '10%', delay: '0.7s', char: '✧', size: 'text-xs' },
+    { top: '30%', left: '88%', delay: '0.2s', char: '✦', size: 'text-lg' },
+    { top: '62%', left: '14%', delay: '0.5s', char: '★', size: 'text-sm' },
+    { top: '66%', left: '84%', delay: '0.85s', char: '✧', size: 'text-base' },
+    { top: '78%', left: '24%', delay: '0.15s', char: '✦', size: 'text-xs' },
+    { top: '76%', left: '74%', delay: '0.6s', char: '★', size: 'text-sm' }
+  ];
+
+  openModal(`
+    <div class="relative text-center pt-1 pb-2 overflow-hidden">
+      <!-- Top Eyebrow & Discovery Badge -->
+      <div class="flex items-center justify-center gap-2 flex-wrap">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono-num font-bold uppercase tracking-widest border bg-slate-900/90 text-amber-200 border-amber-300/40 shadow">
+          <span class="w-1.5 h-1.5 rounded-full animate-pulse" style="background:${accent}"></span>
+          ${world ? 'Souvenir Discovered!' : 'Deep-Sea Catch!'}
+        </span>
+        ${isNew ? `
+          <span class="px-2.5 py-1 rounded-full text-[10px] font-mono-num font-extrabold uppercase tracking-wider bg-emerald-400/20 text-emerald-200 border border-emerald-300/50 shadow">
+            New Discovery!
+          </span>
+        ` : ''}
+      </div>
+
+      <!-- Hero Showcase Stage with Rays, Rings & Sparkles -->
+      <div class="relative mx-auto mt-4 w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+        <!-- Soft radial glow -->
+        <div class="absolute inset-4 rounded-full blur-2xl opacity-55 pointer-events-none" style="background: radial-gradient(circle, ${accent} 0%, transparent 70%)"></div>
+
+        <!-- Rotating conic light rays -->
+        <div class="souvenir-rays absolute left-1/2 top-1/2 w-60 h-60 sm:w-64 sm:h-64 rounded-full pointer-events-none opacity-45"
+          style="background: repeating-conic-gradient(from 0deg, ${accent}33 0deg 14deg, transparent 14deg 36deg); -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 70%); mask-image: radial-gradient(circle, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 70%);"></div>
+
+        <!-- Expanding halo rings -->
+        <div class="souvenir-ring absolute left-1/2 top-1/2 w-32 h-32 rounded-full border-2 pointer-events-none" style="border-color:${accent}88"></div>
+        <div class="souvenir-ring absolute left-1/2 top-1/2 w-32 h-32 rounded-full border pointer-events-none" style="border-color:#fde04788; animation-delay: 0.85s;"></div>
+
+        <!-- Floating sparkles -->
+        ${sparkles.map(sp => `
+          <span class="souvenir-sparkle absolute pointer-events-none select-none font-bold ${sp.size}"
+            style="top:${sp.top}; left:${sp.left}; color:${accent}; animation-delay:${sp.delay}; text-shadow: 0 0 10px ${accent};">${sp.char}</span>
+        `).join('')}
+
+        <!-- Center circular pedestal + big SVG illustration -->
+        <div class="souvenir-pop relative z-10 w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-slate-950/85 border-2 flex items-center justify-center p-4 shadow-2xl"
+          style="border-color:${accent}99; box-shadow: 0 0 42px ${accent}55, inset 0 0 28px ${accent}22;">
+          <div class="souvenir-float flex items-center justify-center">
+            ${getActiveCatchSVG(caught, 'w-28 h-28 sm:w-32 sm:h-32 drop-shadow-[0_10px_18px_rgba(2,6,23,0.75)]')}
+          </div>
+        </div>
+      </div>
+
+      <!-- Rarity & Name -->
+      <div class="mt-2 flex items-center justify-center gap-2">
+        <span class="text-xs font-mono-num font-extrabold uppercase tracking-wider px-3 py-1 rounded-full border ${RARITY_STYLES[caught.rarity] || ''}">
+          ${caught.rarity} ${world ? 'Souvenir' : 'Catch'}
+        </span>
+      </div>
+
+      <h2 class="mt-2.5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight ${
+        isHighTier ? 'holo-text bg-gradient-to-r from-amber-200 via-white to-sky-300 bg-clip-text text-transparent' : 'text-white'
+      }">
+        ${caught.name}
+      </h2>
+
+      <p class="mt-2 text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
+        ${caught.desc}
+      </p>
+
+      <!-- Distance & Collection Stats -->
+      <div class="mt-4 grid grid-cols-3 gap-2 max-w-sm mx-auto text-center">
+        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="font-mono-num text-sm font-bold text-sky-300">${meters.toLocaleString()}m</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">${world ? 'Flight' : 'Depth'}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="font-mono-num text-sm font-bold text-amber-300">${collectedTotal} / ${catalog.length}</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">${world ? 'Wonders' : 'Species'}</div>
+        </div>
+        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div class="font-mono-num text-sm font-bold text-emerald-300">×${countOwned}</div>
+          <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">Found</div>
+        </div>
+      </div>
+
+      <button id="souvenirCollectBtn" type="button" class="mt-5 w-full py-3.5 rounded-xl font-bold text-sm sm:text-base btn-neon text-slate-950 tracking-wide">
+        ${world ? 'Claim Souvenir & View Scorecard' : 'Keep Catch & View Scorecard'}
+      </button>
+    </div>
+  `);
+
+  document.getElementById('souvenirCollectBtn')?.addEventListener('click', closeModal);
+  if (typeof triggerSouvenirEffect === 'function') {
+    triggerSouvenirEffect(caught);
+  }
+  if (typeof SoundFX !== 'undefined' && typeof SoundFX.souvenir === 'function') {
+    SoundFX.souvenir(caught.rarity);
+  }
+}
+
 function openHowToModal() {
   const world = isWorldTheme();
   if (world) {

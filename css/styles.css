@@ -266,8 +266,51 @@ body.theme-world #brandIconWrap svg {
 .reduced-motion .rarity-pop,
 .reduced-motion .rarity-wobble,
 .reduced-motion .holo-text,
-.reduced-motion .burst-ring {
+.reduced-motion .burst-ring,
+.reduced-motion .souvenir-rays,
+.reduced-motion .souvenir-pop,
+.reduced-motion .souvenir-float,
+.reduced-motion .souvenir-ring,
+.reduced-motion .souvenir-sparkle {
   animation: none !important;
+}
+@keyframes souvenirSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes souvenirPop {
+  0% { opacity: 0; transform: scale(0.32) rotate(-10deg) translateY(18px); filter: blur(4px); }
+  58% { opacity: 1; transform: scale(1.12) rotate(3deg) translateY(-4px); filter: blur(0); }
+  80% { transform: scale(0.96) rotate(-1.5deg) translateY(1px); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg) translateY(0); }
+}
+@keyframes souvenirFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+@keyframes souvenirRingExpand {
+  0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.42); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); }
+}
+@keyframes souvenirSparkle {
+  0% { opacity: 0; transform: translateY(10px) scale(0.3) rotate(0deg); }
+  30% { opacity: 1; transform: translateY(-8px) scale(1.15) rotate(25deg); }
+  100% { opacity: 0; transform: translateY(-42px) scale(0.2) rotate(75deg); }
+}
+.souvenir-rays {
+  animation: souvenirSpin 20s linear infinite;
+}
+.souvenir-pop {
+  animation: souvenirPop 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.souvenir-float {
+  animation: souvenirFloat 3.2s ease-in-out 0.7s infinite;
+}
+.souvenir-ring {
+  animation: souvenirRingExpand 1.7s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+.souvenir-sparkle {
+  animation: souvenirSparkle 1.8s ease-out infinite;
 }
 .tier-100 { background: linear-gradient(135deg, #7c3aed, #ec4899); color: #fff; border-color: rgba(236, 72, 153, 0.5); }
 .tier-85  { background: linear-gradient(135deg, #be123c, #f97316); color: #fff; border-color: rgba(249, 115, 22, 0.5); }

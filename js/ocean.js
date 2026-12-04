@@ -341,6 +341,45 @@ function triggerOutcomeEffect(pts) {
   }
 }
 
+function triggerSouvenirEffect(caught) {
+  if (state.settings.reducedMotion || !caught) return;
+  const cx = window.innerWidth * 0.5;
+  const cy = window.innerHeight * 0.45;
+  const rarityRgb = {
+    Common: '148, 163, 184',
+    Uncommon: '56, 189, 248',
+    Rare: '45, 212, 191',
+    Epic: '251, 146, 60',
+    Legendary: '232, 121, 249',
+    Mythic: '253, 224, 71'
+  };
+  const rgb = rarityRgb[caught.rarity] || '253, 224, 71';
+  const count = (caught.rarity === 'Mythic' || caught.rarity === 'Legendary') ? 84 : (caught.rarity === 'Epic' || caught.rarity === 'Rare') ? 62 : 44;
+  const palette = [caught.color || '#38bdf8', '#fde047', '#f472b6', '#38bdf8', '#ffffff'];
+  const glyphs = ['★', '✦', '✧', '◆'];
+
+  screenFlash = { color: rgb, alpha: 0.22 };
+  shockwaves.push({ x: cx, y: cy, r: 28, maxR: 520, color: rgb, alpha: 0.85, lw: 3.5 });
+  shockwaves.push({ x: cx, y: cy, r: 10, maxR: 380, color: '253, 224, 71', alpha: 0.7, lw: 2.2 });
+
+  for (let i = 0; i < count; i++) {
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const speed = 2.6 + Math.random() * 7.8;
+    burstParticles.push({
+      x: cx,
+      y: cy,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 1.8,
+      gravity: 0.075,
+      size: 3.4 + Math.random() * 4.6,
+      color: palette[i % palette.length],
+      glyph: i % 2 === 0 ? glyphs[i % glyphs.length] : null,
+      life: 1,
+      decay: 0.01 + Math.random() * 0.012
+    });
+  }
+}
+
 function triggerDivePlunge(fromMeters, toMeters, pts) {
   const da = state.diverAnim;
   const world = typeof isWorldTheme === 'function' && isWorldTheme();

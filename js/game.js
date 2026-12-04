@@ -75,8 +75,18 @@ function getPromptById(id) {
   return DAILY_PROMPTS.find(p => p.id === id) || PROMPTS.find(p => p.id === id);
 }
 
+let souvenirPopupTimer = null;
+
+function clearSouvenirPopupTimer() {
+  if (souvenirPopupTimer) {
+    clearTimeout(souvenirPopupTimer);
+    souvenirPopupTimer = null;
+  }
+}
+
 function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   clearTimer();
+  clearSouvenirPopupTimer();
   SoundFX.start();
   state.activeDive = {
     id,
@@ -414,6 +424,7 @@ function finishDive() {
   const caughtFish = pickActiveCatch(totalMeters);
   dive.caughtFish = caughtFish;
   if (!themeStats.caughtSpecies) themeStats.caughtSpecies = {};
+  const isNewDiscovery = !themeStats.caughtSpecies[caughtFish.id];
   themeStats.caughtSpecies[caughtFish.id] = (themeStats.caughtSpecies[caughtFish.id] || 0) + 1;
 
   if (dive.mode === 'daily' || dive.mode === 'archive') {
@@ -451,6 +462,14 @@ function finishDive() {
   else if (totalPts >= 350) triggerOutcomeEffect(85);
   else if (totalPts >= 250) triggerOutcomeEffect(60);
   render();
+
+  clearSouvenirPopupTimer();
+  souvenirPopupTimer = setTimeout(() => {
+    souvenirPopupTimer = null;
+    if (state.phase === 'recap' && state.activeDive === dive && caughtFish) {
+      openSouvenirRevealModal(caughtFish, { isNew: isNewDiscovery, meters: totalMeters });
+    }
+  }, state.settings.reducedMotion ? 40 : 620);
 }
 
 function buildShareText(dive) {
