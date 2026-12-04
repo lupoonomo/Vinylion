@@ -63,7 +63,7 @@ function tickDailyResetClock() {
     activeLocalDateKey = currentKey;
     if (state.phase === 'home') {
       render();
-      showToast('New Daily Dive is ready!', 'info');
+      showToast(isWorldTheme() ? 'New Daily Flight is ready!' : 'New Daily Dive is ready!', 'info');
     }
   }
 }

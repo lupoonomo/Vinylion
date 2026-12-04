@@ -69,6 +69,9 @@ function clearTimer() {
 }
 
 function getPromptById(id) {
+  if (isWorldTheme()) {
+    return GK_DAILY_PROMPTS.find(p => p.id === id) || GK_PROMPTS.find(p => p.id === id);
+  }
   return DAILY_PROMPTS.find(p => p.id === id) || PROMPTS.find(p => p.id === id);
 }
 
@@ -102,10 +105,12 @@ function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
 }
 
 function startDailyDive(archiveIdx = 0) {
-  const archive = getDailyArchive(7);
+  const archive = getActiveDailyArchive(7);
   const d = archive[archiveIdx];
-  const existing = state.completedDives[d.id];
+  const completedMap = getThemeCompleted();
+  const existing = completedMap[d.id];
   const prompts = d.promptIds.map(getPromptById).filter(Boolean);
+  const prefix = isWorldTheme() ? 'Flight' : 'Dive';
   if (existing) {
     // Show saved recap directly
     clearTimer();
@@ -113,7 +118,7 @@ function startDailyDive(archiveIdx = 0) {
       id: d.id,
       dateKey: d.dateKey,
       title: d.title,
-      subtitle: `Dive #${d.number} · ${d.dateLabel}`,
+      subtitle: `${prefix} #${d.number} · ${d.dateLabel}`,
       mode: archiveIdx === 0 ? 'daily' : 'archive',
       prompts,
       index: prompts.length,
@@ -121,11 +126,12 @@ function startDailyDive(archiveIdx = 0) {
     };
     state.phase = 'recap';
     state.targetDepthMeters = existing.score * 10;
-    const savedCatch = existing.catchId ? CATCH_CATALOG.find(f => f.id === existing.catchId) : pickCatchForDepth(existing.score * 10);
+    const catalog = getActiveCatchCatalog();
+    const savedCatch = existing.catchId ? catalog.find(f => f.id === existing.catchId) : pickActiveCatch(existing.score * 10);
     state.activeDive.caughtFish = savedCatch;
     state.diverAnim.caughtFish = savedCatch;
     state.diverAnim.reelActive = false;
-    state.diverAnim.displayDepth = 0;
+    state.diverAnim.displayDepth = isWorldTheme() ? existing.score * 10 : 0;
     render();
     return;
   }
@@ -133,7 +139,7 @@ function startDailyDive(archiveIdx = 0) {
     id: d.id,
     dateKey: d.dateKey,
     title: d.title,
-    subtitle: `Dive #${d.number} · ${d.dateLabel}`,
+    subtitle: `${prefix} #${d.number} · ${d.dateLabel}`,
     mode: archiveIdx === 0 ? 'daily' : 'archive',
     prompts
   });
@@ -141,10 +147,11 @@ function startDailyDive(archiveIdx = 0) {
 
 function startUnlimitedDive() {
   const picked = drawNonRepeatingPrompts(7);
+  const deck = getThemeUnlimitedDeck();
   startDive({
     id: 'unlimited-' + Date.now(),
-    title: 'Unlimited Dive',
-    subtitle: `7 fresh prompts (${state.unlimitedDeck.length} unseen left in deck)`,
+    title: isWorldTheme() ? 'Unlimited Flight' : 'Unlimited Dive',
+    subtitle: `7 fresh prompts (${deck.length} unseen left in deck)`,
     mode: 'unlimited',
     prompts: picked
   });
@@ -155,11 +162,11 @@ function getPackPrompts(packMeta) {
   if (Array.isArray(packMeta.promptIds) && packMeta.promptIds.length > 0) {
     return packMeta.promptIds.map(getPromptById).filter(Boolean);
   }
-  return PROMPTS.filter(p => p.pack === packMeta.id);
+  return getActivePrompts().filter(p => p.pack === packMeta.id);
 }
 
 function startPackDive(packId) {
-  const packMeta = PACKS.find(p => p.id === packId);
+  const packMeta = getActivePacks().find(p => p.id === packId);
   const pool = getPackPrompts(packMeta);
   const packPrompts = fisherYatesShuffle(pool).slice(0, 7);
   startDive({
@@ -370,34 +377,36 @@ function finishDive() {
   state.targetDepthMeters = totalPts * 10;
 
   // Update stats
-  state.stats.divesCompleted += 1;
-  state.stats.totalPoints += totalPts;
-  if (totalPts > state.stats.bestScore) state.stats.bestScore = totalPts;
+  const themeStats = getThemeStats();
+  const completedMap = getThemeCompleted();
+  themeStats.divesCompleted += 1;
+  themeStats.totalPoints += totalPts;
+  if (totalPts > themeStats.bestScore) themeStats.bestScore = totalPts;
   for (const r of dive.results) {
-    state.stats.tierCounts[r.pts] = (state.stats.tierCounts[r.pts] || 0) + 1;
+    themeStats.tierCounts[r.pts] = (themeStats.tierCounts[r.pts] || 0) + 1;
   }
 
-  if (dive.mode === 'daily' && !state.completedDives[dive.id]) {
+  if (dive.mode === 'daily' && !completedMap[dive.id]) {
     const todayKey = dive.dateKey || getLocalDateKey();
     const now = new Date();
     const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
     const prevKey = getLocalDateKey(yesterday);
-    const prevDive = getDailyDiveForDate(yesterday);
-    const playedYesterday = state.stats.lastDailyDateKey === prevKey || Boolean(state.completedDives[prevDive.id]);
+    const prevDive = getActiveDailyDiveForDate(yesterday);
+    const playedYesterday = themeStats.lastDailyDateKey === prevKey || Boolean(completedMap[prevDive.id]);
 
-    if (state.stats.lastDailyDateKey !== todayKey) {
-      state.stats.streak = playedYesterday ? (state.stats.streak || 0) + 1 : 1;
-      state.stats.lastDailyDateKey = todayKey;
+    if (themeStats.lastDailyDateKey !== todayKey) {
+      themeStats.streak = playedYesterday ? (themeStats.streak || 0) + 1 : 1;
+      themeStats.lastDailyDateKey = todayKey;
     }
   }
 
-  const caughtFish = pickCatchForDepth(totalPts * 10);
+  const caughtFish = pickActiveCatch(totalPts * 10);
   dive.caughtFish = caughtFish;
-  if (!state.stats.caughtSpecies) state.stats.caughtSpecies = {};
-  state.stats.caughtSpecies[caughtFish.id] = (state.stats.caughtSpecies[caughtFish.id] || 0) + 1;
+  if (!themeStats.caughtSpecies) themeStats.caughtSpecies = {};
+  themeStats.caughtSpecies[caughtFish.id] = (themeStats.caughtSpecies[caughtFish.id] || 0) + 1;
 
   if (dive.mode === 'daily' || dive.mode === 'archive') {
-    state.completedDives[dive.id] = {
+    completedMap[dive.id] = {
       score: totalPts,
       results: dive.results,
       catchId: caughtFish.id,
@@ -407,14 +416,20 @@ function finishDive() {
   savePersisted();
   state.phase = 'recap';
 
-  // Trigger animated reel-in from final depth back up to the boat at 0m!
   state.diverAnim.caughtFish = caughtFish;
-  state.diverAnim.fromDepth = totalPts * 10;
-  state.diverAnim.toDepth = 0;
-  state.diverAnim.reelStart = performance.now();
-  state.diverAnim.reelActive = !state.settings.reducedMotion;
-  if (state.settings.reducedMotion) {
-    state.diverAnim.displayDepth = 0;
+  if (isWorldTheme()) {
+    // Paper plane glides smoothly onto its landing plaza at final distance
+    state.diverAnim.reelActive = false;
+    state.diverAnim.displayDepth = totalPts * 10;
+  } else {
+    // Trigger animated reel-in from final depth back up to the boat at 0m!
+    state.diverAnim.fromDepth = totalPts * 10;
+    state.diverAnim.toDepth = 0;
+    state.diverAnim.reelStart = performance.now();
+    state.diverAnim.reelActive = !state.settings.reducedMotion;
+    if (state.settings.reducedMotion) {
+      state.diverAnim.displayDepth = 0;
+    }
   }
 
   if (totalPts >= 450) triggerOutcomeEffect(100);
@@ -425,9 +440,20 @@ function finishDive() {
 
 function buildShareText(dive) {
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
-  const rank = getRankInfo(totalPts);
-  const emojis = dive.results.map(r => TIERS[r.pts].emoji).join('');
+  const rank = getActiveRankInfo(totalPts);
+  const tiers = getActiveTiers();
+  const emojis = dive.results.map(r => tiers[r.pts].emoji).join('');
   const pct = computePercentile(totalPts);
+  if (isWorldTheme()) {
+    const catchLine = dive.caughtFish ? `Souvenir: ${dive.caughtFish.emoji} ${dive.caughtFish.name} (${dive.caughtFish.rarity})` : '';
+    return [
+      `✈️ ATLASION — ${dive.title}`,
+      `${emojis}`,
+      `Distance: ${(totalPts * 10).toLocaleString()}m (${totalPts}/700 pts)`,
+      catchLine,
+      `Rank: ${rank.rank} · Outflew ${pct}% of explorers`
+    ].filter(Boolean).join('\n');
+  }
   const catchLine = dive.caughtFish ? `Catch: ${dive.caughtFish.emoji} ${dive.caughtFish.name} (${dive.caughtFish.rarity})` : '';
   return [
     `🎣 VINYLION — ${dive.title}`,

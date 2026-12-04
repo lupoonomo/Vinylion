@@ -317,6 +317,7 @@ function triggerOutcomeEffect(pts) {
   if (pts >= 85) {
     shockwaves.push({ x: cx, y: cy, r: 8, maxR: 360, color: '253, 224, 71', alpha: 0.65, lw: 2.5 });
   }
+  const glyphs = (typeof isWorldTheme === 'function' && isWorldTheme()) ? ['★', '✦', '✈', '◆'] : notes;
   for (let i = 0; i < cfg.count; i++) {
     const angle = (Math.PI * 2 * i) / cfg.count + (Math.random() - 0.5) * 0.45;
     const speed = (pts >= 85 ? 3.5 : 2.2) + Math.random() * (pts >= 85 ? 8.2 : 4.8);
@@ -328,7 +329,7 @@ function triggerOutcomeEffect(pts) {
       gravity: 0.08,
       size: 3.2 + Math.random() * 4.8,
       color: cfg.colors[i % cfg.colors.length],
-      glyph: i % 3 === 0 ? notes[i % notes.length] : (pts === 100 && i % 5 === 0 ? '★' : null),
+      glyph: i % 3 === 0 ? glyphs[i % glyphs.length] : (pts === 100 && i % 5 === 0 ? '★' : null),
       life: 1,
       decay: 0.011 + Math.random() * 0.013
     });
@@ -1072,6 +1073,12 @@ function drawCreatureSilhouette(c, cr, ts, depthRatio) {
 let animFrameId = null;
 let lastOceanTs = 0;
 function drawOcean(ts) {
+  if (typeof isWorldTheme === 'function' && isWorldTheme() && typeof drawWorldStreet === 'function') {
+    if (ts) lastOceanTs = ts;
+    drawWorldStreet(ts);
+    animFrameId = requestAnimationFrame(drawOcean);
+    return;
+  }
   const dt = lastOceanTs && ts ? Math.min(50, Math.max(0, ts - lastOceanTs)) : 16;
   if (ts) lastOceanTs = ts;
   initDiveCreatures();

@@ -83,7 +83,8 @@ function evaluateAnswer(promptObj, userInput) {
 
 // Deterministic pseudo-percentage for how many players picked an answer
 function getAnswerPickPct(promptId, canonical, pts) {
-  const tier = TIERS[pts];
+  const tiers = typeof getActiveTiers === 'function' ? getActiveTiers() : TIERS;
+  const tier = tiers[pts];
   if (!tier || pts === 0) return 0;
   let hash = 0;
   const key = promptId + ':' + canonical;

@@ -3,6 +3,18 @@
 // =========================================================================
 const STORAGE_KEY = 'vinylion_state_v1';
 
+function createEmptyStats() {
+  return {
+    divesCompleted: 0,
+    streak: 0,
+    lastDailyDateKey: null,
+    bestScore: 0,
+    totalPoints: 0,
+    tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 },
+    caughtSpecies: {}
+  };
+}
+
 function loadPersisted() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -18,7 +30,11 @@ function savePersisted() {
       stats: state.stats,
       completedDives: state.completedDives,
       unlimitedDeck: state.unlimitedDeck,
-      lastPlayedIds: state.lastPlayedIds
+      lastPlayedIds: state.lastPlayedIds,
+      gkStats: state.gkStats,
+      gkCompletedDives: state.gkCompletedDives,
+      gkUnlimitedDeck: state.gkUnlimitedDeck,
+      gkLastPlayedIds: state.gkLastPlayedIds
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch (e) {}
@@ -28,7 +44,7 @@ const saved = loadPersisted();
 
 const state = {
   view: 'daily', // 'daily' | 'unlimited' | 'packs' | 'archive'
-  packFilter: 'All', // 'All' | 'Genre-Based' | 'Era-Based' | 'Video Game' | 'Classic'
+  packFilter: 'All',
   phase: 'home', // 'home' | 'playing' | 'round_reveal' | 'recap'
   activeDive: null, // { id, title, subtitle, mode, prompts: [...], index: 0, results: [...] }
   timeLeft: 25,
@@ -51,20 +67,96 @@ const state = {
   },
   expandedPromptIdx: null,
   pendingConfirmation: null, // { userInput, timedOut, suggestions: [{ canonical, pts }] }
-  settings: Object.assign({ sound: true, timed: true, reducedMotion: false }, saved?.settings || {}),
-  stats: Object.assign({
-    divesCompleted: 0,
-    streak: 0,
-    lastDailyDateKey: null,
-    bestScore: 0,
-    totalPoints: 0,
-    tierCounts: { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 },
-    caughtSpecies: {}
-  }, saved?.stats || {}),
+  settings: Object.assign({ sound: true, timed: true, reducedMotion: false, theme: 'music' }, saved?.settings || {}),
+  stats: Object.assign(createEmptyStats(), saved?.stats || {}),
   completedDives: saved?.completedDives || {}, // keyed by diveId -> { score, results, date }
   unlimitedDeck: Array.isArray(saved?.unlimitedDeck) ? saved.unlimitedDeck : [],
-  lastPlayedIds: Array.isArray(saved?.lastPlayedIds) ? saved.lastPlayedIds : []
+  lastPlayedIds: Array.isArray(saved?.lastPlayedIds) ? saved.lastPlayedIds : [],
+  gkStats: Object.assign(createEmptyStats(), saved?.gkStats || {}),
+  gkCompletedDives: saved?.gkCompletedDives || {},
+  gkUnlimitedDeck: Array.isArray(saved?.gkUnlimitedDeck) ? saved.gkUnlimitedDeck : [],
+  gkLastPlayedIds: Array.isArray(saved?.gkLastPlayedIds) ? saved.gkLastPlayedIds : []
 };
+
+function isWorldTheme() {
+  return state.settings.theme === 'world';
+}
+
+function getActivePrompts() {
+  return isWorldTheme() ? GK_PROMPTS : PROMPTS;
+}
+
+function getActiveDailyPrompts() {
+  return isWorldTheme() ? GK_DAILY_PROMPTS : DAILY_PROMPTS;
+}
+
+function getActivePacks() {
+  return isWorldTheme() ? GK_PACKS : PACKS;
+}
+
+function getActiveTiers() {
+  return isWorldTheme() ? GK_TIERS : TIERS;
+}
+
+function getActiveRankInfo(totalPts) {
+  return isWorldTheme() ? getGKRankInfo(totalPts) : getRankInfo(totalPts);
+}
+
+function getActiveCatchCatalog() {
+  return isWorldTheme() ? GK_CATCH_CATALOG : CATCH_CATALOG;
+}
+
+function pickActiveCatch(meters) {
+  return isWorldTheme() ? pickGKCatchForDepth(meters) : pickCatchForDepth(meters);
+}
+
+function getActiveCatchSVG(item, sizeClass = 'w-12 h-12') {
+  return isWorldTheme() ? getGKCatchSVG(item, sizeClass) : getCatchSVG(item, sizeClass);
+}
+
+function getActiveDailyArchive(days = 7) {
+  return isWorldTheme() ? getGKDailyArchive(days) : getDailyArchive(days);
+}
+
+function getActiveDailyDiveForDate(dt, isToday = false) {
+  return isWorldTheme() ? getGKDailyDiveForDate(dt, isToday) : getDailyDiveForDate(dt, isToday);
+}
+
+function getThemeStats() {
+  return isWorldTheme() ? state.gkStats : state.stats;
+}
+
+function setThemeStats(nextStats) {
+  if (isWorldTheme()) state.gkStats = nextStats;
+  else state.stats = nextStats;
+}
+
+function getThemeCompleted() {
+  return isWorldTheme() ? state.gkCompletedDives : state.completedDives;
+}
+
+function setThemeCompleted(nextMap) {
+  if (isWorldTheme()) state.gkCompletedDives = nextMap;
+  else state.completedDives = nextMap;
+}
+
+function getThemeUnlimitedDeck() {
+  return isWorldTheme() ? state.gkUnlimitedDeck : state.unlimitedDeck;
+}
+
+function setThemeUnlimitedDeck(arr) {
+  if (isWorldTheme()) state.gkUnlimitedDeck = arr;
+  else state.unlimitedDeck = arr;
+}
+
+function getThemeLastPlayedIds() {
+  return isWorldTheme() ? state.gkLastPlayedIds : state.lastPlayedIds;
+}
+
+function setThemeLastPlayedIds(arr) {
+  if (isWorldTheme()) state.gkLastPlayedIds = arr;
+  else state.lastPlayedIds = arr;
+}
 
 function fisherYatesShuffle(arr) {
   const a = [...arr];
@@ -76,34 +168,36 @@ function fisherYatesShuffle(arr) {
 }
 
 function drawNonRepeatingPrompts(count = 7) {
-  const allIds = PROMPTS.map(p => p.id);
+  const pool = getActivePrompts();
+  const allIds = pool.map(p => p.id);
   const validSet = new Set(allIds);
-  state.unlimitedDeck = state.unlimitedDeck.filter(id => validSet.has(id));
+  let deck = getThemeUnlimitedDeck().filter(id => validSet.has(id));
+  const lastIds = getThemeLastPlayedIds();
 
   const drawnIds = [];
-  while (drawnIds.length < count && state.unlimitedDeck.length > 0) {
-    drawnIds.push(state.unlimitedDeck.shift());
+  while (drawnIds.length < count && deck.length > 0) {
+    drawnIds.push(deck.shift());
   }
 
   if (drawnIds.length < count) {
-    const avoid = new Set([...drawnIds, ...state.lastPlayedIds]);
+    const avoid = new Set([...drawnIds, ...lastIds]);
     const freshPool = fisherYatesShuffle(allIds.filter(id => !avoid.has(id)));
     const recentPool = fisherYatesShuffle(allIds.filter(id => avoid.has(id) && !drawnIds.includes(id)));
-    state.unlimitedDeck = [...freshPool, ...recentPool];
-    while (drawnIds.length < count && state.unlimitedDeck.length > 0) {
-      drawnIds.push(state.unlimitedDeck.shift());
+    deck = [...freshPool, ...recentPool];
+    while (drawnIds.length < count && deck.length > 0) {
+      drawnIds.push(deck.shift());
     }
   }
 
-  if (state.unlimitedDeck.length === 0) {
+  if (deck.length === 0) {
     const drawnSet = new Set(drawnIds);
     const rest = fisherYatesShuffle(allIds.filter(id => !drawnSet.has(id)));
     const tail = fisherYatesShuffle(drawnIds);
-    state.unlimitedDeck = [...rest, ...tail];
+    deck = [...rest, ...tail];
   }
 
-  state.lastPlayedIds = drawnIds;
+  setThemeUnlimitedDeck(deck);
+  setThemeLastPlayedIds(drawnIds);
   savePersisted();
   return drawnIds.map(getPromptById).filter(Boolean);
 }
-
