@@ -133,7 +133,7 @@ function renderHomeDaily() {
 
   if (world) {
     return `
-      <div id="worldSkyWelcome" class="min-h-[68dvh] flex flex-col items-center justify-center text-center px-4 transition-all duration-500">
+      <div id="worldSkyWelcome" class="min-h-[68dvh] flex flex-col items-center justify-center text-center px-4 ui-glide-in transition-all duration-700 ease-out">
         <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_26px_rgba(15,23,42,0.52)]">
           Welcome to Atlasion
         </h1>
@@ -396,7 +396,7 @@ function renderPlaying() {
 
   return `
     <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-3 sm:gap-4 mb-4 sm:mb-6">
-      <div class="w-full">
+      <div class="w-full ui-hud-glide-in">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
 
@@ -404,7 +404,7 @@ function renderPlaying() {
       <div class="flex-1 ${world ? 'min-h-[160px] sm:min-h-[205px]' : 'min-h-[76px] sm:min-h-[180px]'} pointer-events-none"></div>
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
-      <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
+      <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] ui-glide-in" style="animation-delay: 0.05s">
         <div class="flex items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
             <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${promptObj.pack}</span>
@@ -876,7 +876,7 @@ function attachPlayingListeners() {
   const input = document.getElementById('guessInput');
   if (input) {
     if (window.innerWidth >= 640) {
-      input.focus();
+      input.focus({ preventScroll: true });
     }
     input.addEventListener('focus', () => {
       if (window.innerWidth < 640) {

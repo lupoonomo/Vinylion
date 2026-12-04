@@ -139,6 +139,20 @@ html, body {
 .pop-in {
   animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+@keyframes uiGlideIn {
+  0% { opacity: 0; transform: translateY(18px) scale(0.985); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes uiHudGlideIn {
+  0% { opacity: 0; transform: translateY(-10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.ui-glide-in {
+  animation: uiGlideIn 0.56s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ui-hud-glide-in {
+  animation: uiHudGlideIn 0.50s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
 @keyframes planeFloat {
   0%, 100% { transform: translateY(0px) rotate(-2deg); }
   50% { transform: translateY(-2px) rotate(2deg); }
@@ -148,6 +162,8 @@ body.theme-world #brandIconWrap svg {
 }
 .reduced-motion #brandIconWrap svg,
 .reduced-motion .pop-in,
+.reduced-motion .ui-glide-in,
+.reduced-motion .ui-hud-glide-in,
 .reduced-motion .fail-shake,
 .reduced-motion .success-bounce,
 .reduced-motion .legendary-glow,
