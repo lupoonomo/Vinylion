@@ -763,8 +763,10 @@ function drawWorldStreet(ts) {
   const isBoosting = da.activePlunge && da.lastPts > 0;
   const boostAmt = Math.min(1, da.boostEnergy || 0);
 
-  // Street horizon sits around 48% of viewport height so sky + wonders + horizontal plane stay unobstructed
-  const streetY = Math.round(h * 0.48);
+  // Street horizon positioned cleanly inside the open scenic window above UI cards
+  const streetY = state.phase === 'home'
+    ? Math.round(h * (w < 640 ? 0.42 : 0.41))
+    : Math.round(h * (w < 640 ? 0.46 : 0.44));
   const pxPerMeter = 0.55;
   const planeAnchorX = w * 0.48;
 
@@ -885,7 +887,7 @@ function drawWorldStreet(ts) {
   c.restore();
 
   // 6. Wonders of the World & Famous Places scrolling horizontally along the boulevard!
-  const worldOriginX = state.phase === 'home' ? w * 0.26 : planeAnchorX - distM * pxPerMeter;
+  const worldOriginX = state.phase === 'home' ? w * 0.34 : planeAnchorX - distM * pxPerMeter;
   for (const lm of WORLD_LANDMARKS) {
     const lx = worldOriginX + lm.distM * pxPerMeter;
     if (lx < -180 || lx > w + 180) continue;
@@ -1000,8 +1002,9 @@ function drawWorldStreet(ts) {
     const reduced = state.settings.reducedMotion;
     const hoverBob = reduced ? 0 : Math.sin((ts || 0) * 0.0042) * 5.5 + Math.cos((ts || 0) * 0.0023) * 2;
     const isRecapLanding = state.phase === 'recap';
-    const cruiseY = Math.max(86, streetY - 96);
-    const landedY = streetY - 56;
+    const topSafeY = isRecapLanding ? 132 : (w < 640 ? 222 : 206);
+    const cruiseY = Math.max(topSafeY + 26, streetY - 68);
+    const landedY = streetY - 48;
 
     // Smooth landing descent curve when entering Recap
     let landingMix = isRecapLanding ? 1 : 0;
@@ -1021,8 +1024,8 @@ function drawWorldStreet(ts) {
       ? Math.sin(Math.pow(boostProgress, 0.65) * Math.PI) * (12 + 36 * tierArcScale)
       : 0;
     const climbY = (!reduced && isBoosting)
-      ? -(Math.sin(Math.pow(boostProgress, 0.62) * Math.PI) * (16 + 38 * tierArcScale)
-          + (tierPts >= 60 ? Math.sin(boostProgress * Math.PI * 2) * 7 * (1 - boostProgress) : 0))
+      ? -(Math.sin(Math.pow(boostProgress, 0.62) * Math.PI) * (14 + 34 * tierArcScale)
+          + (tierPts >= 60 ? Math.sin(boostProgress * Math.PI * 2) * 6 * (1 - boostProgress) : 0))
       : 0;
 
     // Smooth pitch based on climb derivative, landing flare, miss recoil, or gentle cruise
@@ -1031,7 +1034,8 @@ function drawWorldStreet(ts) {
       : 0;
     const basePlaneY = cruiseY + (landedY - cruiseY) * landingMix;
     const planeX = planeAnchorX + surgeX + (da.failRecoil ? -Math.abs(da.failRecoil) * 20 : 0);
-    const planeY = basePlaneY + hoverBob * (isRecapLanding ? 0.55 : 1) + climbY + (da.failRecoil ? Math.abs(da.failRecoil) * 10 : 0);
+    const rawPlaneY = basePlaneY + hoverBob * (isRecapLanding ? 0.55 : 1) + climbY + (da.failRecoil ? Math.abs(da.failRecoil) * 10 : 0);
+    const planeY = Math.max(topSafeY, rawPlaneY);
     const tilt = da.failRecoil
       ? -da.failRecoil * 0.36 + 0.12 * Math.abs(da.failRecoil)
       : isBoosting

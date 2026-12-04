@@ -133,7 +133,7 @@ function renderHomeDaily() {
 
   return `
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
-    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px] pointer-events-none"></div>
+    <div class="${world ? 'h-[calc(46dvh-5.5rem)] sm:h-[calc(45dvh-4rem)] min-h-[180px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start mb-4 sm:mb-6">
       <!-- Hero Card -->
       <section class="lg:col-span-7 glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-6 pop-in overflow-hidden">
@@ -232,7 +232,7 @@ function renderUnlimitedView() {
   const deck = getThemeUnlimitedDeck();
   state.targetDepthMeters = world ? 0 : 900;
   return `
-    <div class="h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px] pointer-events-none"></div>
+    <div class="${world ? 'h-[calc(46dvh-5.5rem)] sm:h-[calc(45dvh-4rem)] min-h-[180px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
     <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-6 sm:p-8 text-center pop-in mb-4 sm:mb-6">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
@@ -375,6 +375,7 @@ function renderArchiveView() {
 }
 
 function renderPlaying() {
+  const world = isWorldTheme();
   const dive = state.activeDive;
   const promptObj = dive.prompts[dive.index];
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
@@ -385,11 +386,11 @@ function renderPlaying() {
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
 
-      <!-- Open Full-Screen Ocean Window Spacer (lets the boat, hook & creatures shine!) -->
-      <div class="flex-1 min-h-[76px] sm:min-h-[180px] pointer-events-none"></div>
+      <!-- Open Full-Screen Scenic Window Spacer (keeps character, plane & landmarks visible!) -->
+      <div class="flex-1 ${world ? 'min-h-[175px] sm:min-h-[225px]' : 'min-h-[76px] sm:min-h-[180px]'} pointer-events-none"></div>
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
-      <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
+      <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
         <div class="flex items-center justify-between gap-2 mb-4">
           <div class="flex items-center gap-2">
             <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${promptObj.pack}</span>
@@ -551,14 +552,14 @@ function renderCenterRarityBanner(last, tier) {
   };
   const st = styles[last.pts] || styles[30];
   return `
-    <div class="relative flex flex-col items-center justify-center text-center py-2 sm:py-4 select-none pointer-events-none max-w-full">
+    <div class="relative flex flex-col items-center justify-center text-center ${world ? 'py-1 sm:py-2' : 'py-2 sm:py-4'} select-none pointer-events-none max-w-full">
       <div class="absolute left-1/2 top-1/2 w-28 h-28 sm:w-40 sm:h-40 rounded-full border-2 ${st.ring} burst-ring"></div>
       ${st.ring2 ? `<div class="absolute left-1/2 top-1/2 w-20 h-20 sm:w-28 sm:h-28 rounded-full border-2 ${st.ring2} burst-ring" style="animation-delay:0.14s"></div>` : ''}
       <div class="${st.anim} flex flex-col items-center max-w-[92vw]">
         <div class="font-mono-num text-[10px] sm:text-xs font-bold tracking-[0.22em] uppercase text-white/90 drop-shadow mb-1">
           ${st.kicker}
         </div>
-        <div class="font-display text-2xl sm:text-5xl font-extrabold uppercase tracking-tight bg-gradient-to-r ${st.textGrad} bg-clip-text text-transparent ${st.glow} leading-tight px-2 break-words">
+        <div class="font-display ${world ? 'text-2xl sm:text-4xl' : 'text-2xl sm:text-5xl'} font-extrabold uppercase tracking-tight bg-gradient-to-r ${st.textGrad} bg-clip-text text-transparent ${st.glow} leading-tight px-2 break-words">
           ${tier.name}!
         </div>
         <div class="mt-2 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 rounded-full border backdrop-blur-md font-mono-num text-[11px] sm:text-sm font-bold shadow-lg ${st.sub}">
@@ -587,12 +588,12 @@ function renderRoundReveal() {
       </div>
 
       <!-- Center-Screen Stylized Rarity Splash over the Live Scene! -->
-      <div class="flex-1 min-h-[112px] sm:min-h-[200px] flex items-center justify-center pointer-events-none">
+      <div class="flex-1 ${world ? 'min-h-[175px] sm:min-h-[225px] items-end pb-1 sm:pb-2' : 'min-h-[112px] sm:min-h-[200px] items-center'} flex justify-center pointer-events-none">
         ${renderCenterRarityBanner(last, tier)}
       </div>
 
       <!-- Stylized Floating Result Pop-Up -->
-      <div class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in ${
+      <div class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in ${
         last.pts === 0 ? 'fail-shake' : last.pts === 100 ? 'legendary-glow' : last.pts >= 60 ? 'success-glow' : ''
       }">
         <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 relative z-10">
@@ -657,7 +658,7 @@ function renderRecap() {
   return `
     <div class="max-w-2xl mx-auto space-y-5 pop-in">
       <!-- Open Panoramic Top Spacer for Full-Screen Reveal -->
-      <div class="h-40 sm:h-64 flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
+      <div class="${world ? 'h-[calc(46dvh-6rem)] sm:h-[calc(46dvh-5rem)] min-h-[175px]' : 'h-40 sm:h-64'} flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
           <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
           <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `${world ? 'SOUVENIR' : 'CAUGHT'}: ${dive.caughtFish.rarity.toUpperCase()}!` : (world ? 'FLIGHT COMPLETE' : 'DIVE COMPLETE')}</span>
