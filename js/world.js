@@ -316,18 +316,24 @@ function drawWorldBiome(c, w, streetY, worldOriginX, distM, pxPerMeter, nightFac
   // Soft Highland Mist / Rainforest Haze / Drifting Sakura Petals
   const centerBiome = getBiomeBlendAt(distM).id;
   if (!state.settings.reducedMotion && (centerBiome === 'moor' || centerBiome === 'jungle' || centerBiome === 'mountains')) {
-    const mistDrift = ((ts || 0) * 0.012) % 240;
+    const mistPeriod = 190;
+    const mistDrift = ((ts || 0) * 0.012) % mistPeriod;
     c.fillStyle = `rgba(241, 245, 249, ${0.14 - nightFactor * 0.06})`;
-    for (let mx = -120; mx < w + 160; mx += 190) {
+    for (let mx = -mistPeriod; mx < w + mistPeriod; mx += mistPeriod) {
       c.beginPath();
       c.ellipse(mx + mistDrift, streetY - 26, 75, 8, 0, 0, Math.PI * 2);
       c.fill();
     }
   } else if (!state.settings.reducedMotion && centerBiome === 'sakura') {
-    c.fillStyle = 'rgba(251, 207, 232, 0.72)';
+    const petalSpanX = w + 40;
+    const petalSpanY = Math.max(60, streetY * 0.45);
     for (let p = 0; p < 16; p++) {
-      const px = ((p * 97 + (ts || 0) * 0.028) % (w + 40)) - 20;
-      const py = streetY - 12 - ((p * 53 + (ts || 0) * 0.016) % Math.max(40, streetY * 0.45));
+      const px = (((p * 97 + (ts || 0) * 0.028) % petalSpanX) + petalSpanX) % petalSpanX - 20;
+      const pyOffset = (p * 53 + (ts || 0) * 0.016) % petalSpanY;
+      const py = streetY - 12 - pyOffset;
+      const vFrac = pyOffset / petalSpanY;
+      const alpha = Math.sin(vFrac * Math.PI) * 0.72;
+      c.fillStyle = `rgba(251, 207, 232, ${alpha.toFixed(3)})`;
       c.beginPath();
       c.ellipse(px, py, 2.5, 1.4, (ts || 0) * 0.002 + p, 0, Math.PI * 2);
       c.fill();
@@ -1552,14 +1558,14 @@ function drawHouseWindowGrid(c, startX, startY, cols, rows, winW, winH, gapX, ga
 
 function drawChimneySmoke(c, x, y, nightFactor, ts, seed) {
   if (state.settings.reducedMotion) return;
-  const t = ((ts || 0) * 0.0011 + seed * 0.37) % 100;
+  const t = (ts || 0) * 0.0005 + seed * 0.37;
   c.save();
   for (let i = 0; i < 3; i++) {
-    const phase = (t * 0.45 + i * 0.33) % 1;
+    const phase = (t + i / 3) % 1;
     const py = y - 3 - phase * 16;
     const px = x + Math.sin(phase * 4.5 + seed + i) * 3.5 + phase * 3;
     const pr = 1.8 + phase * 2.8;
-    const alpha = (1 - phase) * (nightFactor > 0.4 ? 0.24 : 0.34);
+    const alpha = Math.sin(phase * Math.PI) * (nightFactor > 0.4 ? 0.26 : 0.36);
     c.fillStyle = `rgba(226, 232, 240, ${alpha.toFixed(3)})`;
     c.beginPath();
     c.arc(px, py, pr, 0, Math.PI * 2);
@@ -2350,7 +2356,7 @@ function drawCarGlass(c, drawPathFn) {
 
 function drawRoadCar(c, car, wheelY, scale, nightFactor, ts) {
   const { model, color, dir, wheelPhase } = car;
-  const bounce = Math.sin((ts || 0) * 0.018) * 0.45;
+  const bounce = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.018) * 0.45;
   const isTall = model === 'suv' || model === 'pickup';
   const wheelR = isTall ? 6.1 : 5.4;
   const wheelX = model === 'hatchback' ? 20 : 23;
@@ -3100,7 +3106,11 @@ function drawPaperPlane(c, x, y, tilt, bank, boostAmount, ts, da) {
   c.restore();
 }
 
+let lastWorldTs = 0;
 function drawWorldStreet(ts) {
+  const dt = lastWorldTs && ts ? Math.min(50, Math.max(0, ts - lastWorldTs)) : 16;
+  if (ts) lastWorldTs = ts;
+  const animTs = state.settings.reducedMotion ? 0 : (ts || 0);
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = window.innerWidth;
   const h = window.innerHeight;
@@ -3207,7 +3217,7 @@ function drawWorldStreet(ts) {
     for (let i = 0; i < 42; i++) {
       const sx = ((i * 97 + 23) % 100) * 0.01 * w;
       const sy = ((i * 43 + 7) % 72) * 0.01 * streetY;
-      const tw = (0.35 + 0.55 * Math.sin((ts || 0) * 0.003 + i * 1.7)) * nightFactor;
+      const tw = (0.35 + 0.50 * (0.5 + 0.5 * Math.sin(animTs * 0.003 + i * 1.7))) * nightFactor;
       c.fillStyle = `rgba(248, 250, 252, ${tw})`;
       c.beginPath();
       c.arc(sx, sy, i % 4 === 0 ? 1.8 : 1.0, 0, Math.PI * 2);
@@ -3221,10 +3231,11 @@ function drawWorldStreet(ts) {
       aur.addColorStop(1, `rgba(56, 189, 248, ${aurAlpha * 0.4})`);
       c.fillStyle = aur;
       c.beginPath();
-      c.moveTo(0, streetY * 0.25);
-      for (let x = 0; x <= w; x += 40) {
-        const y = streetY * 0.24 + Math.sin(x * 0.01 + (ts || 0) * 0.0012) * 22;
-        c.lineTo(x, y);
+      for (let x = 0; x <= w + 40; x += 40) {
+        const px = Math.min(x, w);
+        const y = streetY * 0.24 + Math.sin(px * 0.01 + animTs * 0.0012) * 22;
+        if (x === 0) c.moveTo(px, y);
+        else c.lineTo(px, y);
       }
       c.lineTo(w, 0);
       c.lineTo(0, 0);
@@ -3269,10 +3280,11 @@ function drawWorldStreet(ts) {
   }
 
   // 4. Drifting Clouds & Gentle Daytime Birds
-  const cloudDrift = state.settings.reducedMotion ? 0 : ((ts || 0) * 0.009) % (w + 260);
+  const cloudDrift = animTs * 0.009;
+  const mainCloudSpan = w + 200;
   c.fillStyle = `rgba(255, 255, 255, ${0.42 - nightFactor * 0.28})`;
   for (let i = 0; i < 4; i++) {
-    const cx = ((w * (0.12 + i * 0.28) + cloudDrift - distM * 0.08) % (w + 200) + (w + 200)) % (w + 200) - 100;
+    const cx = (((w * (0.12 + i * 0.28) + cloudDrift - distM * 0.08) % mainCloudSpan) + mainCloudSpan) % mainCloudSpan - 100;
     const cy = streetY * (0.22 + (i % 2) * 0.16);
     c.beginPath();
     c.ellipse(cx, cy, 46, 13, 0, 0, Math.PI * 2);
@@ -3282,9 +3294,10 @@ function drawWorldStreet(ts) {
   }
   // Extra atmospheric clouds across the lower/mid sky during the sky POV intro
   if (skyFactor > 0.03) {
+    const introCloudSpan = w + 220;
     c.fillStyle = `rgba(255, 255, 255, ${(0.34 * skyFactor).toFixed(3)})`;
     for (let i = 0; i < 4; i++) {
-      const cx = ((w * (0.08 + i * 0.27) + cloudDrift * 1.15) % (w + 220)) - 110;
+      const cx = (((w * (0.08 + i * 0.27) + cloudDrift * 1.15) % introCloudSpan) + introCloudSpan) % introCloudSpan - 110;
       const cy = streetY * (0.48 + (i % 2) * 0.14);
       c.beginPath();
       c.ellipse(cx, cy, 56, 15, 0, 0, Math.PI * 2);
@@ -3294,14 +3307,15 @@ function drawWorldStreet(ts) {
     }
   }
   if (nightFactor < 0.55 && !state.settings.reducedMotion) {
+    const birdSpan = w + 140;
     c.save();
     c.strokeStyle = `rgba(15, 23, 42, ${0.32 * (1 - nightFactor * 1.6)})`;
     c.lineWidth = 1.4;
     c.lineCap = 'round';
     for (let b = 0; b < 3; b++) {
-      const bx = ((w * (0.2 + b * 0.26) + ((ts || 0) * 0.018) - distM * 0.15) % (w + 140) + (w + 140)) % (w + 140) - 70;
-      const by = streetY * (0.18 + (b % 2) * 0.12) + Math.sin((ts || 0) * 0.0025 + b) * 5;
-      const flap = Math.sin((ts || 0) * 0.009 + b * 1.9) * 3.5;
+      const bx = (((w * (0.2 + b * 0.26) + animTs * 0.018 - distM * 0.15) % birdSpan) + birdSpan) % birdSpan - 70;
+      const by = streetY * (0.18 + (b % 2) * 0.12) + Math.sin(animTs * 0.0025 + b) * 5;
+      const flap = Math.sin(animTs * 0.009 + b * 1.9) * 3.5;
       c.beginPath();
       c.moveTo(bx - 6, by - flap);
       c.quadraticCurveTo(bx - 2, by - 2, bx, by);
@@ -3588,12 +3602,16 @@ function drawWorldStreet(ts) {
 
     // Smoothly fading speed wind streaks proportional to boostAmt
     if (boostAmt > 0.04 && !reduced) {
+      da.windStreakScroll = (da.windStreakScroll || 0) + dt * (0.55 + boostAmt * 0.45);
       const intensity = Math.round((tierPts >= 100 ? 24 : tierPts >= 85 ? 18 : 12) * Math.min(1, boostAmt * 1.15));
+      const spanX = Math.max(320, w * 0.85);
       c.save();
       for (let i = 0; i < intensity; i++) {
-        const sx = (planeX + 130) - (((ts || 0) * (0.6 + boostAmt * 0.25) + i * 67) % (w * 0.85));
+        const frac = ((da.windStreakScroll + i * 67) % spanX) / spanX;
+        const sx = (planeX + 130) - frac * spanX;
         const sy = (planeY - 76) + ((i * 37) % 152);
-        c.strokeStyle = `rgba(${theme.trail}, ${(0.25 + boostAmt * 0.35).toFixed(3)})`;
+        const edgeFade = Math.sin(frac * Math.PI);
+        c.strokeStyle = `rgba(${theme.trail}, ${((0.25 + boostAmt * 0.35) * edgeFade).toFixed(3)})`;
         c.lineWidth = tierPts >= 85 ? 2.2 : 1.4;
         c.lineCap = 'round';
         c.beginPath();
@@ -3623,8 +3641,8 @@ function drawWorldStreet(ts) {
         for (let t = 1; t <= 12; t++) {
           const frac = t / 12;
           const tx = startX - tailLen * frac;
-          const amp = (2.5 - boostAmt * 1.0) * (0.4 + frac);
-          const ty = startY + Math.sin((ts || 0) * 0.011 * freqMult - t * 0.55) * amp;
+          const amp = (2.8 - boostAmt * 1.0) * frac;
+          const ty = startY + Math.sin(animTs * 0.011 * freqMult - t * 0.55) * amp;
           c.lineTo(tx, ty);
         }
         c.stroke();

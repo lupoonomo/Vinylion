@@ -280,7 +280,8 @@ body.theme-world #brandIconWrap svg {
   50% { transform: translateY(-7px); }
 }
 @keyframes souvenirRingExpand {
-  0% { opacity: 0.85; transform: translate(-50%, -50%) scale(0.42); }
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.42); }
+  15% { opacity: 0.85; }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(2.15); }
 }
 @keyframes souvenirSparkle {

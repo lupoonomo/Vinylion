@@ -1183,6 +1183,7 @@ function drawOcean(ts) {
     resizeCanvas();
   }
 
+  const animTs = state.settings.reducedMotion ? 0 : (ts || 0);
   const c = ctx2d;
   c.save();
   c.scale(dpr, dpr);
@@ -1266,7 +1267,7 @@ function drawOcean(ts) {
     for (let i = 0; i < 28; i++) {
       const sx = ((i * 83 + 17) % 97) * 0.01 * w;
       const sy = ((i * 31 + 9) % 68) * 0.01 * Math.max(40, waterlineY);
-      const tw = 0.3 + 0.5 * Math.sin((ts || 0) * 0.003 + i * 1.9);
+      const tw = 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(animTs * 0.003 + i * 1.9));
       c.fillStyle = `rgba(248, 250, 252, ${tw})`;
       c.beginPath();
       c.arc(sx, sy, i % 3 === 0 ? 1.6 : 1.0, 0, Math.PI * 2);
@@ -1292,10 +1293,11 @@ function drawOcean(ts) {
 
     updateAndDrawSkyAirplane(c, w, waterlineY, ts || performance.now());
 
-    const cloudDrift = state.settings.reducedMotion ? 0 : ((ts || 0) * 0.008) % (w + 220);
+    const cloudSpan = w + 180;
+    const cloudDrift = animTs * 0.008;
     c.fillStyle = 'rgba(224, 242, 254, 0.15)';
     for (let i = 0; i < 4; i++) {
-      const cx = ((w * (0.14 + i * 0.28) + cloudDrift) % (w + 180)) - 90;
+      const cx = (((w * (0.14 + i * 0.28) + cloudDrift) % cloudSpan) + cloudSpan) % cloudSpan - 90;
       const cy = waterlineY - (34 + (i % 2) * 32);
       if (cy > -25 && cy < waterlineY - 12) {
         c.beginPath();
@@ -1306,13 +1308,14 @@ function drawOcean(ts) {
       }
     }
 
+    const birdSpan = w + 40;
     c.strokeStyle = 'rgba(15, 23, 42, 0.45)';
     c.lineWidth = 1.6;
     for (let i = 0; i < 4; i++) {
-      const bx = ((w * (0.2 + i * 0.14) - (state.settings.reducedMotion ? 0 : (ts || 0) * 0.015)) % w + w) % w;
-      const by = waterlineY - (54 + (i % 3) * 16) + Math.sin((ts || 0) * 0.005 + i) * 3.5;
+      const bx = (((w * (0.2 + i * 0.14) - animTs * 0.015) % birdSpan) + birdSpan) % birdSpan - 20;
+      const by = waterlineY - (54 + (i % 3) * 16) + Math.sin(animTs * 0.005 + i) * 3.5;
       if (by > 10 && by < waterlineY - 14) {
-        const wingY = Math.sin((ts || 0) * 0.009 + i * 2) * 3.5;
+        const wingY = Math.sin(animTs * 0.009 + i * 2) * 3.5;
         c.beginPath();
         c.moveTo(bx - 7, by + wingY);
         c.quadraticCurveTo(bx - 3.5, by - 3.5, bx, by);
@@ -1331,7 +1334,7 @@ function drawOcean(ts) {
     c.lineTo(0, waterlineY);
     for (let x = 0; x <= w + 18; x += 18) {
       const px = Math.min(x, w);
-      const wy = waterlineY + Math.sin(px * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(px * 0.011 - (ts || 0) * 0.002) * 2.5;
+      const wy = waterlineY + Math.sin(px * 0.02 + animTs * 0.0034) * 5 + Math.cos(px * 0.011 - animTs * 0.002) * 2.5;
       c.lineTo(px, wy);
     }
     c.lineTo(w, h);
@@ -1353,7 +1356,7 @@ function drawOcean(ts) {
     const lightFactor = Math.pow(1 - depthM / 2200, 1.4);
     c.save();
     for (let i = 0; i < 7; i++) {
-      const rx = w * (0.04 + i * 0.16) + Math.sin((ts || 0) * 0.0007 + i * 1.3) * 28;
+      const rx = w * (0.04 + i * 0.16) + Math.sin(animTs * 0.0007 + i * 1.3) * 28;
       const beamW = 36 + (i % 3) * 24;
       const rg = c.createLinearGradient(rx, waterTopY, rx + 70, h);
       rg.addColorStop(0, `rgba(186, 240, 255, ${lightFactor * 0.22})`);
@@ -1374,25 +1377,29 @@ function drawOcean(ts) {
   // 3. Deep Trench Canyon Walls on far left/right below 1,800m
   if (depthM > 1800) {
     const wallAlpha = Math.min(0.72, (depthM - 1800) / 3000);
-    const offset = (depthM * 0.18) % 160;
+    const scrollY = depthM * 0.18;
+    const step = 40;
+    const baseY = Math.floor(scrollY / step) * step - scrollY;
     c.save();
     c.fillStyle = `rgba(2, 5, 14, ${wallAlpha})`;
     c.beginPath();
     c.moveTo(0, 0);
-    for (let y = -160; y <= h + 160; y += 50) {
-      const rx = 32 + Math.sin((y + offset) * 0.03) * 24 + Math.cos((y + offset) * 0.07) * 14;
-      c.lineTo(rx, y - offset + 80);
+    for (let y = baseY - step; y <= h + step; y += step) {
+      const wy = y + scrollY;
+      const rx = 32 + Math.sin(wy * 0.03) * 24 + Math.cos(wy * 0.07) * 14;
+      c.lineTo(rx, y);
     }
-    c.lineTo(0, h + 160);
+    c.lineTo(0, h + step);
     c.closePath();
     c.fill();
     c.beginPath();
     c.moveTo(w, 0);
-    for (let y = -160; y <= h + 160; y += 50) {
-      const rx = w - (30 + Math.cos((y + offset) * 0.035) * 22 + Math.sin((y + offset) * 0.065) * 12);
-      c.lineTo(rx, y - offset + 80);
+    for (let y = baseY - step; y <= h + step; y += step) {
+      const wy = y + scrollY;
+      const rx = w - (30 + Math.cos(wy * 0.035) * 22 + Math.sin(wy * 0.065) * 12);
+      c.lineTo(rx, y);
     }
-    c.lineTo(w, h + 160);
+    c.lineTo(w, h + step);
     c.closePath();
     c.fill();
     c.restore();
@@ -1401,7 +1408,7 @@ function drawOcean(ts) {
   // 4. Parallax Sea Creature Silhouettes across the full screen
   const sortedCreatures = [...da.creatures].sort((a, b) => a.layer - b.layer);
   for (const cr of sortedCreatures) {
-    const xPad = cr.type === 'blue-whale' ? 0.36 : 0.12;
+    const xPad = Math.max(cr.type === 'blue-whale' ? 0.36 : 0.14, (cr.size * 2.2) / Math.max(320, w));
     const yPad = cr.type === 'blue-whale' ? 180 : 80;
     if (!state.settings.reducedMotion) {
       cr.xFrac += cr.dir * cr.speed * dt;
@@ -1411,19 +1418,20 @@ function drawOcean(ts) {
     const cy = diverY + (cr.depthM - depthM) * (pxPerMeter * (0.65 + cr.layer * 0.35));
     if (cy < -yPad || cy > h + yPad) continue;
     const cx = cr.xFrac * w;
-    const bob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.0014 + cr.phase) * 5;
+    const bob = state.settings.reducedMotion ? 0 : Math.sin(animTs * 0.0014 + cr.phase) * 5;
     c.save();
     c.translate(cx, cy + bob);
-    drawCreatureSilhouette(c, cr, (ts || 0) * 0.55, depthRatio);
+    drawCreatureSilhouette(c, cr, animTs * 0.55, depthRatio);
     c.restore();
   }
 
   // 5. Marine Snow & Bioluminescent Plankton
   if (!state.settings.reducedMotion && da.snow) {
     c.save();
+    const dtScale = dt / 16;
     for (const sn of da.snow) {
-      sn.y -= sn.speed * scrollBoost * 2.0;
-      if (sn.y < 0) { sn.y = 1; sn.x = Math.random(); }
+      sn.y -= sn.speed * scrollBoost * 2.0 * dtScale;
+      if (sn.y < -0.02) { sn.y = 1.02; sn.x = Math.random(); }
       const sx = sn.x * w;
       const sy = sn.y * h;
       if (sn.glow && depthRatio > 0.35) {
@@ -1494,7 +1502,7 @@ function drawOcean(ts) {
     c.beginPath();
     for (let x = 0; x <= w + 18; x += 18) {
       const px = Math.min(x, w);
-      const wy = waterlineY - 3 + Math.sin(px * 0.017 - (ts || 0) * 0.0028) * 4;
+      const wy = waterlineY - 3 + Math.sin(px * 0.017 - animTs * 0.0028) * 4;
       if (x === 0) c.moveTo(px, wy);
       else c.lineTo(px, wy);
     }
@@ -1505,7 +1513,7 @@ function drawOcean(ts) {
     c.beginPath();
     for (let x = 0; x <= w + 18; x += 18) {
       const px = Math.min(x, w);
-      const wy = waterlineY + Math.sin(px * 0.02 + (ts || 0) * 0.0034) * 5 + Math.cos(px * 0.011 - (ts || 0) * 0.002) * 2.5;
+      const wy = waterlineY + Math.sin(px * 0.02 + animTs * 0.0034) * 5 + Math.cos(px * 0.011 - animTs * 0.002) * 2.5;
       if (x === 0) c.moveTo(px, wy);
       else c.lineTo(px, wy);
     }
@@ -1556,10 +1564,14 @@ function drawOcean(ts) {
   // 9. Plunge Speed Streaks & Dense Bubble Wake
   if (isPlunging && !state.settings.reducedMotion) {
     const intensity = da.lastPts >= 100 ? 28 : da.lastPts >= 85 ? 20 : da.lastPts >= 60 ? 14 : 8;
+    const spanY = h * 0.85 + 80;
     c.save();
     for (let i = 0; i < intensity; i++) {
-      const sx = (diverX - 160) + ((i * 47 + (ts || 0) * 0.14) % 320);
-      const sy = (drawDiverY + 100) - (((ts || 0) * 0.55 + i * 57) % (h * 0.85));
+      const frac = ((animTs * 0.55 + i * 57) % spanY) / spanY;
+      const sx = (diverX - 160) + ((i * 73) % 320);
+      const sy = (drawDiverY + 110) - frac * spanY;
+      const edgeFade = Math.sin(frac * Math.PI);
+      c.globalAlpha = edgeFade;
       c.strokeStyle = da.lastPts >= 100
         ? 'rgba(232, 121, 249, 0.55)'
         : da.lastPts >= 85
@@ -1741,7 +1753,8 @@ function drawOcean(ts) {
       if (!state.settings.reducedMotion) {
         for (let r = 0; r < 2; r++) {
           const waveP = ((now * 0.0014 + r * 0.5) % 1);
-          c.strokeStyle = `rgba(56, 189, 248, ${(1 - waveP) * 0.55})`;
+          const waveAlpha = Math.sin(waveP * Math.PI) * 0.58;
+          c.strokeStyle = `rgba(56, 189, 248, ${waveAlpha.toFixed(3)})`;
           c.lineWidth = 1.3;
           c.beginPath();
           c.arc(26, -22, 4 + waveP * 11, -Math.PI * 0.78, -Math.PI * 0.22);
@@ -1750,7 +1763,7 @@ function drawOcean(ts) {
         c.font = 'bold 10px "Plus Jakarta Sans", sans-serif';
         c.textAlign = 'center';
         for (let n = 0; n < 3; n++) {
-          const np = ((now * 0.00055 + n * 0.33) % 1);
+          const np = ((now * 0.00055 + n / 3) % 1);
           const nx = 22 + Math.sin(now * 0.004 + n * 2.1) * 5.5 + (n - 1) * 4;
           const ny = -20 - np * 24;
           const na = Math.sin(np * Math.PI) * 0.9;
@@ -1814,15 +1827,16 @@ function drawOcean(ts) {
 
     // Rising bubble wake behind hook
     if (!state.settings.reducedMotion && hookY > waterlineY) {
+      da.hookWakeOffset = (da.hookWakeOffset || 0) + dt * (isPlunging ? 0.16 : 0.05);
       c.save();
       const wakeCount = isPlunging ? 20 : 8;
       for (let i = 0; i < wakeCount; i++) {
-        const phase = (((ts || 0) * (isPlunging ? 0.16 : 0.05) + i * 21) % 115);
-        const bx = hookX + Math.sin((ts || 0) * 0.007 + i * 1.6) * (isPlunging ? 24 : 11);
+        const phase = ((da.hookWakeOffset + i * (115 / wakeCount)) % 115);
+        const bx = hookX + Math.sin(animTs * 0.007 + i * 1.6) * (isPlunging ? 24 : 11);
         const by = hookY - 14 - phase;
         if (by < waterlineY) continue;
         const br = Math.max(1.2, 4.8 - phase * 0.032);
-        const a = (1 - phase / 115);
+        const a = Math.min(phase / 18, 1) * (1 - phase / 115);
         c.beginPath();
         c.arc(bx, by, br, 0, Math.PI * 2);
         c.fillStyle = da.lastPts === 0 && da.activePlunge ? `rgba(251, 113, 133, ${a * 0.35})` : `rgba(186, 230, 253, ${a * 0.3})`;
@@ -1840,7 +1854,7 @@ function drawOcean(ts) {
     c.lineWidth = 1.6;
     c.beginPath();
     c.moveTo(rodTipX, rodTipY);
-    const midX = (rodTipX + hookX) * 0.5 + (isPlunging ? 0 : Math.sin((ts || 0) * 0.003) * 3.5);
+    const midX = (rodTipX + hookX) * 0.5 + (isPlunging ? 0 : Math.sin(animTs * 0.003) * 3.5);
     const midY = (rodTipY + hookY) * 0.5;
     c.quadraticCurveTo(midX, midY, hookX, hookY - 15);
     c.stroke();
@@ -1850,10 +1864,10 @@ function drawOcean(ts) {
     c.save();
     c.translate(hookX, hookY);
     const sway = isPlunging
-      ? Math.sin((ts || 0) * 0.025) * 0.06
+      ? Math.sin(animTs * 0.025) * 0.06
       : da.failRecoil
         ? da.failRecoil * 0.45
-        : Math.sin((ts || 0) * 0.0032) * 0.1;
+        : Math.sin(animTs * 0.0032) * 0.1;
     c.rotate(sway);
 
     const auraColor = da.lastPts === 0 && da.activePlunge
