@@ -9,25 +9,36 @@ const explicitPort = process.env.PORT ? Number(process.env.PORT) : null;
 const ROOT = __dirname;
 const MP_ROUND_COUNT = 7;
 const MP_ROOM_TTL_MS = 2 * 60 * 60 * 1000;
+const MP_MAX_ROOMS = 500;
+const MP_MAX_WAITING_PER_IP = 2;
+const MP_MAX_SSE_PER_IP = 8;
+const MP_MAX_SSE_PER_PLAYER = 4;
+const MP_RATE_SECRET = crypto.randomBytes(32);
 
-function loadVinylionPromptPool() {
+function loadVinylionEngine() {
   const ctx = vm.createContext({ isWorldTheme: () => false });
   vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'data.js'), 'utf8'), ctx);
+  vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', 'matcher.js'), 'utf8'), ctx);
   return vm.runInContext(`({
     tiers: TIERS,
-    prompts: PROMPTS.map(p => ({ id: p.id, pack: p.pack, prompt: p.prompt })),
+    prompts: PROMPTS,
     packs: PACKS.map(pk => ({
       id: pk.id,
       group: pk.group,
       title: pk.title,
       promptIds: Array.isArray(pk.promptIds) ? pk.promptIds.slice() : null
-    }))
+    })),
+    evaluateAnswer,
+    getAnswerPickPct
   })`, ctx);
 }
 
-const VINYLION_POOL = loadVinylionPromptPool();
+const VINYLION_POOL = loadVinylionEngine();
 const VALID_PROMPT_MAP = new Map(VINYLION_POOL.prompts.map(p => [p.id, p]));
 const mpRooms = new Map();
+const rateLimitBuckets = new Map();
+const joinLockouts = new Map();
+const sseIpCounts = new Map();
 
 function shuffleCopy(arr) {
   const copy = arr.slice();
@@ -71,7 +82,8 @@ function drawMultiplayerPromptIds(packId, count = MP_ROUND_COUNT) {
 }
 
 function pruneStaleRooms() {
-  const cutoff = Date.now() - MP_ROOM_TTL_MS;
+  const now = Date.now();
+  const cutoff = now - MP_ROOM_TTL_MS;
   for (const [code, room] of mpRooms.entries()) {
     if (room.updatedAt < cutoff) {
       for (const clientSet of room.sseClients.values()) {
@@ -82,12 +94,70 @@ function pruneStaleRooms() {
       mpRooms.delete(code);
     }
   }
+  for (const [key, entry] of rateLimitBuckets.entries()) {
+    if (entry.resetAt <= now) rateLimitBuckets.delete(key);
+  }
+  for (const [key, entry] of joinLockouts.entries()) {
+    if (entry.lockedUntil <= now && entry.resetAt <= now) joinLockouts.delete(key);
+  }
+}
+
+function getClientIpKey(req) {
+  let rawIp = req.socket?.remoteAddress || 'unknown';
+  if (process.env.TRUST_PROXY === '1') {
+    const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (fwd) rawIp = fwd;
+  }
+  // Hash with an ephemeral per-process secret so raw IPs are never stored or exposed
+  return crypto.createHmac('sha256', MP_RATE_SECRET).update(rawIp).digest('hex').slice(0, 16);
+}
+
+function consumeRateLimit(bucketKey, maxHits, windowMs) {
+  const now = Date.now();
+  if (rateLimitBuckets.size > 5000) pruneStaleRooms();
+  let entry = rateLimitBuckets.get(bucketKey);
+  if (!entry || entry.resetAt <= now) {
+    entry = { count: 1, resetAt: now + windowMs };
+    rateLimitBuckets.set(bucketKey, entry);
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  entry.count += 1;
+  if (entry.count > maxHits) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((entry.resetAt - now) / 1000)) };
+  }
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function checkJoinLockout(ipKey) {
+  const now = Date.now();
+  const entry = joinLockouts.get(ipKey);
+  if (!entry) return 0;
+  if (entry.lockedUntil > now) {
+    return Math.max(1, Math.ceil((entry.lockedUntil - now) / 1000));
+  }
+  return 0;
+}
+
+function recordFailedJoin(ipKey) {
+  const now = Date.now();
+  let entry = joinLockouts.get(ipKey);
+  if (!entry || entry.resetAt <= now) {
+    entry = { failures: 0, resetAt: now + 120000, lockedUntil: 0 };
+  }
+  entry.failures += 1;
+  if (entry.failures >= 5) {
+    entry.lockedUntil = now + 60000;
+    entry.failures = 0;
+  }
+  joinLockouts.set(ipKey, entry);
 }
 
 function generateUniqueRoomCode() {
   pruneStaleRooms();
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const code = String(Math.floor(1000 + Math.random() * 9000));
+  if (mpRooms.size >= MP_MAX_ROOMS) return null;
+  for (let attempt = 0; attempt < 250; attempt++) {
+    const buf = crypto.randomBytes(2).readUInt16BE(0);
+    const code = String(1000 + (buf % 9000));
     if (!mpRooms.has(code)) return code;
   }
   for (let n = 0; n < 10000; n++) {
@@ -176,15 +246,39 @@ function broadcastRoom(room, excludePlayerId = null) {
   }
 }
 
-const MP_CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type'
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer'
 };
 
-function sendJson(res, statusCode, data) {
+function getCorsHeaders(req) {
+  const origin = req.headers.origin;
+  if (!origin) return {};
+  const host = req.headers.host;
+  if (host && (origin === `http://${host}` || origin === `https://${host}`)) {
+    return { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' };
+  }
+  if (process.env.ALLOWED_ORIGIN && origin === process.env.ALLOWED_ORIGIN) {
+    return { 'Access-Control-Allow-Origin': origin, 'Vary': 'Origin' };
+  }
+  if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(origin) && (!host || /^(localhost|127\.0\.0\.1)(:\d{1,5})?$/.test(host))) {
+    return {
+      'Access-Control-Allow-Origin': origin,
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type',
+      'Vary': 'Origin'
+    };
+  }
+  return null;
+}
+
+function sendJson(res, req, statusCode, data, extraHeaders = {}) {
+  const cors = getCorsHeaders(req) || {};
   res.writeHead(statusCode, {
-    ...MP_CORS_HEADERS,
+    ...SECURITY_HEADERS,
+    ...cors,
+    ...extraHeaders,
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store'
   });
@@ -204,7 +298,11 @@ function readJsonBody(req) {
     req.on('end', () => {
       if (!raw) return resolve({});
       try {
-        resolve(JSON.parse(raw));
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+          return reject(new Error('Invalid JSON object'));
+        }
+        resolve(parsed);
       } catch {
         reject(new Error('Invalid JSON'));
       }
@@ -214,42 +312,94 @@ function readJsonBody(req) {
 }
 
 function sanitizeRoundSubmission(raw, promptId) {
-  const allowedPts = new Set([0, 10, 15, 30, 60, 85, 100]);
-  const pts = allowedPts.has(Number(raw?.pts)) ? Number(raw.pts) : 0;
+  const promptObj = VALID_PROMPT_MAP.get(promptId);
+  const userInput = String(raw?.userInput || '').trim().slice(0, 120);
+  const claimedMatched = Boolean(raw?.matched);
+  const claimedCanonical = String(raw?.canonical || '').trim().slice(0, 140);
+  const timedOut = Boolean(raw?.timedOut);
+
+  let verified = null;
+  if (promptObj && userInput && claimedMatched) {
+    const evalRes = VINYLION_POOL.evaluateAnswer(promptObj, userInput);
+    if (evalRes.exact) {
+      verified = evalRes.exact;
+    } else if (claimedCanonical && evalRes.suggestions.length > 0) {
+      const sug = evalRes.suggestions.find(s => s.canonical === claimedCanonical);
+      if (sug) verified = { canonical: sug.canonical, pts: sug.pts };
+    }
+  }
+
+  const pts = verified ? verified.pts : 0;
   const tier = VINYLION_POOL.tiers[pts] || VINYLION_POOL.tiers[0];
-  const promptMeta = VALID_PROMPT_MAP.get(promptId);
+  const canonical = verified ? verified.canonical : null;
+  const pickPct = verified ? VINYLION_POOL.getAnswerPickPct(promptId, canonical, pts) : 0;
+
   return {
     promptId,
-    prompt: promptMeta ? promptMeta.prompt : String(raw?.prompt || ''),
-    userInput: String(raw?.userInput || '').slice(0, 120),
-    matched: Boolean(raw?.matched) && pts > 0,
-    canonical: raw?.matched && pts > 0 ? String(raw?.canonical || '').slice(0, 140) : null,
+    prompt: promptObj ? promptObj.prompt : '',
+    userInput,
+    matched: Boolean(verified),
+    canonical,
     pts,
     meters: tier.meters,
-    pickPct: pts > 0 ? Number(raw?.pickPct) || 0 : 0,
-    timedOut: Boolean(raw?.timedOut)
+    pickPct,
+    timedOut
   };
 }
 
 async function handleMultiplayerApi(req, res, parsedUrl) {
   const pathname = parsedUrl.pathname;
+  const corsHeaders = getCorsHeaders(req);
+  if (req.headers.origin && corsHeaders === null) {
+    res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ error: 'Cross-origin request blocked.' }));
+    return;
+  }
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, MP_CORS_HEADERS);
+    res.writeHead(204, {
+      ...SECURITY_HEADERS,
+      ...(corsHeaders || {}),
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    });
     res.end();
     return;
   }
   if (req.method === 'GET' && pathname === '/api/mp/health') {
-    return sendJson(res, 200, { ok: true, service: 'vinylion-mp' });
+    return sendJson(res, req, 200, { ok: true, service: 'vinylion-mp' });
   }
+
+  const ipKey = getClientIpKey(req);
+  if (pathname !== '/api/mp/events') {
+    const generalRate = consumeRateLimit(`gen:${ipKey}`, 60, 60000);
+    if (!generalRate.allowed) {
+      return sendJson(res, req, 429, { error: `Too many requests. Wait ${generalRate.retryAfterSec}s.` }, { 'Retry-After': String(generalRate.retryAfterSec) });
+    }
+  }
+
   try {
     if (req.method === 'POST' && pathname === '/api/mp/create') {
+      const createRate = consumeRateLimit(`create:${ipKey}`, 5, 60000);
+      if (!createRate.allowed) {
+        return sendJson(res, req, 429, { error: `Too many lobbies created. Try again in ${createRate.retryAfterSec}s.` }, { 'Retry-After': String(createRate.retryAfterSec) });
+      }
+      pruneStaleRooms();
+      let waitingForIp = 0;
+      for (const r of mpRooms.values()) {
+        if (r.status === 'waiting' && r.hostIpKey === ipKey) waitingForIp += 1;
+      }
+      if (waitingForIp >= MP_MAX_WAITING_PER_IP) {
+        return sendJson(res, req, 429, { error: 'You already have active waiting lobbies open. Close one first.' });
+      }
+
       const body = await readJsonBody(req);
       const code = generateUniqueRoomCode();
-      if (!code) return sendJson(res, 503, { error: 'No lobby codes available' });
+      if (!code) return sendJson(res, req, 503, { error: 'Server lobbies full. Try again shortly.' });
       const { packId, packTitle, promptIds } = drawMultiplayerPromptIds(body.packId);
-      const playerId = crypto.randomBytes(12).toString('hex');
+      const playerId = crypto.randomBytes(16).toString('hex');
       const room = {
         code,
+        hostIpKey: ipKey,
         packId,
         packTitle,
         promptIds,
@@ -267,19 +417,41 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
         updatedAt: Date.now()
       };
       mpRooms.set(code, room);
-      return sendJson(res, 200, { playerId, room: sanitizeRoomForPlayer(room, playerId) });
+      return sendJson(res, req, 200, { playerId, room: sanitizeRoomForPlayer(room, playerId) });
     }
 
     if (req.method === 'POST' && pathname === '/api/mp/join') {
+      const lockSec = checkJoinLockout(ipKey);
+      if (lockSec > 0) {
+        return sendJson(res, req, 429, { error: `Too many failed join attempts. Try again in ${lockSec}s.` }, { 'Retry-After': String(lockSec) });
+      }
+      const joinRate = consumeRateLimit(`join:${ipKey}`, 8, 60000);
+      if (!joinRate.allowed) {
+        return sendJson(res, req, 429, { error: `Too many join attempts. Wait ${joinRate.retryAfterSec}s.` }, { 'Retry-After': String(joinRate.retryAfterSec) });
+      }
+
       const body = await readJsonBody(req);
       const code = String(body.code || '').trim();
-      if (!/^\d{4}$/.test(code)) return sendJson(res, 400, { error: 'Enter a valid 4-digit lobby code.' });
+      if (!/^\d{4}$/.test(code)) {
+        recordFailedJoin(ipKey);
+        return sendJson(res, req, 400, { error: 'Enter a valid 4-digit lobby code.' });
+      }
       const room = mpRooms.get(code);
-      if (!room) return sendJson(res, 404, { error: 'Lobby not found. Check the 4-digit code.' });
-      if (room.status !== 'waiting') return sendJson(res, 409, { error: 'This match has already started.' });
-      if (room.players.length >= 2) return sendJson(res, 409, { error: 'Lobby is already full (2/2 players).' });
+      if (!room) {
+        recordFailedJoin(ipKey);
+        return sendJson(res, req, 404, { error: 'Lobby not found. Check the 4-digit code.' });
+      }
+      if (room.status !== 'waiting') {
+        recordFailedJoin(ipKey);
+        return sendJson(res, req, 409, { error: 'This match has already started.' });
+      }
+      if (room.players.length >= 2) {
+        recordFailedJoin(ipKey);
+        return sendJson(res, req, 409, { error: 'Lobby is already full (2/2 players).' });
+      }
 
-      const playerId = crypto.randomBytes(12).toString('hex');
+      joinLockouts.delete(ipKey);
+      const playerId = crypto.randomBytes(16).toString('hex');
       room.players.push({
         id: playerId,
         slot: 1,
@@ -288,7 +460,7 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
         results: []
       });
       broadcastRoom(room);
-      return sendJson(res, 200, { playerId, room: sanitizeRoomForPlayer(room, playerId) });
+      return sendJson(res, req, 200, { playerId, room: sanitizeRoomForPlayer(room, playerId) });
     }
 
     if (req.method === 'POST' && pathname === '/api/mp/rejoin') {
@@ -296,37 +468,37 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
       const code = String(body.code || '').trim();
       const playerId = String(body.playerId || '').trim();
       const room = mpRooms.get(code);
-      if (!room) return sendJson(res, 404, { error: 'Lobby no longer exists.' });
+      if (!room) return sendJson(res, req, 404, { error: 'Lobby no longer exists.' });
       const player = room.players.find(p => p.id === playerId);
-      if (!player) return sendJson(res, 404, { error: 'Player session not found.' });
+      if (!player) return sendJson(res, req, 404, { error: 'Player session not found.' });
       player.connected = true;
       broadcastRoom(room);
-      return sendJson(res, 200, { playerId, room: sanitizeRoomForPlayer(room, playerId) });
+      return sendJson(res, req, 200, { playerId, room: sanitizeRoomForPlayer(room, playerId) });
     }
 
     if (req.method === 'POST' && pathname === '/api/mp/pack') {
       const body = await readJsonBody(req);
       const room = mpRooms.get(String(body.code || '').trim());
-      if (!room) return sendJson(res, 404, { error: 'Lobby not found.' });
+      if (!room) return sendJson(res, req, 404, { error: 'Lobby not found.' });
       const player = room.players.find(p => p.id === body.playerId);
-      if (!player || player.slot !== 0) return sendJson(res, 403, { error: 'Only the host can change the pack.' });
-      if (room.status !== 'waiting') return sendJson(res, 409, { error: 'Match already in progress.' });
+      if (!player || player.slot !== 0) return sendJson(res, req, 403, { error: 'Only the host can change the pack.' });
+      if (room.status !== 'waiting') return sendJson(res, req, 409, { error: 'Match already in progress.' });
       const { packId, packTitle, promptIds } = drawMultiplayerPromptIds(body.packId);
       room.packId = packId;
       room.packTitle = packTitle;
       room.promptIds = promptIds;
       broadcastRoom(room);
-      return sendJson(res, 200, { room: sanitizeRoomForPlayer(room, player.id) });
+      return sendJson(res, req, 200, { room: sanitizeRoomForPlayer(room, player.id) });
     }
 
     if (req.method === 'POST' && pathname === '/api/mp/start') {
       const body = await readJsonBody(req);
       const room = mpRooms.get(String(body.code || '').trim());
-      if (!room) return sendJson(res, 404, { error: 'Lobby not found.' });
+      if (!room) return sendJson(res, req, 404, { error: 'Lobby not found.' });
       const player = room.players.find(p => p.id === body.playerId);
-      if (!player || player.slot !== 0) return sendJson(res, 403, { error: 'Only the host can start the match.' });
-      if (room.players.length < 2) return sendJson(res, 409, { error: 'Need 2 players to start.' });
-      if (room.status !== 'waiting') return sendJson(res, 409, { error: 'Match already started.' });
+      if (!player || player.slot !== 0) return sendJson(res, req, 403, { error: 'Only the host can start the match.' });
+      if (room.players.length < 2) return sendJson(res, req, 409, { error: 'Need 2 players to start.' });
+      if (room.status !== 'waiting') return sendJson(res, req, 409, { error: 'Match already started.' });
 
       const { packId, packTitle, promptIds } = drawMultiplayerPromptIds(body.packId || room.packId);
       room.packId = packId;
@@ -337,20 +509,20 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
       room.rematchVotes.clear();
       for (const p of room.players) p.results = [];
       broadcastRoom(room);
-      return sendJson(res, 200, { room: sanitizeRoomForPlayer(room, player.id) });
+      return sendJson(res, req, 200, { room: sanitizeRoomForPlayer(room, player.id) });
     }
 
     if (req.method === 'POST' && pathname === '/api/mp/submit') {
       const body = await readJsonBody(req);
       const room = mpRooms.get(String(body.code || '').trim());
-      if (!room) return sendJson(res, 404, { error: 'Lobby not found.' });
+      if (!room) return sendJson(res, req, 404, { error: 'Lobby not found.' });
       const player = room.players.find(p => p.id === body.playerId);
-      if (!player) return sendJson(res, 403, { error: 'Player not in lobby.' });
-      if (room.status !== 'playing') return sendJson(res, 409, { error: 'Match is not active.' });
+      if (!player) return sendJson(res, req, 403, { error: 'Player not in lobby.' });
+      if (room.status !== 'playing') return sendJson(res, req, 409, { error: 'Match is not active.' });
 
       const rIdx = Number(body.roundIndex);
       if (rIdx !== room.currentRound) {
-        return sendJson(res, 200, { room: sanitizeRoomForPlayer(room, player.id) });
+        return sendJson(res, req, 200, { room: sanitizeRoomForPlayer(room, player.id) });
       }
       if (!player.results[rIdx]) {
         player.results[rIdx] = sanitizeRoundSubmission(body.result, room.promptIds[rIdx]);
@@ -367,16 +539,16 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
         }
       }
       broadcastRoom(room);
-      return sendJson(res, 200, { room: sanitizeRoomForPlayer(room, player.id) });
+      return sendJson(res, req, 200, { room: sanitizeRoomForPlayer(room, player.id) });
     }
 
     if (req.method === 'POST' && pathname === '/api/mp/rematch') {
       const body = await readJsonBody(req);
       const room = mpRooms.get(String(body.code || '').trim());
-      if (!room) return sendJson(res, 404, { error: 'Lobby not found.' });
+      if (!room) return sendJson(res, req, 404, { error: 'Lobby not found.' });
       const player = room.players.find(p => p.id === body.playerId);
-      if (!player) return sendJson(res, 403, { error: 'Player not in lobby.' });
-      if (room.status !== 'finished') return sendJson(res, 409, { error: 'Match not finished yet.' });
+      if (!player) return sendJson(res, req, 403, { error: 'Player not in lobby.' });
+      if (room.status !== 'finished') return sendJson(res, req, 409, { error: 'Match not finished yet.' });
 
       room.rematchVotes.add(player.id);
       if (room.players.length === 2 && room.players.every(p => room.rematchVotes.has(p.id))) {
@@ -390,16 +562,16 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
         for (const p of room.players) p.results = [];
       }
       broadcastRoom(room);
-      return sendJson(res, 200, { room: sanitizeRoomForPlayer(room, player.id) });
+      return sendJson(res, req, 200, { room: sanitizeRoomForPlayer(room, player.id) });
     }
 
     if (req.method === 'POST' && pathname === '/api/mp/leave') {
       const body = await readJsonBody(req);
       const code = String(body.code || '').trim();
       const room = mpRooms.get(code);
-      if (!room) return sendJson(res, 200, { ok: true });
+      if (!room) return sendJson(res, req, 200, { ok: true });
       const idx = room.players.findIndex(p => p.id === body.playerId);
-      if (idx === -1) return sendJson(res, 200, { ok: true });
+      if (idx === -1) return sendJson(res, req, 200, { ok: true });
 
       const leaving = room.players[idx];
       const clients = room.sseClients.get(leaving.id);
@@ -434,37 +606,47 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
         room.rematchVotes.delete(leaving.id);
         broadcastRoom(room);
       }
-      return sendJson(res, 200, { ok: true });
+      return sendJson(res, req, 200, { ok: true });
     }
 
     if (req.method === 'GET' && pathname === '/api/mp/state') {
       const code = String(parsedUrl.searchParams.get('code') || '').trim();
       const playerId = String(parsedUrl.searchParams.get('playerId') || '').trim();
       const room = mpRooms.get(code);
-      if (!room) return sendJson(res, 404, { error: 'Lobby not found.' });
+      if (!room) return sendJson(res, req, 404, { error: 'Lobby not found.' });
       const player = room.players.find(p => p.id === playerId);
-      if (!player) return sendJson(res, 403, { error: 'Player not in lobby.' });
-      return sendJson(res, 200, { room: sanitizeRoomForPlayer(room, playerId) });
+      if (!player) return sendJson(res, req, 403, { error: 'Player not in lobby.' });
+      return sendJson(res, req, 200, { room: sanitizeRoomForPlayer(room, playerId) });
     }
 
     if (req.method === 'GET' && pathname === '/api/mp/events') {
       const code = String(parsedUrl.searchParams.get('code') || '').trim();
       const playerId = String(parsedUrl.searchParams.get('playerId') || '').trim();
       const room = mpRooms.get(code);
-      if (!room) return sendJson(res, 404, { error: 'Lobby not found.' });
+      if (!room) return sendJson(res, req, 404, { error: 'Lobby not found.' });
       const player = room.players.find(p => p.id === playerId);
-      if (!player) return sendJson(res, 403, { error: 'Player not in lobby.' });
+      if (!player) return sendJson(res, req, 403, { error: 'Player not in lobby.' });
+
+      const activeSseForIp = sseIpCounts.get(ipKey) || 0;
+      if (activeSseForIp >= MP_MAX_SSE_PER_IP) {
+        return sendJson(res, req, 429, { error: 'Too many active multiplayer connections.' });
+      }
+      let set = room.sseClients.get(playerId);
+      if (set && set.size >= MP_MAX_SSE_PER_PLAYER) {
+        return sendJson(res, req, 429, { error: 'Too many open tabs for this player.' });
+      }
 
       res.writeHead(200, {
-        ...MP_CORS_HEADERS,
+        ...SECURITY_HEADERS,
+        ...(corsHeaders || {}),
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive'
       });
 
+      sseIpCounts.set(ipKey, activeSseForIp + 1);
       const wasConnected = player.connected;
       player.connected = true;
-      let set = room.sseClients.get(playerId);
       if (!set) {
         set = new Set();
         room.sseClients.set(playerId, set);
@@ -482,6 +664,9 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
 
       req.on('close', () => {
         clearInterval(keepAlive);
+        const curIpCount = sseIpCounts.get(ipKey) || 0;
+        if (curIpCount <= 1) sseIpCounts.delete(ipKey);
+        else sseIpCounts.set(ipKey, curIpCount - 1);
         set.delete(res);
         if (set.size === 0) {
           player.connected = false;
@@ -491,9 +676,9 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
       return;
     }
 
-    return sendJson(res, 404, { error: 'Unknown multiplayer endpoint.' });
+    return sendJson(res, req, 404, { error: 'Unknown multiplayer endpoint.' });
   } catch (err) {
-    return sendJson(res, 400, { error: err.message || 'Bad request' });
+    return sendJson(res, req, 400, { error: err.message || 'Bad request' });
   }
 }
 
@@ -542,7 +727,11 @@ const server = http.createServer((req, res) => {
 
     const ext = path.extname(filePath).toLowerCase();
     const contentType = MIME_TYPES[ext] || 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': contentType });
+    res.writeHead(200, {
+      ...SECURITY_HEADERS,
+      'Content-Type': contentType,
+      'Cache-Control': 'no-cache'
+    });
     fs.createReadStream(filePath).pipe(res);
   });
 });
