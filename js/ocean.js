@@ -252,13 +252,14 @@ function createPassingBoat(w) {
   const palette = palettePool[Math.floor(Math.random() * palettePool.length)];
   const dir = Math.random() < 0.5 ? 1 : -1;
   const speedMap = {
-    sailboat: 34,
-    speedboat: 88,
-    trawler: 40,
-    yacht: 52,
-    superyacht: 44
+    sailboat: 20,
+    speedboat: 52,
+    trawler: 24,
+    yacht: 32,
+    superyacht: 28
   };
-  const speed = (speedMap[variant] || 46) + Math.random() * 14;
+  const speed = (speedMap[variant] || 28) + Math.random() * 8;
+  const distScale = 0.88 + Math.random() * 0.18;
   const npcCountMap = {
     sailboat: 1,
     speedboat: 2,
@@ -277,12 +278,13 @@ function createPassingBoat(w) {
     phase: Math.random() * Math.PI * 2
   }));
 
-  const spawnPad = variant === 'superyacht' ? 210 : variant === 'yacht' ? 185 : 155;
+  const spawnPad = variant === 'superyacht' ? 130 : variant === 'yacht' ? 115 : 95;
   return {
     variant,
     palette,
     dir,
     speed,
+    distScale,
     npcs,
     spawnPad,
     x: dir === 1 ? -spawnPad : w + spawnPad,
@@ -378,11 +380,11 @@ function drawPassingBoatWake(c, sternX, sternY, wakeLen, animTs) {
 function drawPassingBoatSprite(c, boat, animTs) {
   const { variant, palette, npcs } = boat;
 
-  // Soft waterline reflection under hull
+  // Subtle horizon waterline sheen under hull
   const hullSpan = variant === 'superyacht' ? 78 : variant === 'yacht' ? 62 : variant === 'trawler' ? 48 : 34;
-  c.fillStyle = 'rgba(2, 6, 23, 0.22)';
+  c.fillStyle = 'rgba(186, 230, 253, 0.20)';
   c.beginPath();
-  c.ellipse(0, 7.5, hullSpan, 4, 0, 0, Math.PI * 2);
+  c.ellipse(0, 5.5, hullSpan, 2.2, 0, 0, Math.PI * 2);
   c.fill();
 
   switch (variant) {
@@ -785,12 +787,14 @@ function updateAndDrawPassingBoat(c, w, h, waterlineY, dt, animTs, now) {
 
   if (waterlineY <= -95 || waterlineY >= h + 85) return;
 
-  const scale = (w < 640 ? 0.84 : 1.0);
-  const waveY = waterlineY + Math.sin(boat.x * 0.02 + animTs * 0.0034) * 3.8;
-  const rock = Math.sin(animTs * 0.0022 + boat.phase) * 0.032;
+  const baseScale = w < 640 ? 0.40 : 0.48;
+  const scale = baseScale * (boat.distScale || 1);
+  const horizonY = waterlineY - 6 + Math.sin(boat.x * 0.02 + animTs * 0.0034) * 1.6;
+  const rock = Math.sin(animTs * 0.0022 + boat.phase) * 0.02;
 
   c.save();
-  c.translate(boat.x, waveY - 1);
+  c.globalAlpha = 0.72;
+  c.translate(boat.x, horizonY);
   c.rotate(rock);
   c.scale(boat.dir * scale, scale);
   drawPassingBoatSprite(c, boat, animTs);
@@ -2075,6 +2079,9 @@ function drawOcean(ts) {
 
   c.restore(); // End underwater clip
 
+  // 7A. Distant Horizon Boats & Yachts (behind foreground wave crests & fisherman)
+  updateAndDrawPassingBoat(c, w, h, waterlineY, dt, animTs, ts || performance.now());
+
   // 7B. Animated Surface Wave Crests & Entry Splash Droplets
   if (waterlineY > -18 && waterlineY < h + 18) {
     c.save();
@@ -2194,9 +2201,6 @@ function drawOcean(ts) {
     }
     c.restore();
   }
-
-  // 10. Passing Background Boats & Yachts on the 0m Surface
-  updateAndDrawPassingBoat(c, w, h, waterlineY, dt, animTs, ts || performance.now());
 
   // 10A. Boat & Angler Character floating on the 0m Ocean Surface!
   if (typeof da.boatOffsetX !== 'number') da.boatOffsetX = state.phase === 'home' ? 0 : -54;
