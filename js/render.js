@@ -903,15 +903,16 @@ function renderMultiplayerView() {
   const opp = room.opponent;
   const isHost = Boolean(you?.isHost);
   const canStart = isHost && Boolean(opp);
+  const alreadyShowingSameRoom = Boolean(document.getElementById('mpLobbyCodeText')?.textContent === room.code);
 
   return `
     <div class="h-[calc(30dvh-5rem)] sm:h-[calc(28dvh-3.75rem)] min-h-[84px] pointer-events-none"></div>
-    <div class="max-w-xl mx-auto pop-in mb-8">
+    <div class="max-w-xl mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-8">
       <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
         <div>
           <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">1v1 Vinylion Lobby</div>
           <div class="mt-2 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-slate-950/90 border border-sky-400/40 shadow-inner">
-            <span class="font-mono-num text-3xl sm:text-4xl font-extrabold tracking-[0.28em] text-white">${escapeHtml(room.code)}</span>
+            <span id="mpLobbyCodeText" class="font-mono-num text-3xl sm:text-4xl font-extrabold tracking-[0.28em] text-white">${escapeHtml(room.code)}</span>
             <button id="mpCopyCodeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-bold text-sky-200 transition-colors">
               Copy
             </button>

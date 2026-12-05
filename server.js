@@ -159,9 +159,10 @@ function sanitizeRoomForPlayer(room, playerId) {
   };
 }
 
-function broadcastRoom(room) {
+function broadcastRoom(room, excludePlayerId = null) {
   room.updatedAt = Date.now();
   for (const player of room.players) {
+    if (excludePlayerId && player.id === excludePlayerId) continue;
     const clients = room.sseClients.get(player.id);
     if (!clients || clients.size === 0) continue;
     const payload = `data: ${JSON.stringify(sanitizeRoomForPlayer(room, player.id))}\n\n`;
@@ -445,6 +446,7 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
         'Connection': 'keep-alive'
       });
 
+      const wasConnected = player.connected;
       player.connected = true;
       let set = room.sseClients.get(playerId);
       if (!set) {
@@ -454,7 +456,9 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
       set.add(res);
 
       res.write(`data: ${JSON.stringify(sanitizeRoomForPlayer(room, playerId))}\n\n`);
-      broadcastRoom(room);
+      if (!wasConnected) {
+        broadcastRoom(room, playerId);
+      }
 
       const keepAlive = setInterval(() => {
         try { res.write(': ping\n\n'); } catch {}

@@ -619,6 +619,33 @@ function disconnectMultiplayerStream() {
   }
 }
 
+function getMultiplayerRoomSignature(room) {
+  if (!room) return '';
+  return JSON.stringify({
+    code: room.code,
+    packId: room.packId,
+    status: room.status,
+    currentRound: room.currentRound,
+    promptIds: room.promptIds,
+    rematchVotes: room.rematchVotes,
+    you: room.you ? {
+      name: room.you.name,
+      connected: room.you.connected,
+      submittedCurrentRound: room.you.submittedCurrentRound,
+      score: room.you.score,
+      wantsRematch: room.you.wantsRematch
+    } : null,
+    opponent: room.opponent ? {
+      name: room.opponent.name,
+      connected: room.opponent.connected,
+      submittedCurrentRound: room.opponent.submittedCurrentRound,
+      completedCount: room.opponent.completedCount,
+      score: room.opponent.score,
+      wantsRematch: room.opponent.wantsRematch
+    } : null
+  });
+}
+
 function connectMultiplayerStream(code, playerId) {
   disconnectMultiplayerStream();
   if (typeof EventSource !== 'undefined') {
@@ -645,6 +672,7 @@ function connectMultiplayerStream(code, playerId) {
   }
   state.mp.pollTimer = setInterval(async () => {
     if (!state.mp.code || !state.mp.playerId) return;
+    if (state.mp.eventSource && state.mp.eventSource.readyState === 1) return;
     try {
       const data = await mpApi(`/api/mp/state?code=${encodeURIComponent(state.mp.code)}&playerId=${encodeURIComponent(state.mp.playerId)}`);
       if (data.room) syncMultiplayerRoom(data.room);
@@ -739,14 +767,19 @@ function finishMultiplayerDive(room) {
 
 function syncMultiplayerRoom(room) {
   if (!room || isWorldTheme()) return;
-  const prevStatus = state.mp.room?.status;
-  const prevRound = state.mp.room?.currentRound;
+  const prevRoom = state.mp.room;
+  const prevSig = getMultiplayerRoomSignature(prevRoom);
+  const nextSig = getMultiplayerRoomSignature(room);
+  const prevStatus = prevRoom?.status;
+  const prevRound = prevRoom?.currentRound;
   state.mp.room = room;
   state.mp.error = '';
 
   if (state.view !== 'multiplayer') return;
 
   if (room.status === 'waiting') {
+    const alreadyShowingLobby = state.phase === 'home' && !state.activeDive && prevSig === nextSig && document.getElementById('mpCopyCodeBtn');
+    if (alreadyShowingLobby) return;
     clearTimer();
     state.activeDive = null;
     state.phase = 'home';
@@ -761,11 +794,11 @@ function syncMultiplayerRoom(room) {
     }
     const dive = state.activeDive;
     if (room.you?.submittedCurrentRound) {
+      const alreadyWaiting = state.phase === 'mp_waiting' && prevSig === nextSig && document.getElementById('mpWaitLeaveBtn');
+      if (alreadyWaiting) return;
       clearTimer();
       state.pendingConfirmation = null;
-      if (state.phase !== 'mp_waiting') {
-        state.phase = 'mp_waiting';
-      }
+      state.phase = 'mp_waiting';
       render();
       return;
     }
@@ -813,12 +846,16 @@ async function createMultiplayerLobby(name, packId = 'all') {
   state.mp.playerName = (name || '').trim().slice(0, 20);
   state.mp.selectedPackId = packId || 'all';
   savePersisted();
-  render();
+  const createBtn = document.getElementById('mpCreateBtn');
+  if (createBtn) {
+    createBtn.disabled = true;
+    createBtn.textContent = 'Creating...';
+  }
   try {
     const data = await mpApi('/api/mp/create', { name: state.mp.playerName, packId: state.mp.selectedPackId });
     state.mp.playerId = data.playerId;
     state.mp.code = data.room.code;
-    state.mp.room = data.room;
+    state.mp.room = null;
     state.mp.loading = false;
     connectMultiplayerStream(data.room.code, data.playerId);
     syncMultiplayerRoom(data.room);
@@ -844,12 +881,16 @@ async function joinMultiplayerLobby(code, name) {
   state.mp.error = '';
   state.mp.playerName = (name || '').trim().slice(0, 20);
   savePersisted();
-  render();
+  const joinBtn = document.getElementById('mpJoinBtn');
+  if (joinBtn) {
+    joinBtn.disabled = true;
+    joinBtn.textContent = 'Joining...';
+  }
   try {
     const data = await mpApi('/api/mp/join', { code: cleanedCode, name: state.mp.playerName });
     state.mp.playerId = data.playerId;
     state.mp.code = data.room.code;
-    state.mp.room = data.room;
+    state.mp.room = null;
     state.mp.loading = false;
     connectMultiplayerStream(data.room.code, data.playerId);
     syncMultiplayerRoom(data.room);
