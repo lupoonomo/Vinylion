@@ -216,6 +216,587 @@ function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
   c.restore();
 }
 
+const PASSING_BOAT_MIN_INTERVAL_MS = 30 * 1000;
+const PASSING_BOAT_MAX_INTERVAL_MS = 3 * 60 * 1000;
+const PASSING_BOAT_VARIANTS = ['sailboat', 'speedboat', 'trawler', 'yacht', 'superyacht'];
+const PASSING_BOAT_PALETTES = [
+  { name: 'cobalt',  hull: '#1d4ed8', trim: '#38bdf8', deck: '#f8fafc' },
+  { name: 'crimson', hull: '#be123c', trim: '#fda4af', deck: '#f8fafc' },
+  { name: 'emerald', hull: '#047857', trim: '#5eead4', deck: '#f1f5f9' },
+  { name: 'navy',    hull: '#1e293b', trim: '#fbbf24', deck: '#e2e8f0' },
+  { name: 'amber',   hull: '#b45309', trim: '#fde047', deck: '#fefce8' },
+  { name: 'pearl',   hull: '#e2e8f0', trim: '#0ea5e9', deck: '#ffffff' }
+];
+const PASSING_BOAT_NPC_SHIRTS = ['#38bdf8', '#f472b6', '#fbbf24', '#34d399', '#a78bfa', '#fb7185', '#f8fafc'];
+const PASSING_BOAT_NPC_SKINS = ['#fde68a', '#fcd34d', '#fdba74', '#d97706', '#f5d0a9'];
+
+function nextPassingBoatDelayMs() {
+  return PASSING_BOAT_MIN_INTERVAL_MS + Math.random() * (PASSING_BOAT_MAX_INTERVAL_MS - PASSING_BOAT_MIN_INTERVAL_MS);
+}
+
+const passingBoatState = {
+  active: null,
+  nextAt: performance.now() + nextPassingBoatDelayMs(),
+  lastVariant: null,
+  lastPalette: null
+};
+
+function createPassingBoat(w) {
+  const variantPool = passingBoatState.lastVariant
+    ? PASSING_BOAT_VARIANTS.filter(v => v !== passingBoatState.lastVariant)
+    : PASSING_BOAT_VARIANTS;
+  const variant = variantPool[Math.floor(Math.random() * variantPool.length)];
+  const palettePool = passingBoatState.lastPalette
+    ? PASSING_BOAT_PALETTES.filter(p => p.name !== passingBoatState.lastPalette)
+    : PASSING_BOAT_PALETTES;
+  const palette = palettePool[Math.floor(Math.random() * palettePool.length)];
+  const dir = Math.random() < 0.5 ? 1 : -1;
+  const speedMap = {
+    sailboat: 34,
+    speedboat: 88,
+    trawler: 40,
+    yacht: 52,
+    superyacht: 44
+  };
+  const speed = (speedMap[variant] || 46) + Math.random() * 14;
+  const npcCountMap = {
+    sailboat: 1,
+    speedboat: 2,
+    trawler: 2,
+    yacht: 3,
+    superyacht: 4
+  };
+  const npcCount = npcCountMap[variant] || 1;
+  const npcs = Array.from({ length: npcCount }, (_, idx) => ({
+    shirt: PASSING_BOAT_NPC_SHIRTS[(Math.floor(Math.random() * PASSING_BOAT_NPC_SHIRTS.length) + idx) % PASSING_BOAT_NPC_SHIRTS.length],
+    skin: PASSING_BOAT_NPC_SKINS[Math.floor(Math.random() * PASSING_BOAT_NPC_SKINS.length)],
+    hat: idx === 0 && (variant === 'trawler' || variant === 'yacht' || variant === 'superyacht')
+      ? 'captain'
+      : (Math.random() < 0.5 ? 'cap' : 'sunhat'),
+    pose: idx > 0 && Math.random() < 0.65 ? 'wave' : 'idle',
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const spawnPad = variant === 'superyacht' ? 210 : variant === 'yacht' ? 185 : 155;
+  return {
+    variant,
+    palette,
+    dir,
+    speed,
+    npcs,
+    spawnPad,
+    x: dir === 1 ? -spawnPad : w + spawnPad,
+    phase: Math.random() * Math.PI * 2
+  };
+}
+
+function drawBoatNpc(c, x, y, animTs, npc) {
+  const bob = animTs ? Math.sin(animTs * 0.0042 + npc.phase) * 0.9 : 0;
+  c.save();
+  c.translate(x, y + bob);
+
+  // Torso
+  c.fillStyle = npc.shirt;
+  c.beginPath();
+  c.roundRect(-4.2, -11, 8.4, 11, 2.8);
+  c.fill();
+
+  // Arm (waving gently or resting)
+  c.strokeStyle = npc.shirt;
+  c.lineWidth = 2.2;
+  c.lineCap = 'round';
+  c.beginPath();
+  if (npc.pose === 'wave') {
+    const waveAng = animTs ? Math.sin(animTs * 0.0065 + npc.phase) * 0.45 : 0;
+    c.moveTo(2.5, -8.5);
+    c.lineTo(6.5, -14 + waveAng * 4);
+  } else {
+    c.moveTo(3, -8.5);
+    c.lineTo(6.5, -5.5);
+  }
+  c.stroke();
+
+  // Head
+  c.fillStyle = npc.skin;
+  c.beginPath();
+  c.arc(0, -14.8, 3.6, 0, Math.PI * 2);
+  c.fill();
+
+  // Eye
+  c.fillStyle = '#0f172a';
+  c.beginPath();
+  c.arc(1.5, -15, 0.75, 0, Math.PI * 2);
+  c.fill();
+
+  // Hat / Cap
+  if (npc.hat === 'captain') {
+    c.fillStyle = '#f8fafc';
+    c.fillRect(-3.8, -19.2, 7.6, 2.5);
+    c.fillStyle = '#0f172a';
+    c.fillRect(-3.8, -17.2, 8.8, 1.3);
+  } else if (npc.hat === 'sunhat') {
+    c.fillStyle = '#fde047';
+    c.beginPath();
+    c.ellipse(0, -17.2, 6, 1.4, 0, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.arc(0, -17.6, 3.1, Math.PI, 0);
+    c.fill();
+  } else {
+    c.fillStyle = '#ef4444';
+    c.beginPath();
+    c.arc(0, -16.6, 3.7, Math.PI, 0);
+    c.fill();
+    c.fillRect(-1, -17.1, 5.8, 1.3);
+  }
+
+  c.restore();
+}
+
+function drawPassingBoatWake(c, sternX, sternY, wakeLen, animTs) {
+  const grad = c.createLinearGradient(sternX, sternY, sternX - wakeLen, sternY);
+  grad.addColorStop(0, 'rgba(240, 249, 255, 0.55)');
+  grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.24)');
+  grad.addColorStop(1, 'rgba(186, 230, 253, 0)');
+  c.strokeStyle = grad;
+  c.lineWidth = 2.2;
+  c.lineCap = 'round';
+  for (let row = 0; row < 2; row++) {
+    const offY = row === 0 ? 1.5 : 4.2;
+    c.beginPath();
+    c.moveTo(sternX, sternY + offY);
+    for (let s = 1; s <= 6; s++) {
+      const frac = s / 6;
+      const wx = sternX - wakeLen * frac;
+      const wy = sternY + offY + Math.sin(animTs * 0.008 - s * 0.9 + row) * 1.4 * frac;
+      c.lineTo(wx, wy);
+    }
+    c.stroke();
+  }
+}
+
+function drawPassingBoatSprite(c, boat, animTs) {
+  const { variant, palette, npcs } = boat;
+
+  // Soft waterline reflection under hull
+  const hullSpan = variant === 'superyacht' ? 78 : variant === 'yacht' ? 62 : variant === 'trawler' ? 48 : 34;
+  c.fillStyle = 'rgba(2, 6, 23, 0.22)';
+  c.beginPath();
+  c.ellipse(0, 7.5, hullSpan, 4, 0, 0, Math.PI * 2);
+  c.fill();
+
+  switch (variant) {
+    case 'sailboat': {
+      drawPassingBoatWake(c, -30, 3, 52, animTs);
+      // Sailor NPC in cockpit
+      drawBoatNpc(c, -10, -4, animTs, npcs[0]);
+
+      // Hull
+      c.fillStyle = palette.hull;
+      c.strokeStyle = palette.trim;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-32, -5);
+      c.lineTo(34, -6);
+      c.quadraticCurveTo(30, 8, 16, 9);
+      c.lineTo(-22, 9);
+      c.quadraticCurveTo(-30, 7, -32, -5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Cabin & portholes
+      c.fillStyle = palette.deck;
+      c.beginPath();
+      c.roundRect(-8, -11, 20, 6, [3, 3, 0, 0]);
+      c.fill();
+      c.fillStyle = '#0ea5e9';
+      c.beginPath();
+      c.arc(-1, -8, 1.5, 0, Math.PI * 2);
+      c.arc(6, -8, 1.5, 0, Math.PI * 2);
+      c.fill();
+
+      // Mast, boom & billowing sails
+      c.strokeStyle = '#e2e8f0';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(2, -11);
+      c.lineTo(2, -62);
+      c.moveTo(2, -14);
+      c.lineTo(-24, -14);
+      c.stroke();
+
+      const sailBillow = animTs ? Math.sin(animTs * 0.003) * 2.2 : 0;
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.moveTo(1, -60);
+      c.quadraticCurveTo(-18 - sailBillow, -36, -24, -15);
+      c.lineTo(1, -15);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#e0f2fe';
+      c.beginPath();
+      c.moveTo(3, -57);
+      c.quadraticCurveTo(18 + sailBillow * 0.6, -33, 28, -9);
+      c.lineTo(3, -9);
+      c.closePath();
+      c.fill();
+
+      // Fluttering masthead pennant
+      const flap = animTs ? Math.sin(animTs * 0.012) * 2 : 0;
+      c.fillStyle = palette.trim;
+      c.beginPath();
+      c.moveTo(2, -62);
+      c.lineTo(-9, -59 + flap);
+      c.lineTo(2, -56);
+      c.closePath();
+      c.fill();
+      break;
+    }
+
+    case 'speedboat': {
+      drawPassingBoatWake(c, -35, 3, 86, animTs);
+      // Driver & passenger NPCs
+      drawBoatNpc(c, 3, -5, animTs, npcs[0]);
+      if (npcs[1]) drawBoatNpc(c, -10, -5, animTs, npcs[1]);
+
+      // Sleek planing hull
+      c.fillStyle = palette.hull;
+      c.strokeStyle = palette.trim;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-34, -6);
+      c.lineTo(18, -7);
+      c.quadraticCurveTo(36, -6, 40, -2);
+      c.quadraticCurveTo(32, 7, 14, 8);
+      c.lineTo(-28, 8);
+      c.quadraticCurveTo(-34, 6, -34, -6);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Racing stripe
+      c.fillStyle = palette.trim;
+      c.fillRect(-28, -1.5, 56, 2.4);
+
+      // Wrap-around windshield
+      c.fillStyle = 'rgba(15, 23, 42, 0.85)';
+      c.strokeStyle = '#bae6fd';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(2, -7);
+      c.lineTo(18, -7);
+      c.lineTo(11, -14);
+      c.lineTo(-2, -13);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Outboard motor
+      c.fillStyle = '#1e293b';
+      c.beginPath();
+      c.roundRect(-39, -11, 7, 11, 2);
+      c.fill();
+      break;
+    }
+
+    case 'trawler': {
+      drawPassingBoatWake(c, -48, 4, 72, animTs);
+      // Deckhand on stern deck & Captain by wheelhouse
+      if (npcs[1]) drawBoatNpc(c, -26, -8, animTs, npcs[1]);
+
+      // Sturdy hull
+      c.fillStyle = palette.hull;
+      c.strokeStyle = palette.trim;
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(-48, -9);
+      c.lineTo(44, -12);
+      c.quadraticCurveTo(54, -10, 52, 0);
+      c.quadraticCurveTo(46, 9, 28, 10);
+      c.lineTo(-38, 10);
+      c.quadraticCurveTo(-48, 8, -48, -9);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Tire fenders along side
+      c.fillStyle = '#0f172a';
+      for (const fx of [-28, -6, 16]) {
+        c.beginPath();
+        c.arc(fx, 1, 3.2, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Wheelhouse cabin
+      c.fillStyle = palette.deck;
+      c.beginPath();
+      c.roundRect(4, -35, 26, 25, [4, 4, 0, 0]);
+      c.fill();
+      // Warm glowing wheelhouse window with Captain NPC framed inside
+      c.fillStyle = '#fef08a';
+      c.beginPath();
+      c.roundRect(9, -32, 18, 13, 2);
+      c.fill();
+      drawBoatNpc(c, 18, -13, animTs, npcs[0]);
+      // Lower wheelhouse bulkhead below window sill
+      c.fillStyle = palette.deck;
+      c.fillRect(4, -19, 26, 9);
+
+      // Radar mast & nav strobe
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(15, -35);
+      c.lineTo(15, -49);
+      c.stroke();
+      const radarSpin = animTs ? Math.sin(animTs * 0.006) * 6 : 6;
+      c.strokeStyle = '#f8fafc';
+      c.lineWidth = 1.8;
+      c.beginPath();
+      c.moveTo(15 - radarSpin, -45);
+      c.lineTo(15 + radarSpin, -45);
+      c.stroke();
+      c.fillStyle = (animTs && Math.sin(animTs * 0.008) > 0.3) ? '#fbbf24' : '#94a3b8';
+      c.beginPath();
+      c.arc(15, -50, 1.8, 0, Math.PI * 2);
+      c.fill();
+
+      // Stern fishing boom & crates
+      c.strokeStyle = '#d97706';
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-12, -9);
+      c.lineTo(-34, -30);
+      c.stroke();
+      c.fillStyle = '#f59e0b';
+      c.fillRect(-38, -15, 9, 6);
+      c.fillStyle = '#38bdf8';
+      c.fillRect(-27, -14, 8, 5);
+      break;
+    }
+
+    case 'yacht': {
+      drawPassingBoatWake(c, -62, 4, 100, animTs);
+      // Guests on aft & bow decks (behind hull gunwale)
+      if (npcs[1]) drawBoatNpc(c, -44, -9, animTs, npcs[1]);
+      if (npcs[2]) drawBoatNpc(c, 44, -9, animTs, npcs[2]);
+
+      // Sleek yacht hull
+      c.fillStyle = palette.deck;
+      c.strokeStyle = palette.trim;
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.moveTo(-62, -10);
+      c.lineTo(48, -12);
+      c.quadraticCurveTo(68, -11, 66, -2);
+      c.quadraticCurveTo(58, 9, 34, 10);
+      c.lineTo(-52, 10);
+      c.quadraticCurveTo(-62, 8, -62, -10);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Painted hull accent band
+      c.fillStyle = palette.hull;
+      c.fillRect(-56, -2, 112, 5);
+
+      // Main salon superstructure
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.moveTo(-30, -10);
+      c.lineTo(-24, -26);
+      c.lineTo(26, -26);
+      c.lineTo(36, -11);
+      c.closePath();
+      c.fill();
+
+      // Panoramic tinted salon windows + warm interior glow
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.roundRect(-22, -23, 46, 9, 3);
+      c.fill();
+      c.fillStyle = 'rgba(253, 224, 71, 0.35)';
+      c.fillRect(-19, -21, 14, 5);
+      c.fillRect(0, -21, 18, 5);
+
+      // Captain on upper flybridge helm
+      drawBoatNpc(c, 4, -28, animTs, npcs[0]);
+
+      // Upper flybridge & radar arch
+      c.fillStyle = '#e2e8f0';
+      c.beginPath();
+      c.roundRect(-14, -31, 28, 5, 2);
+      c.fill();
+      c.strokeStyle = palette.trim;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(-12, -31);
+      c.quadraticCurveTo(-6, -44, 6, -42);
+      c.stroke();
+
+      // Bow safety railing
+      c.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(36, -11);
+      c.lineTo(38, -17);
+      c.lineTo(60, -16);
+      c.lineTo(62, -9);
+      c.stroke();
+      break;
+    }
+
+    case 'superyacht': {
+      drawPassingBoatWake(c, -80, 4, 130, animTs);
+      // Aft & bow deck guests behind hull gunwale
+      if (npcs[2]) drawBoatNpc(c, -56, -10, animTs, npcs[2]);
+      if (npcs[3]) drawBoatNpc(c, 55, -10, animTs, npcs[3]);
+
+      // Grand superyacht hull
+      c.fillStyle = palette.deck;
+      c.strokeStyle = palette.trim;
+      c.lineWidth = 1.4;
+      c.beginPath();
+      c.moveTo(-80, -11);
+      c.lineTo(64, -14);
+      c.quadraticCurveTo(86, -13, 84, -3);
+      c.quadraticCurveTo(74, 10, 46, 11);
+      c.lineTo(-68, 11);
+      c.quadraticCurveTo(-80, 9, -80, -11);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Hull stripe & glowing lower portholes
+      c.fillStyle = palette.hull;
+      c.fillRect(-72, -2, 144, 5.5);
+      c.fillStyle = '#fef08a';
+      for (const px of [-46, -28, -10, 8, 26, 44]) {
+        c.beginPath();
+        c.arc(px, 0.8, 1.8, 0, Math.PI * 2);
+        c.fill();
+      }
+
+      // Main deck cabin
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.moveTo(-46, -11);
+      c.lineTo(-40, -27);
+      c.lineTo(38, -27);
+      c.lineTo(48, -12);
+      c.closePath();
+      c.fill();
+
+      // Main deck panoramic windows
+      c.fillStyle = '#0f172a';
+      c.beginPath();
+      c.roundRect(-36, -24, 72, 9, 3);
+      c.fill();
+      c.fillStyle = 'rgba(253, 224, 71, 0.42)';
+      for (let wx = -32; wx <= 24; wx += 14) {
+        c.fillRect(wx, -22, 10, 5);
+      }
+
+      // Upper sun-deck guest standing aft of sky-lounge
+      if (npcs[1]) drawBoatNpc(c, -33, -26, animTs, npcs[1]);
+
+      // Upper sky-lounge & bridge
+      c.fillStyle = '#e2e8f0';
+      c.beginPath();
+      c.moveTo(-24, -27);
+      c.lineTo(-18, -39);
+      c.lineTo(22, -39);
+      c.lineTo(30, -27);
+      c.closePath();
+      c.fill();
+      c.fillStyle = '#1e293b';
+      c.beginPath();
+      c.roundRect(-14, -36, 34, 6, 2);
+      c.fill();
+
+      // Captain on top observation bridge
+      drawBoatNpc(c, 12, -38, animTs, npcs[0]);
+
+      // Twin satellite domes & radar mast
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(-8, -42, 3.6, 0, Math.PI * 2);
+      c.arc(20, -42, 3.0, 0, Math.PI * 2);
+      c.fill();
+      c.strokeStyle = '#cbd5e1';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.moveTo(2, -39);
+      c.lineTo(2, -54);
+      c.stroke();
+      c.fillStyle = (animTs && Math.sin(animTs * 0.009) > 0.2) ? '#38bdf8' : '#e2e8f0';
+      c.beginPath();
+      c.arc(2, -55, 2, 0, Math.PI * 2);
+      c.fill();
+
+      // Bow & aft deck railings
+      c.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(48, -12);
+      c.lineTo(50, -18);
+      c.lineTo(76, -17);
+      c.lineTo(78, -10);
+      c.moveTo(-72, -11);
+      c.lineTo(-72, -17);
+      c.lineTo(-46, -17);
+      c.stroke();
+      break;
+    }
+  }
+}
+
+function updateAndDrawPassingBoat(c, w, h, waterlineY, dt, animTs, now) {
+  if (state.settings.reducedMotion) {
+    if (passingBoatState.active) {
+      passingBoatState.active = null;
+      passingBoatState.nextAt = now + nextPassingBoatDelayMs();
+    }
+    return;
+  }
+
+  if (!passingBoatState.active) {
+    if (now >= passingBoatState.nextAt && waterlineY > -40 && waterlineY < h + 50) {
+      const nextBoat = createPassingBoat(w);
+      passingBoatState.active = nextBoat;
+      passingBoatState.lastVariant = nextBoat.variant;
+      passingBoatState.lastPalette = nextBoat.palette.name;
+      passingBoatState.nextAt = now + nextPassingBoatDelayMs();
+    } else {
+      return;
+    }
+  }
+
+  const boat = passingBoatState.active;
+  boat.x += boat.dir * boat.speed * (dt / 1000);
+
+  const exitLimit = boat.spawnPad + 90;
+  if (boat.x < -exitLimit || boat.x > w + exitLimit) {
+    passingBoatState.active = null;
+    passingBoatState.nextAt = now + nextPassingBoatDelayMs();
+    return;
+  }
+
+  if (waterlineY <= -95 || waterlineY >= h + 85) return;
+
+  const scale = (w < 640 ? 0.84 : 1.0);
+  const waveY = waterlineY + Math.sin(boat.x * 0.02 + animTs * 0.0034) * 3.8;
+  const rock = Math.sin(animTs * 0.0022 + boat.phase) * 0.032;
+
+  c.save();
+  c.translate(boat.x, waveY - 1);
+  c.rotate(rock);
+  c.scale(boat.dir * scale, scale);
+  drawPassingBoatSprite(c, boat, animTs);
+  c.restore();
+}
+
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
@@ -1613,6 +2194,9 @@ function drawOcean(ts) {
     }
     c.restore();
   }
+
+  // 10. Passing Background Boats & Yachts on the 0m Surface
+  updateAndDrawPassingBoat(c, w, h, waterlineY, dt, animTs, ts || performance.now());
 
   // 10A. Boat & Angler Character floating on the 0m Ocean Surface!
   if (typeof da.boatOffsetX !== 'number') da.boatOffsetX = state.phase === 'home' ? 0 : -54;
