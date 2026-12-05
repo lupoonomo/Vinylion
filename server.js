@@ -349,6 +349,28 @@ function sanitizeRoundSubmission(raw, promptId) {
 
 async function handleMultiplayerApi(req, res, parsedUrl) {
   const pathname = parsedUrl.pathname;
+  if (pathname === '/api/mp/health') {
+    const healthCors = {
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type'
+    };
+    if (req.method === 'OPTIONS') {
+      res.writeHead(204, { ...SECURITY_HEADERS, ...healthCors });
+      res.end();
+      return;
+    }
+    if (req.method === 'GET') {
+      res.writeHead(200, {
+        ...SECURITY_HEADERS,
+        ...healthCors,
+        'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'no-store'
+      });
+      res.end(JSON.stringify({ ok: true, service: 'vinylion-mp' }));
+      return;
+    }
+  }
   const corsHeaders = getCorsHeaders(req);
   if (req.headers.origin && corsHeaders === null) {
     res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'application/json; charset=utf-8' });
@@ -364,9 +386,6 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
     });
     res.end();
     return;
-  }
-  if (req.method === 'GET' && pathname === '/api/mp/health') {
-    return sendJson(res, req, 200, { ok: true, service: 'vinylion-mp' });
   }
 
   const ipKey = getClientIpKey(req);

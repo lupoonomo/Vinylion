@@ -318,6 +318,18 @@ body.theme-world #brandIconWrap svg {
 ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.25); border-radius: 999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
 
+@keyframes mpLoadingSlide {
+  0% { transform: translateX(-110%); }
+  100% { transform: translateX(220%); }
+}
+.mp-loading-bar {
+  animation: mpLoadingSlide 1.35s ease-in-out infinite;
+}
+.reduced-motion .mp-loading-bar {
+  animation: none;
+  width: 100%;
+}
+
 /* World Flight Theme Overrides */
 body.theme-world .glass-panel {
   background: linear-gradient(155deg, rgba(12, 22, 44, 0.84) 0%, rgba(6, 12, 28, 0.88) 100%);
