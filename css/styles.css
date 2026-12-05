@@ -21,8 +21,10 @@ h1, h2, h3, .font-display {
   font-variant-numeric: tabular-nums;
 }
 html, body {
+  height: 100dvh;
+  overflow: hidden;
+  overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-  -webkit-overflow-scrolling: touch;
 }
 .safe-top { padding-top: env(safe-area-inset-top, 0px); }
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }

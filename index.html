@@ -20,9 +20,9 @@
   <div id="toastContainer" class="fixed bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:bottom-5 z-50 flex flex-col items-center sm:items-end gap-2 pointer-events-none safe-bottom"></div>
 
   <!-- Main Shell -->
-  <div class="relative z-10 min-h-[100dvh] flex flex-col overflow-x-clip">
+  <div class="relative z-10 h-[100dvh] flex flex-col overflow-hidden">
     <!-- Top Header -->
-    <header class="sticky top-0 z-30 border-b border-slate-700/40 bg-slate-950/80 backdrop-blur-md safe-top">
+    <header class="shrink-0 z-30 border-b border-slate-700/40 bg-slate-950/80 backdrop-blur-md safe-top">
       <div class="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
         <!-- Brand -->
         <button id="brandBtn" type="button" class="flex items-center gap-2 sm:gap-2.5 group focus:outline-none min-w-0">
@@ -88,12 +88,12 @@
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-3 pb-12 sm:pt-6 sm:pb-16">
-      <div id="appRoot"></div>
+    <main class="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 py-2 sm:py-3 flex flex-col overflow-hidden">
+      <div id="appRoot" class="flex-1 min-h-0 flex flex-col overflow-hidden"></div>
     </main>
 
     <!-- Compact Footer -->
-    <footer id="footerNote" class="relative z-10 border-t border-slate-800/60 py-3 sm:py-4 px-4 text-center text-[11px] sm:text-xs text-slate-500 safe-bottom">
+    <footer id="footerNote" class="shrink-0 relative z-10 border-t border-slate-800/60 py-2 px-4 text-center text-[11px] sm:text-xs text-slate-500 safe-bottom">
       VINYLION · 7 music prompts, 25 seconds each. The rarer your pick, the deeper you dive.
     </footer>
   </div>
