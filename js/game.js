@@ -592,6 +592,394 @@ function buildShareText(dive) {
 // =========================================================================
 // 1v1 Multiplayer (Vinylion Only · Unlimited & Packs)
 // =========================================================================
+const MP_PEER_PREFIX = 'vinylion-mp-v1-';
+const MP_PEERJS_CDNS = [
+  'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+  'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
+];
+let mpTransport = null; // 'http' | 'peer'
+let mpApiBase = '';
+let mpPeerInstance = null;
+let mpPeerHost = null; // { room, hostId, conn }
+let mpPeerGuest = null; // { conn, code, playerId }
+
+async function probeMpHealth(baseUrl) {
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), 1400) : null;
+  try {
+    const res = await fetch(`${baseUrl}/api/mp/health`, {
+      method: 'GET',
+      cache: 'no-store',
+      signal: controller ? controller.signal : undefined
+    });
+    if (!res.ok) return false;
+    const data = await res.json().catch(() => null);
+    return Boolean(data && data.ok && data.service === 'vinylion-mp');
+  } catch {
+    return false;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
+async function resolveMultiplayerBackend() {
+  if (mpTransport) return mpTransport;
+  if (typeof window !== 'undefined' && window.location && window.location.protocol !== 'file:') {
+    if (await probeMpHealth('')) {
+      mpTransport = 'http';
+      mpApiBase = '';
+      return mpTransport;
+    }
+    const host = window.location.hostname;
+    if ((host === 'localhost' || host === '127.0.0.1') && window.location.port !== '3000') {
+      const localNode = `http://${host}:3000`;
+      if (await probeMpHealth(localNode)) {
+        mpTransport = 'http';
+        mpApiBase = localNode;
+        return mpTransport;
+      }
+    }
+  }
+  mpTransport = 'peer';
+  return mpTransport;
+}
+
+function loadScriptOnce(url) {
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = url;
+    s.async = true;
+    s.onload = () => resolve();
+    s.onerror = () => {
+      s.remove();
+      reject(new Error(`Failed to load ${url}`));
+    };
+    document.head.appendChild(s);
+  });
+}
+
+async function ensurePeerJsLoaded() {
+  if (typeof window.Peer === 'function') return;
+  for (const url of MP_PEERJS_CDNS) {
+    try {
+      await loadScriptOnce(url);
+      if (typeof window.Peer === 'function') return;
+    } catch {}
+  }
+  throw new Error('Could not connect to multiplayer relay. Run "npm start" or check your internet connection.');
+}
+
+function drawClientMpPrompts(packId, count = 7) {
+  let pack = null;
+  if (packId && packId !== 'all') {
+    pack = PACKS.find(pk => pk.id === packId) || null;
+  }
+  const pool = pack
+    ? (Array.isArray(pack.promptIds) && pack.promptIds.length > 0
+        ? pack.promptIds.map(id => PROMPTS.find(p => p.id === id)).filter(Boolean)
+        : PROMPTS.filter(p => p.pack === pack.id))
+    : PROMPTS;
+  const safePool = pool.length > 0 ? pool : PROMPTS;
+  const picked = fisherYatesShuffle(safePool).slice(0, Math.min(count, safePool.length)).map(p => p.id);
+  return {
+    packId: pack ? pack.id : 'all',
+    packTitle: pack ? pack.title : 'Unlimited Mix (All Packs)',
+    promptIds: picked
+  };
+}
+
+function sumClientResults(results) {
+  let score = 0;
+  let meters = 0;
+  for (const r of results || []) {
+    if (!r) continue;
+    score += Number(r.pts) || 0;
+    meters += Number(r.meters) || 0;
+  }
+  return { score, meters };
+}
+
+function sanitizeClientMpRoom(room, viewerId) {
+  const me = room.players.find(p => p.id === viewerId);
+  const opp = room.players.find(p => p.id !== viewerId) || null;
+  const rIdx = room.currentRound;
+  const isFinished = room.status === 'finished';
+  const myTotals = sumClientResults(me ? me.results : []);
+  const oppTotals = sumClientResults(opp ? opp.results : []);
+
+  return {
+    code: room.code,
+    packId: room.packId,
+    packTitle: room.packTitle,
+    status: room.status,
+    currentRound: room.currentRound,
+    totalRounds: room.promptIds.length,
+    promptIds: room.status === 'waiting' ? [] : room.promptIds,
+    rematchVotes: Array.from(room.rematchVotes),
+    you: me ? {
+      id: me.id,
+      slot: me.slot,
+      isHost: me.slot === 0,
+      name: me.name,
+      connected: me.connected,
+      submittedCurrentRound: Boolean(me.results[rIdx]),
+      results: me.results,
+      score: myTotals.score,
+      meters: myTotals.meters,
+      wantsRematch: room.rematchVotes.has(me.id)
+    } : null,
+    opponent: opp ? {
+      slot: opp.slot,
+      isHost: opp.slot === 0,
+      name: opp.name,
+      connected: opp.connected,
+      submittedCurrentRound: Boolean(opp.results[rIdx]),
+      completedCount: opp.results.filter(Boolean).length,
+      wantsRematch: room.rematchVotes.has(opp.id),
+      ...(isFinished ? {
+        results: opp.results,
+        score: oppTotals.score,
+        meters: oppTotals.meters
+      } : {})
+    } : null
+  };
+}
+
+function peerHostBroadcast() {
+  if (!mpPeerHost) return;
+  const { room, hostId, conn } = mpPeerHost;
+  const guest = room.players.find(p => p.id !== hostId);
+  if (conn && conn.open && guest) {
+    try {
+      conn.send({ type: 'room', room: sanitizeClientMpRoom(room, guest.id) });
+    } catch {}
+  }
+  syncMultiplayerRoom(sanitizeClientMpRoom(room, hostId));
+}
+
+function destroyPeerSession() {
+  if (mpPeerHost?.conn) {
+    try { mpPeerHost.conn.close(); } catch {}
+  }
+  if (mpPeerGuest?.conn) {
+    try { mpPeerGuest.conn.close(); } catch {}
+  }
+  if (mpPeerInstance) {
+    try { mpPeerInstance.destroy(); } catch {}
+  }
+  mpPeerInstance = null;
+  mpPeerHost = null;
+  mpPeerGuest = null;
+}
+
+async function createPeerLobby(name, packId) {
+  await ensurePeerJsLoaded();
+  destroyPeerSession();
+  const hostName = String(name || '').trim().slice(0, 20) || 'Diver 1';
+  const hostId = 'host-' + Math.random().toString(36).slice(2, 10);
+  const packData = drawClientMpPrompts(packId);
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const code = String(Math.floor(1000 + Math.random() * 9000));
+    try {
+      const peer = await new Promise((resolve, reject) => {
+        const p = new window.Peer(MP_PEER_PREFIX + code);
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) { settled = true; try { p.destroy(); } catch {} reject(new Error('Lobby connection timed out.')); }
+        }, 8000);
+        p.on('open', () => { if (!settled) { settled = true; clearTimeout(timer); resolve(p); } });
+        p.on('error', err => {
+          if (!settled) { settled = true; clearTimeout(timer); try { p.destroy(); } catch {} reject(err); }
+        });
+      });
+
+      const room = {
+        code,
+        packId: packData.packId,
+        packTitle: packData.packTitle,
+        promptIds: packData.promptIds,
+        status: 'waiting',
+        currentRound: 0,
+        players: [{ id: hostId, slot: 0, name: hostName, connected: true, results: [] }],
+        rematchVotes: new Set()
+      };
+      mpPeerInstance = peer;
+      mpPeerHost = { room, hostId, conn: null };
+
+      peer.on('connection', conn => {
+        conn.on('data', msg => {
+          if (!mpPeerHost || !msg || typeof msg !== 'object') return;
+          const r = mpPeerHost.room;
+          if (msg.type === 'join') {
+            if (r.status !== 'waiting' || r.players.length >= 2) {
+              try { conn.send({ type: 'error', error: r.status !== 'waiting' ? 'This match has already started.' : 'Lobby is already full (2/2 players).' }); } catch {}
+              setTimeout(() => { try { conn.close(); } catch {} }, 80);
+              return;
+            }
+            const guestId = 'guest-' + Math.random().toString(36).slice(2, 10);
+            const guestName = String(msg.name || '').trim().slice(0, 20) || 'Diver 2';
+            mpPeerHost.conn = conn;
+            mpPeerHost.guestId = guestId;
+            r.players.push({ id: guestId, slot: 1, name: guestName, connected: true, results: [] });
+            peerHostBroadcast();
+            return;
+          }
+          const guestId = mpPeerHost.guestId;
+          const guest = r.players.find(p => p.id === guestId);
+          if (!guest || conn !== mpPeerHost.conn) return;
+
+          if (msg.type === 'submit' && r.status === 'playing') {
+            const rIdx = Number(msg.roundIndex);
+            if (rIdx === r.currentRound && !guest.results[rIdx]) {
+              guest.results[rIdx] = msg.result;
+              const bothDone = r.players.length === 2 && Boolean(r.players[0].results[rIdx]) && Boolean(r.players[1].results[rIdx]);
+              if (bothDone) {
+                if (rIdx + 1 < r.promptIds.length) r.currentRound = rIdx + 1;
+                else r.status = 'finished';
+              }
+              peerHostBroadcast();
+            }
+          } else if (msg.type === 'rematch' && r.status === 'finished') {
+            r.rematchVotes.add(guest.id);
+            if (r.players.length === 2 && r.players.every(p => r.rematchVotes.has(p.id))) {
+              const nextPack = drawClientMpPrompts(r.packId);
+              r.packId = nextPack.packId;
+              r.packTitle = nextPack.packTitle;
+              r.promptIds = nextPack.promptIds;
+              r.status = 'playing';
+              r.currentRound = 0;
+              r.rematchVotes.clear();
+              for (const p of r.players) p.results = [];
+            }
+            peerHostBroadcast();
+          } else if (msg.type === 'leave') {
+            if (r.status === 'waiting') {
+              r.players = r.players.filter(p => p.id !== guest.id);
+              mpPeerHost.conn = null;
+              mpPeerHost.guestId = null;
+            } else {
+              guest.connected = false;
+              r.rematchVotes.delete(guest.id);
+            }
+            peerHostBroadcast();
+          }
+        });
+
+        conn.on('close', () => {
+          if (!mpPeerHost || conn !== mpPeerHost.conn) return;
+          const r = mpPeerHost.room;
+          const guest = r.players.find(p => p.id === mpPeerHost.guestId);
+          if (!guest) return;
+          if (r.status === 'waiting') {
+            r.players = r.players.filter(p => p.id !== guest.id);
+            mpPeerHost.conn = null;
+            mpPeerHost.guestId = null;
+          } else {
+            guest.connected = false;
+          }
+          peerHostBroadcast();
+        });
+      });
+
+      return { playerId: hostId, room: sanitizeClientMpRoom(room, hostId) };
+    } catch (err) {
+      if (err && err.type === 'unavailable-id' && attempt < 7) continue;
+      throw err;
+    }
+  }
+  throw new Error('Could not reserve a 4-digit lobby code. Try again.');
+}
+
+async function joinPeerLobby(code, name) {
+  await ensurePeerJsLoaded();
+  destroyPeerSession();
+  const guestName = String(name || '').trim().slice(0, 20) || 'Diver 2';
+
+  return new Promise((resolve, reject) => {
+    const peer = new window.Peer();
+    let settled = false;
+    const timeout = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        try { peer.destroy(); } catch {}
+        reject(new Error('Lobby not found or host unreachable. Check the 4-digit code.'));
+      }
+    }, 9000);
+
+    peer.on('error', err => {
+      if (!settled) {
+        settled = true;
+        clearTimeout(timeout);
+        try { peer.destroy(); } catch {}
+        reject(new Error(err?.type === 'peer-unavailable' ? 'Lobby not found. Check the 4-digit code.' : (err?.message || 'Could not join lobby.')));
+      }
+    });
+
+    peer.on('open', () => {
+      const conn = peer.connect(MP_PEER_PREFIX + code, { reliable: true });
+      conn.on('open', () => {
+        conn.send({ type: 'join', name: guestName });
+      });
+      conn.on('data', msg => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'error') {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timeout);
+            try { peer.destroy(); } catch {}
+            reject(new Error(msg.error || 'Could not join lobby.'));
+          } else {
+            showToast(msg.error || 'Lobby error.', 'warn');
+          }
+          return;
+        }
+        if (msg.type === 'closed') {
+          destroyPeerSession();
+          state.mp.room = null;
+          state.mp.code = null;
+          state.mp.playerId = null;
+          state.activeDive = null;
+          state.phase = 'home';
+          showToast(msg.reason || 'Host closed the lobby.', 'warn');
+          render();
+          return;
+        }
+        if (msg.type === 'room' && msg.room) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timeout);
+            mpPeerInstance = peer;
+            mpPeerGuest = { conn, code, playerId: msg.room.you?.id };
+            resolve({ playerId: msg.room.you?.id, room: msg.room });
+          } else {
+            syncMultiplayerRoom(msg.room);
+          }
+        }
+      });
+      conn.on('close', () => {
+        if (!settled) {
+          settled = true;
+          clearTimeout(timeout);
+          try { peer.destroy(); } catch {}
+          reject(new Error('Connection closed by host.'));
+          return;
+        }
+        if (state.mp.code === code) {
+          destroyPeerSession();
+          state.mp.room = null;
+          state.mp.code = null;
+          state.mp.playerId = null;
+          state.activeDive = null;
+          state.phase = 'home';
+          showToast('Disconnected from host.', 'warn');
+          render();
+        }
+      });
+    });
+  });
+}
+
 async function mpApi(path, body = null) {
   const opts = body !== null
     ? {
@@ -600,9 +988,12 @@ async function mpApi(path, body = null) {
         body: JSON.stringify(body)
       }
     : { method: 'GET' };
-  const res = await fetch(path, opts);
+  const res = await fetch(`${mpApiBase}${path}`, opts);
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
+    if (res.status === 405) {
+      throw new Error('Static server blocked POST (405). Start the server with "npm start" or refresh.');
+    }
     throw new Error(data.error || `Server error (${res.status})`);
   }
   return data;
@@ -648,8 +1039,9 @@ function getMultiplayerRoomSignature(room) {
 
 function connectMultiplayerStream(code, playerId) {
   disconnectMultiplayerStream();
+  if (mpTransport === 'peer') return;
   if (typeof EventSource !== 'undefined') {
-    const es = new EventSource(`/api/mp/events?code=${encodeURIComponent(code)}&playerId=${encodeURIComponent(playerId)}`);
+    const es = new EventSource(`${mpApiBase}/api/mp/events?code=${encodeURIComponent(code)}&playerId=${encodeURIComponent(playerId)}`);
     es.onmessage = ev => {
       try {
         const room = JSON.parse(ev.data);
@@ -852,7 +1244,10 @@ async function createMultiplayerLobby(name, packId = 'all') {
     createBtn.textContent = 'Creating...';
   }
   try {
-    const data = await mpApi('/api/mp/create', { name: state.mp.playerName, packId: state.mp.selectedPackId });
+    const transport = await resolveMultiplayerBackend();
+    const data = transport === 'peer'
+      ? await createPeerLobby(state.mp.playerName, state.mp.selectedPackId)
+      : await mpApi('/api/mp/create', { name: state.mp.playerName, packId: state.mp.selectedPackId });
     state.mp.playerId = data.playerId;
     state.mp.code = data.room.code;
     state.mp.room = null;
@@ -887,7 +1282,10 @@ async function joinMultiplayerLobby(code, name) {
     joinBtn.textContent = 'Joining...';
   }
   try {
-    const data = await mpApi('/api/mp/join', { code: cleanedCode, name: state.mp.playerName });
+    const transport = await resolveMultiplayerBackend();
+    const data = transport === 'peer'
+      ? await joinPeerLobby(cleanedCode, state.mp.playerName)
+      : await mpApi('/api/mp/join', { code: cleanedCode, name: state.mp.playerName });
     state.mp.playerId = data.playerId;
     state.mp.code = data.room.code;
     state.mp.room = null;
@@ -904,6 +1302,17 @@ async function joinMultiplayerLobby(code, name) {
 async function updateMultiplayerPack(packId) {
   if (!state.mp.code || !state.mp.playerId) return;
   state.mp.selectedPackId = packId;
+  if (mpTransport === 'peer' && mpPeerHost) {
+    const r = mpPeerHost.room;
+    if (r.status === 'waiting') {
+      const nextPack = drawClientMpPrompts(packId);
+      r.packId = nextPack.packId;
+      r.packTitle = nextPack.packTitle;
+      r.promptIds = nextPack.promptIds;
+      peerHostBroadcast();
+    }
+    return;
+  }
   try {
     const data = await mpApi('/api/mp/pack', {
       code: state.mp.code,
@@ -918,6 +1327,23 @@ async function updateMultiplayerPack(packId) {
 
 async function startMultiplayerMatch() {
   if (!state.mp.code || !state.mp.playerId) return;
+  if (mpTransport === 'peer' && mpPeerHost) {
+    const r = mpPeerHost.room;
+    if (r.players.length < 2) {
+      showToast('Need 2 players to start.', 'warn');
+      return;
+    }
+    const nextPack = drawClientMpPrompts(state.mp.selectedPackId || r.packId);
+    r.packId = nextPack.packId;
+    r.packTitle = nextPack.packTitle;
+    r.promptIds = nextPack.promptIds;
+    r.status = 'playing';
+    r.currentRound = 0;
+    r.rematchVotes.clear();
+    for (const p of r.players) p.results = [];
+    peerHostBroadcast();
+    return;
+  }
   try {
     const data = await mpApi('/api/mp/start', {
       code: state.mp.code,
@@ -932,6 +1358,24 @@ async function startMultiplayerMatch() {
 
 async function submitMultiplayerRoundResult(roundIndex, roundResult) {
   if (!state.mp.code || !state.mp.playerId) return;
+  if (mpTransport === 'peer') {
+    if (mpPeerHost) {
+      const r = mpPeerHost.room;
+      const host = r.players.find(p => p.id === mpPeerHost.hostId);
+      if (r.status === 'playing' && roundIndex === r.currentRound && host && !host.results[roundIndex]) {
+        host.results[roundIndex] = roundResult;
+        const bothDone = r.players.length === 2 && Boolean(r.players[0].results[roundIndex]) && Boolean(r.players[1].results[roundIndex]);
+        if (bothDone) {
+          if (roundIndex + 1 < r.promptIds.length) r.currentRound = roundIndex + 1;
+          else r.status = 'finished';
+        }
+        peerHostBroadcast();
+      }
+    } else if (mpPeerGuest?.conn?.open) {
+      mpPeerGuest.conn.send({ type: 'submit', roundIndex, result: roundResult });
+    }
+    return;
+  }
   try {
     const data = await mpApi('/api/mp/submit', {
       code: state.mp.code,
@@ -947,6 +1391,27 @@ async function submitMultiplayerRoundResult(roundIndex, roundResult) {
 
 async function requestMultiplayerRematch() {
   if (!state.mp.code || !state.mp.playerId) return;
+  if (mpTransport === 'peer') {
+    if (mpPeerHost) {
+      const r = mpPeerHost.room;
+      if (r.status !== 'finished') return;
+      r.rematchVotes.add(mpPeerHost.hostId);
+      if (r.players.length === 2 && r.players.every(p => r.rematchVotes.has(p.id))) {
+        const nextPack = drawClientMpPrompts(r.packId);
+        r.packId = nextPack.packId;
+        r.packTitle = nextPack.packTitle;
+        r.promptIds = nextPack.promptIds;
+        r.status = 'playing';
+        r.currentRound = 0;
+        r.rematchVotes.clear();
+        for (const p of r.players) p.results = [];
+      }
+      peerHostBroadcast();
+    } else if (mpPeerGuest?.conn?.open) {
+      mpPeerGuest.conn.send({ type: 'rematch' });
+    }
+    return;
+  }
   try {
     const data = await mpApi('/api/mp/rematch', {
       code: state.mp.code,
@@ -963,6 +1428,14 @@ async function leaveMultiplayerLobby(silent = false) {
   const playerId = state.mp.playerId;
   clearTimer();
   disconnectMultiplayerStream();
+  if (mpTransport === 'peer') {
+    if (mpPeerHost?.conn?.open) {
+      try { mpPeerHost.conn.send({ type: 'closed', reason: 'Host closed the lobby.' }); } catch {}
+    } else if (mpPeerGuest?.conn?.open) {
+      try { mpPeerGuest.conn.send({ type: 'leave' }); } catch {}
+    }
+    destroyPeerSession();
+  }
   state.mp.code = null;
   state.mp.playerId = null;
   state.mp.room = null;
@@ -972,7 +1445,7 @@ async function leaveMultiplayerLobby(silent = false) {
     state.activeDive = null;
     state.phase = 'home';
   }
-  if (code && playerId) {
+  if (mpTransport !== 'peer' && code && playerId) {
     mpApi('/api/mp/leave', { code, playerId }).catch(() => {});
   }
   if (!silent) render();

@@ -176,8 +176,15 @@ function broadcastRoom(room, excludePlayerId = null) {
   }
 }
 
+const MP_CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type'
+};
+
 function sendJson(res, statusCode, data) {
   res.writeHead(statusCode, {
+    ...MP_CORS_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store'
   });
@@ -226,6 +233,14 @@ function sanitizeRoundSubmission(raw, promptId) {
 
 async function handleMultiplayerApi(req, res, parsedUrl) {
   const pathname = parsedUrl.pathname;
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, MP_CORS_HEADERS);
+    res.end();
+    return;
+  }
+  if (req.method === 'GET' && pathname === '/api/mp/health') {
+    return sendJson(res, 200, { ok: true, service: 'vinylion-mp' });
+  }
   try {
     if (req.method === 'POST' && pathname === '/api/mp/create') {
       const body = await readJsonBody(req);
@@ -441,6 +456,7 @@ async function handleMultiplayerApi(req, res, parsedUrl) {
       if (!player) return sendJson(res, 403, { error: 'Player not in lobby.' });
 
       res.writeHead(200, {
+        ...MP_CORS_HEADERS,
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
         'Connection': 'keep-alive'
