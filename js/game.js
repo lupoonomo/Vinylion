@@ -167,6 +167,28 @@ function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   render();
 }
 
+function hasCompletedTodayDaily() {
+  const today = getActiveDailyArchive(7)[0];
+  return Boolean(today && getThemeCompleted()[today.id]);
+}
+
+function enterDailyView() {
+  clearTimer();
+  clearSouvenirPopupTimer();
+  cancelWorldSkyPan();
+  state.view = 'daily';
+  state.pendingConfirmation = null;
+  state.expandedPromptIdx = null;
+  if (hasCompletedTodayDaily()) {
+    startDailyDive(0);
+    return;
+  }
+  state.phase = 'home';
+  state.activeDive = null;
+  state.worldSkyIntro = isWorldTheme();
+  render();
+}
+
 function startDailyDive(archiveIdx = 0) {
   const archive = getActiveDailyArchive(7);
   const d = archive[archiveIdx];
@@ -177,6 +199,11 @@ function startDailyDive(archiveIdx = 0) {
   if (existing) {
     // Show saved recap directly
     clearTimer();
+    clearSouvenirPopupTimer();
+    cancelWorldSkyPan();
+    state.worldSkyIntro = false;
+    state.pendingConfirmation = null;
+    state.expandedPromptIdx = null;
     const savedMeters = getCompletedMeters(existing);
     state.activeDive = {
       id: d.id,

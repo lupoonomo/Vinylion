@@ -3,25 +3,24 @@
 // =========================================================================
 document.querySelectorAll('.nav-tab').forEach(btn => {
   btn.addEventListener('click', () => {
+    if (btn.dataset.nav === 'daily') {
+      enterDailyView();
+      return;
+    }
     clearTimer();
+    clearSouvenirPopupTimer();
     cancelWorldSkyPan();
     state.view = btn.dataset.nav;
     state.phase = 'home';
     state.activeDive = null;
-    state.worldSkyIntro = state.view === 'daily';
+    state.pendingConfirmation = null;
+    state.expandedPromptIdx = null;
+    state.worldSkyIntro = false;
     render();
   });
 });
 
-document.getElementById('brandBtn').addEventListener('click', () => {
-  clearTimer();
-  cancelWorldSkyPan();
-  state.view = 'daily';
-  state.phase = 'home';
-  state.activeDive = null;
-  state.worldSkyIntro = true;
-  render();
-});
+document.getElementById('brandBtn').addEventListener('click', enterDailyView);
 
 document.getElementById('soundToggleBtn').addEventListener('click', () => {
   state.settings.sound = !state.settings.sound;
@@ -78,5 +77,5 @@ window.onload = () => {
   if (animFrameId) cancelAnimationFrame(animFrameId);
   animFrameId = requestAnimationFrame(drawOcean);
   setInterval(tickDailyResetClock, 1000);
-  render();
+  enterDailyView();
 };

@@ -870,12 +870,16 @@ function attachPlayingListeners() {
     submitGuess('', false, true);
   });
   document.getElementById('quitDiveBtn')?.addEventListener('click', () => {
+    if (state.view === 'daily') {
+      enterDailyView();
+      return;
+    }
     clearTimer();
     cancelWorldSkyPan();
     state.pendingConfirmation = null;
     state.phase = 'home';
     state.activeDive = null;
-    state.worldSkyIntro = state.view === 'daily';
+    state.worldSkyIntro = false;
     render();
   });
 }
@@ -1144,21 +1148,16 @@ function openStatsModal() {
 function switchGameTheme(nextTheme) {
   if (state.settings.theme === nextTheme) return;
   clearTimer();
+  clearSouvenirPopupTimer();
   cancelWorldSkyPan();
   state.settings.theme = nextTheme;
-  state.view = 'daily';
   state.packFilter = 'All';
-  state.phase = 'home';
-  state.activeDive = null;
-  state.worldSkyIntro = nextTheme === 'world';
-  state.pendingConfirmation = null;
-  state.expandedPromptIdx = null;
   state.diverAnim.displayDepth = 0;
   state.diverAnim.activePlunge = false;
   state.diverAnim.reelActive = false;
   state.diverAnim.caughtFish = null;
   savePersisted();
-  render();
+  enterDailyView();
   openSettingsModal();
   showToast(
     nextTheme === 'world'
@@ -1304,6 +1303,8 @@ function openResetConfirmModal() {
     showToast('Local stats reset.', 'info');
     if (state.phase === 'recap') {
       state.phase = 'home';
+      state.activeDive = null;
+      state.worldSkyIntro = state.view === 'daily' && isWorldTheme();
     }
     render();
   });
