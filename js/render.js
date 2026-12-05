@@ -10,7 +10,6 @@ function updateNavStyles() {
 
   const brandIconWrap = document.getElementById('brandIconWrap');
   const brandTitle = document.getElementById('brandTitle');
-  const brandSubtitle = document.getElementById('brandSubtitle');
   const brandEqBars = document.getElementById('brandEqBars');
   const footerNote = document.getElementById('footerNote');
 
@@ -44,9 +43,6 @@ function updateNavStyles() {
     brandTitle.className = world
       ? 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-teal-200 to-amber-300 bg-clip-text text-transparent leading-none'
       : 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent leading-none';
-  }
-  if (brandSubtitle) {
-    brandSubtitle.textContent = world ? 'Paper Plane Trivia' : 'Sonic Depth Trivia';
   }
   if (brandEqBars) {
     brandEqBars.classList.toggle('hidden', world);
