@@ -6,6 +6,11 @@ document.querySelectorAll('.nav-tab').forEach(btn => {
     const targetNav = btn.dataset.nav;
     if (targetNav === 'multiplayer') {
       if (isWorldTheme()) return;
+      const host = window.location.hostname;
+      if (window.location.protocol !== 'file:' && host !== 'localhost' && host !== '127.0.0.1' && host !== 'vinylion.onrender.com') {
+        window.location.href = 'https://vinylion.onrender.com/?view=multiplayer';
+        return;
+      }
       clearTimer();
       clearSouvenirPopupTimer();
       cancelWorldSkyPan();
@@ -100,7 +105,15 @@ window.onload = () => {
   if (animFrameId) cancelAnimationFrame(animFrameId);
   animFrameId = requestAnimationFrame(drawOcean);
   setInterval(tickDailyResetClock, 1000);
-  enterDailyView();
+  const startView = new URLSearchParams(window.location.search).get('view');
+  if (startView === 'multiplayer' && !isWorldTheme()) {
+    state.view = 'multiplayer';
+    state.phase = 'home';
+    state.worldSkyIntro = false;
+    render();
+  } else {
+    enterDailyView();
+  }
   if (typeof tryRejoinMultiplayerSession === 'function') {
     tryRejoinMultiplayerSession();
   }
