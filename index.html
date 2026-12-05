@@ -111,35 +111,6 @@
     </div>
   </div>
 
-  <!-- 1v1 Multiplayer Loading Overlay -->
-  <div id="mpLoadingOverlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/85 backdrop-blur-md" role="dialog" aria-modal="true" aria-labelledby="mpLoadingTitle">
-    <div class="glass-panel rounded-2xl max-w-sm w-full p-6 sm:p-7 text-center pop-in">
-      <div class="mx-auto w-16 h-16 rounded-full bg-gradient-to-tr from-sky-500 via-indigo-500 to-fuchsia-500 p-[2.5px] shadow-lg shadow-sky-500/25 mb-4">
-        <div class="w-full h-full rounded-full bg-slate-950 flex items-center justify-center spin-vinyl">
-          <svg viewBox="0 0 32 32" class="w-9 h-9" fill="none">
-            <circle cx="16" cy="16" r="13" stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.7" />
-            <circle cx="16" cy="16" r="9" stroke="#818cf8" stroke-width="1" stroke-dasharray="3 2" />
-            <circle cx="16" cy="16" r="4" fill="#f472b6" />
-            <circle cx="16" cy="16" r="1.5" fill="#040916" />
-          </svg>
-        </div>
-      </div>
-      <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-sky-500/10 border border-sky-400/25 text-sky-300 text-[11px] font-bold uppercase tracking-wider mb-2">
-        <span>1v1 Battle</span>
-        <span id="mpLoadingElapsed" class="font-mono-num text-sky-200">0s</span>
-      </div>
-      <h2 id="mpLoadingTitle" class="font-display text-xl font-extrabold text-white">Connecting to 1v1 Arena</h2>
-      <p id="mpLoadingStatus" class="text-sm text-slate-300 mt-1.5">Loading multiplayer server in the background...</p>
-      <div class="mt-5 h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden">
-        <div id="mpLoadingBar" class="mp-loading-bar h-full w-1/2 rounded-full bg-gradient-to-r from-sky-400 via-indigo-400 to-fuchsia-400"></div>
-      </div>
-      <div id="mpLoadingActions" class="mt-5 flex items-center justify-center gap-2.5">
-        <button id="mpLoadingRetryBtn" type="button" class="hidden px-4 py-2 rounded-xl text-xs font-bold text-white btn-neon">Retry</button>
-        <button id="mpLoadingCancelBtn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-300 hover:text-white bg-slate-800/80 hover:bg-slate-700/80 border border-slate-700/60 transition-colors">Cancel</button>
-      </div>
-    </div>
-  </div>
-
   <script src="js/data.js?v=20261205"></script>
   <script src="js/gk_data.js?v=20261205"></script>
   <script src="js/audio.js?v=20261205"></script>
