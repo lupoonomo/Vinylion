@@ -1195,13 +1195,7 @@ function render() {
       copyTextToClipboard(buildMultiplayerShareText(state.activeDive));
     });
     document.getElementById('mpLeaveMatchBtn')?.addEventListener('click', () => leaveMultiplayerLobby());
-    document.querySelectorAll('.expand-round-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.expandIdx);
-        state.expandedPromptIdx = state.expandedPromptIdx === idx ? null : idx;
-        render();
-      });
-    });
+    attachExpandRoundListeners();
   } else if (state.phase === 'recap') {
     root.innerHTML = renderRecap();
     attachRecapListeners();
@@ -1309,17 +1303,17 @@ function attachPlayingListeners() {
       leaveMultiplayerLobby();
       return;
     }
-    if (state.view === 'daily') {
-      enterDailyView();
-      return;
-    }
-    clearTimer();
-    cancelWorldSkyPan();
-    state.pendingConfirmation = null;
-    state.phase = 'home';
-    state.activeDive = null;
-    state.worldSkyIntro = false;
-    render();
+    enterView(state.view);
+  });
+}
+
+function attachExpandRoundListeners() {
+  document.querySelectorAll('.expand-round-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.expandIdx);
+      state.expandedPromptIdx = state.expandedPromptIdx === idx ? null : idx;
+      render();
+    });
   });
 }
 
@@ -1342,18 +1336,8 @@ function attachRecapListeners() {
     state.view = 'unlimited';
     startUnlimitedDive();
   });
-  document.getElementById('recapPacksBtn')?.addEventListener('click', () => {
-    state.view = 'packs';
-    state.phase = 'home';
-    render();
-  });
-  document.querySelectorAll('.expand-round-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.dataset.expandIdx);
-      state.expandedPromptIdx = state.expandedPromptIdx === idx ? null : idx;
-      render();
-    });
-  });
+  document.getElementById('recapPacksBtn')?.addEventListener('click', () => enterView('packs'));
+  attachExpandRoundListeners();
 }
 
 // =========================================================================
@@ -1589,15 +1573,10 @@ function switchGameTheme(nextTheme) {
   if (nextTheme === 'world' && (state.view === 'multiplayer' || state.mp.room)) {
     leaveMultiplayerLobby(true);
   }
-  clearTimer();
-  clearSouvenirPopupTimer();
-  cancelWorldSkyPan();
+  clearActiveTimers();
   state.settings.theme = nextTheme;
   state.packFilter = 'All';
-  state.diverAnim.displayDepth = 0;
-  state.diverAnim.activePlunge = false;
-  state.diverAnim.reelActive = false;
-  state.diverAnim.caughtFish = null;
+  resetDiverAnim();
   savePersisted();
   enterDailyView();
   openSettingsModal();

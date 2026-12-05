@@ -42,18 +42,8 @@ function savePersisted() {
   } catch (e) {}
 }
 
-const saved = loadPersisted();
-
-const state = {
-  view: 'daily', // 'daily' | 'unlimited' | 'packs' | 'archive'
-  packFilter: 'All',
-  phase: 'home', // 'home' | 'playing' | 'round_reveal' | 'recap'
-  activeDive: null, // { id, title, subtitle, mode, prompts: [...], index: 0, results: [...] }
-  timeLeft: 25,
-  timerId: null,
-  targetDepthMeters: 0,
-  currentDepthMeters: 0,
-  diverAnim: {
+function createInitialDiverAnim(overrides = {}) {
+  return Object.assign({
     displayDepth: 0,
     fromDepth: 0,
     toDepth: 0,
@@ -74,7 +64,28 @@ const state = {
     worldPanning: false,
     worldPanStart: 0,
     worldPanDuration: 980
-  },
+  }, overrides);
+}
+
+function resetDiverAnim(overrides = {}, preserveCreatures = true) {
+  const creatures = preserveCreatures && Array.isArray(state.diverAnim?.creatures)
+    ? state.diverAnim.creatures
+    : [];
+  Object.assign(state.diverAnim, createInitialDiverAnim({ creatures, ...overrides }));
+}
+
+const saved = loadPersisted();
+
+const state = {
+  view: 'daily', // 'daily' | 'unlimited' | 'packs' | 'archive'
+  packFilter: 'All',
+  phase: 'home', // 'home' | 'playing' | 'round_reveal' | 'recap'
+  activeDive: null, // { id, title, subtitle, mode, prompts: [...], index: 0, results: [...] }
+  timeLeft: 25,
+  timerId: null,
+  targetDepthMeters: 0,
+  currentDepthMeters: 0,
+  diverAnim: createInitialDiverAnim(),
   worldSkyIntro: true,
   expandedPromptIdx: null,
   pendingConfirmation: null, // { userInput, timedOut, suggestions: [{ canonical, pts }] }
@@ -100,33 +111,69 @@ const state = {
   }
 };
 
-function isWorldTheme() {
-  return state.settings.theme === 'world';
+const THEME_CONFIG = {
+  music: {
+    prompts: PROMPTS,
+    dailyPrompts: DAILY_PROMPTS,
+    packs: PACKS,
+    tiers: TIERS,
+    maxMeters: 7000,
+    getRankInfo,
+    catchCatalog: CATCH_CATALOG,
+    pickCatch: pickCatchForDepth,
+    getCatchSVG,
+    getDailyArchive,
+    getDailyDiveForDate,
+    keys: {
+      stats: 'stats',
+      completed: 'completedDives',
+      deck: 'unlimitedDeck',
+      lastPlayed: 'lastPlayedIds'
+    }
+  },
+  world: {
+    prompts: GK_PROMPTS,
+    dailyPrompts: GK_DAILY_PROMPTS,
+    packs: GK_PACKS,
+    tiers: GK_TIERS,
+    maxMeters: typeof GK_MAX_METERS === 'number' ? GK_MAX_METERS : 7000,
+    getRankInfo: getGKRankInfo,
+    catchCatalog: GK_CATCH_CATALOG,
+    pickCatch: pickGKCatchForDepth,
+    getCatchSVG: getGKCatchSVG,
+    getDailyArchive: getGKDailyArchive,
+    getDailyDiveForDate: getGKDailyDiveForDate,
+    keys: {
+      stats: 'gkStats',
+      completed: 'gkCompletedDives',
+      deck: 'gkUnlimitedDeck',
+      lastPlayed: 'gkLastPlayedIds'
+    }
+  }
+};
+
+function isWorldTheme(theme = state.settings.theme) {
+  return theme === 'world';
 }
 
-function getActivePrompts() {
-  return isWorldTheme() ? GK_PROMPTS : PROMPTS;
+function getThemeConfig(theme = state.settings.theme) {
+  return THEME_CONFIG[theme] || THEME_CONFIG.music;
 }
 
-function getActiveDailyPrompts() {
-  return isWorldTheme() ? GK_DAILY_PROMPTS : DAILY_PROMPTS;
-}
+function getActivePrompts(theme = state.settings.theme) { return getThemeConfig(theme).prompts; }
+function getActiveDailyPrompts(theme = state.settings.theme) { return getThemeConfig(theme).dailyPrompts; }
+function getActivePacks(theme = state.settings.theme) { return getThemeConfig(theme).packs; }
+function getActiveTiers(theme = state.settings.theme) { return getThemeConfig(theme).tiers; }
+function getMaxMeters(theme = state.settings.theme) { return getThemeConfig(theme).maxMeters; }
+function getActiveRankInfo(totalPts, theme = state.settings.theme) { return getThemeConfig(theme).getRankInfo(totalPts); }
+function getActiveCatchCatalog(theme = state.settings.theme) { return getThemeConfig(theme).catchCatalog; }
+function pickActiveCatch(meters, theme = state.settings.theme) { return getThemeConfig(theme).pickCatch(meters); }
+function getActiveCatchSVG(item, sizeClass = 'w-12 h-12', theme = state.settings.theme) { return getThemeConfig(theme).getCatchSVG(item, sizeClass); }
+function getActiveDailyArchive(days = 7, theme = state.settings.theme) { return getThemeConfig(theme).getDailyArchive(days); }
+function getActiveDailyDiveForDate(dt, isToday = false, theme = state.settings.theme) { return getThemeConfig(theme).getDailyDiveForDate(dt, isToday); }
 
-function getActivePacks() {
-  return isWorldTheme() ? GK_PACKS : PACKS;
-}
-
-function getActiveTiers() {
-  return isWorldTheme() ? GK_TIERS : TIERS;
-}
-
-function getMaxMeters() {
-  return isWorldTheme() && typeof GK_MAX_METERS === 'number' ? GK_MAX_METERS : 7000;
-}
-
-function getRoundMeters(pts) {
-  const tiers = getActiveTiers();
-  const tier = tiers[pts];
+function getRoundMeters(pts, theme = state.settings.theme) {
+  const tier = getActiveTiers(theme)[pts];
   return (tier && typeof tier.meters === 'number') ? tier.meters : pts * 10;
 }
 
@@ -147,65 +194,22 @@ function getBestMeters(themeStats) {
   return Math.max(themeStats.bestMeters || 0, (themeStats.bestScore || 0) * 10);
 }
 
-function getActiveRankInfo(totalPts) {
-  return isWorldTheme() ? getGKRankInfo(totalPts) : getRankInfo(totalPts);
+function getThemeState(key, theme = state.settings.theme) {
+  return state[getThemeConfig(theme).keys[key]];
 }
 
-function getActiveCatchCatalog() {
-  return isWorldTheme() ? GK_CATCH_CATALOG : CATCH_CATALOG;
+function setThemeState(key, value, theme = state.settings.theme) {
+  state[getThemeConfig(theme).keys[key]] = value;
 }
 
-function pickActiveCatch(meters) {
-  return isWorldTheme() ? pickGKCatchForDepth(meters) : pickCatchForDepth(meters);
-}
-
-function getActiveCatchSVG(item, sizeClass = 'w-12 h-12') {
-  return isWorldTheme() ? getGKCatchSVG(item, sizeClass) : getCatchSVG(item, sizeClass);
-}
-
-function getActiveDailyArchive(days = 7) {
-  return isWorldTheme() ? getGKDailyArchive(days) : getDailyArchive(days);
-}
-
-function getActiveDailyDiveForDate(dt, isToday = false) {
-  return isWorldTheme() ? getGKDailyDiveForDate(dt, isToday) : getDailyDiveForDate(dt, isToday);
-}
-
-function getThemeStats() {
-  return isWorldTheme() ? state.gkStats : state.stats;
-}
-
-function setThemeStats(nextStats) {
-  if (isWorldTheme()) state.gkStats = nextStats;
-  else state.stats = nextStats;
-}
-
-function getThemeCompleted() {
-  return isWorldTheme() ? state.gkCompletedDives : state.completedDives;
-}
-
-function setThemeCompleted(nextMap) {
-  if (isWorldTheme()) state.gkCompletedDives = nextMap;
-  else state.completedDives = nextMap;
-}
-
-function getThemeUnlimitedDeck() {
-  return isWorldTheme() ? state.gkUnlimitedDeck : state.unlimitedDeck;
-}
-
-function setThemeUnlimitedDeck(arr) {
-  if (isWorldTheme()) state.gkUnlimitedDeck = arr;
-  else state.unlimitedDeck = arr;
-}
-
-function getThemeLastPlayedIds() {
-  return isWorldTheme() ? state.gkLastPlayedIds : state.lastPlayedIds;
-}
-
-function setThemeLastPlayedIds(arr) {
-  if (isWorldTheme()) state.gkLastPlayedIds = arr;
-  else state.lastPlayedIds = arr;
-}
+function getThemeStats(theme = state.settings.theme) { return getThemeState('stats', theme); }
+function setThemeStats(nextStats, theme = state.settings.theme) { setThemeState('stats', nextStats, theme); }
+function getThemeCompleted(theme = state.settings.theme) { return getThemeState('completed', theme); }
+function setThemeCompleted(nextMap, theme = state.settings.theme) { setThemeState('completed', nextMap, theme); }
+function getThemeUnlimitedDeck(theme = state.settings.theme) { return getThemeState('deck', theme); }
+function setThemeUnlimitedDeck(arr, theme = state.settings.theme) { setThemeState('deck', arr, theme); }
+function getThemeLastPlayedIds(theme = state.settings.theme) { return getThemeState('lastPlayed', theme); }
+function setThemeLastPlayedIds(arr, theme = state.settings.theme) { setThemeState('lastPlayed', arr, theme); }
 
 function fisherYatesShuffle(arr) {
   const a = [...arr];

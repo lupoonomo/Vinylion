@@ -3,48 +3,10 @@
 // =========================================================================
 
 document.querySelectorAll('.nav-tab').forEach(btn => {
-  btn.addEventListener('click', () => {
-    const targetNav = btn.dataset.nav;
-    if (targetNav === 'multiplayer') {
-      if (isWorldTheme()) return;
-      clearTimer();
-      clearSouvenirPopupTimer();
-      cancelWorldSkyPan();
-      state.view = 'multiplayer';
-      state.worldSkyIntro = false;
-      if (state.mp.room) {
-        syncMultiplayerRoom(state.mp.room);
-      } else {
-        state.phase = 'home';
-        state.activeDive = null;
-        render();
-      }
-      return;
-    }
-    if (state.mp.room) {
-      leaveMultiplayerLobby(true);
-    }
-    if (targetNav === 'daily') {
-      enterDailyView();
-      return;
-    }
-    clearTimer();
-    clearSouvenirPopupTimer();
-    cancelWorldSkyPan();
-    state.view = targetNav;
-    state.phase = 'home';
-    state.activeDive = null;
-    state.pendingConfirmation = null;
-    state.expandedPromptIdx = null;
-    state.worldSkyIntro = false;
-    render();
-  });
+  btn.addEventListener('click', () => enterView(btn.dataset.nav));
 });
 
-document.getElementById('brandBtn').addEventListener('click', () => {
-  if (state.mp.room) leaveMultiplayerLobby(true);
-  enterDailyView();
-});
+document.getElementById('brandBtn').addEventListener('click', () => enterView('daily'));
 
 document.getElementById('soundToggleBtn').addEventListener('click', () => {
   state.settings.sound = !state.settings.sound;
@@ -102,14 +64,7 @@ window.onload = () => {
   animFrameId = requestAnimationFrame(drawOcean);
   setInterval(tickDailyResetClock, 1000);
   const startView = new URLSearchParams(window.location.search).get('view');
-  if (startView === 'multiplayer' && !isWorldTheme()) {
-    state.view = 'multiplayer';
-    state.phase = 'home';
-    state.worldSkyIntro = false;
-    render();
-  } else {
-    enterDailyView();
-  }
+  enterView(startView === 'multiplayer' && !isWorldTheme() ? 'multiplayer' : 'daily');
   if (typeof tryRejoinMultiplayerSession === 'function') {
     tryRejoinMultiplayerSession();
   }

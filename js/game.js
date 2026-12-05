@@ -68,11 +68,9 @@ function clearTimer() {
   }
 }
 
-function getPromptById(id) {
-  if (isWorldTheme()) {
-    return GK_DAILY_PROMPTS.find(p => p.id === id) || GK_PROMPTS.find(p => p.id === id);
-  }
-  return DAILY_PROMPTS.find(p => p.id === id) || PROMPTS.find(p => p.id === id);
+function getPromptById(id, theme = state.settings.theme) {
+  return getActiveDailyPrompts(theme).find(p => p.id === id)
+    || getActivePrompts(theme).find(p => p.id === id);
 }
 
 let souvenirPopupTimer = null;
@@ -93,6 +91,46 @@ function cancelWorldSkyPan() {
   if (state.diverAnim) {
     state.diverAnim.worldPanning = false;
   }
+}
+
+function clearActiveTimers() {
+  clearTimer();
+  clearSouvenirPopupTimer();
+  cancelWorldSkyPan();
+}
+
+function enterView(targetView) {
+  if (targetView === 'multiplayer') {
+    if (isWorldTheme()) return;
+    clearActiveTimers();
+    state.view = 'multiplayer';
+    state.worldSkyIntro = false;
+    state.pendingConfirmation = null;
+    state.expandedPromptIdx = null;
+    if (state.mp.room) {
+      syncMultiplayerRoom(state.mp.room);
+      return;
+    }
+    state.phase = 'home';
+    state.activeDive = null;
+    render();
+    return;
+  }
+  if (state.mp.room) {
+    leaveMultiplayerLobby(true);
+  }
+  if (targetView === 'daily') {
+    enterDailyView();
+    return;
+  }
+  clearActiveTimers();
+  state.view = targetView;
+  state.phase = 'home';
+  state.activeDive = null;
+  state.pendingConfirmation = null;
+  state.expandedPromptIdx = null;
+  state.worldSkyIntro = false;
+  render();
 }
 
 function triggerWorldSkyPan() {
@@ -130,9 +168,7 @@ function triggerWorldSkyPan() {
 }
 
 function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
-  clearTimer();
-  clearSouvenirPopupTimer();
-  cancelWorldSkyPan();
+  clearActiveTimers();
   state.worldSkyIntro = false;
   SoundFX.start();
   state.activeDive = {
@@ -149,20 +185,7 @@ function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   state.expandedPromptIdx = null;
   state.pendingConfirmation = null;
   state.targetDepthMeters = 0;
-  state.diverAnim.displayDepth = 0;
-  state.diverAnim.fromDepth = 0;
-  state.diverAnim.toDepth = 0;
-  state.diverAnim.activePlunge = false;
-  state.diverAnim.lastPts = null;
-  state.diverAnim.failRecoil = 0;
-  state.diverAnim.reelStart = 0;
-  state.diverAnim.reelActive = false;
-  state.diverAnim.caughtFish = null;
-  state.diverAnim.planeTrails = [];
-  state.diverAnim.planeThrowAt = performance.now();
-  state.diverAnim.planeLandingStart = 0;
-  state.diverAnim.boostEnergy = 0;
-  state.diverAnim.lastBoostAt = 0;
+  resetDiverAnim({ planeThrowAt: performance.now() });
   startRoundTimer();
   render();
 }
@@ -173,9 +196,7 @@ function hasCompletedTodayDaily() {
 }
 
 function enterDailyView() {
-  clearTimer();
-  clearSouvenirPopupTimer();
-  cancelWorldSkyPan();
+  clearActiveTimers();
   state.view = 'daily';
   state.pendingConfirmation = null;
   state.expandedPromptIdx = null;
@@ -194,13 +215,11 @@ function startDailyDive(archiveIdx = 0) {
   const d = archive[archiveIdx];
   const completedMap = getThemeCompleted();
   const existing = completedMap[d.id];
-  const prompts = d.promptIds.map(getPromptById).filter(Boolean);
+  const prompts = d.promptIds.map(id => getPromptById(id)).filter(Boolean);
   const prefix = isWorldTheme() ? 'Flight' : 'Dive';
   if (existing) {
     // Show saved recap directly
-    clearTimer();
-    clearSouvenirPopupTimer();
-    cancelWorldSkyPan();
+    clearActiveTimers();
     state.worldSkyIntro = false;
     state.pendingConfirmation = null;
     state.expandedPromptIdx = null;
@@ -478,6 +497,24 @@ function advanceAfterReveal() {
   }
 }
 
+function applyRecapDiverAnim(totalMeters, caughtFish, fromDepth = totalMeters) {
+  const reduced = state.settings.reducedMotion;
+  state.diverAnim.caughtFish = caughtFish;
+  if (isWorldTheme()) {
+    // Paper plane glides smoothly down onto its landing plaza at final distance
+    state.diverAnim.reelActive = false;
+    state.diverAnim.planeLandingStart = reduced ? 0 : performance.now();
+    if (reduced) state.diverAnim.displayDepth = totalMeters;
+    return;
+  }
+  // Trigger animated reel-in from final depth back up to the boat at 0m!
+  state.diverAnim.fromDepth = fromDepth;
+  state.diverAnim.toDepth = 0;
+  state.diverAnim.reelStart = performance.now();
+  state.diverAnim.reelActive = !reduced;
+  if (reduced) state.diverAnim.displayDepth = 0;
+}
+
 function finishDive() {
   clearTimer();
   const dive = state.activeDive;
@@ -527,25 +564,7 @@ function finishDive() {
   }
   savePersisted();
   state.phase = 'recap';
-
-  state.diverAnim.caughtFish = caughtFish;
-  if (isWorldTheme()) {
-    // Paper plane glides smoothly down onto its landing plaza at final distance
-    state.diverAnim.reelActive = false;
-    state.diverAnim.planeLandingStart = state.settings.reducedMotion ? 0 : performance.now();
-    if (state.settings.reducedMotion) {
-      state.diverAnim.displayDepth = totalMeters;
-    }
-  } else {
-    // Trigger animated reel-in from final depth back up to the boat at 0m!
-    state.diverAnim.fromDepth = totalMeters;
-    state.diverAnim.toDepth = 0;
-    state.diverAnim.reelStart = performance.now();
-    state.diverAnim.reelActive = !state.settings.reducedMotion;
-    if (state.settings.reducedMotion) {
-      state.diverAnim.displayDepth = 0;
-    }
-  }
+  applyRecapDiverAnim(totalMeters, caughtFish);
 
   if (totalPts >= 450) triggerOutcomeEffect(100);
   else if (totalPts >= 350) triggerOutcomeEffect(85);
@@ -774,8 +793,7 @@ function updateMultiplayerOpponentBadge(room) {
 }
 
 function startMultiplayerDiveInstance(room) {
-  clearTimer();
-  clearSouvenirPopupTimer();
+  clearActiveTimers();
   const prompts = (room.promptIds || []).map(id => PROMPTS.find(p => p.id === id)).filter(Boolean);
   state.activeDive = {
     id: `mp-${room.code}-${Date.now()}`,
@@ -790,15 +808,11 @@ function startMultiplayerDiveInstance(room) {
   state.pendingConfirmation = null;
   const startMeters = getResultsMeters(state.activeDive.results);
   state.targetDepthMeters = startMeters;
-  state.diverAnim.displayDepth = startMeters;
-  state.diverAnim.fromDepth = startMeters;
-  state.diverAnim.toDepth = startMeters;
-  state.diverAnim.activePlunge = false;
-  state.diverAnim.lastPts = null;
-  state.diverAnim.failRecoil = 0;
-  state.diverAnim.reelStart = 0;
-  state.diverAnim.reelActive = false;
-  state.diverAnim.caughtFish = null;
+  resetDiverAnim({
+    displayDepth: startMeters,
+    fromDepth: startMeters,
+    toDepth: startMeters
+  });
   SoundFX.start();
 }
 
@@ -830,12 +844,7 @@ function finishMultiplayerDive(room) {
   };
   state.targetDepthMeters = yourMeters;
   state.phase = 'mp_recap';
-  state.diverAnim.caughtFish = caughtFish;
-  state.diverAnim.fromDepth = state.diverAnim.displayDepth || yourMeters;
-  state.diverAnim.toDepth = 0;
-  state.diverAnim.reelStart = performance.now();
-  state.diverAnim.reelActive = !state.settings.reducedMotion;
-  if (state.settings.reducedMotion) state.diverAnim.displayDepth = 0;
+  applyRecapDiverAnim(yourMeters, caughtFish, state.diverAnim.displayDepth || yourMeters);
 
   if (yourPts > oppPts) triggerOutcomeEffect(100);
   else if (yourPts === oppPts) triggerOutcomeEffect(60);
@@ -913,7 +922,21 @@ function syncMultiplayerRoom(room) {
   }
 }
 
-async function createMultiplayerLobby(name, packId = 'all') {
+function activateMultiplayerSession(data, navigateToMp = false) {
+  state.mp.playerId = data.playerId;
+  state.mp.code = data.room.code;
+  state.mp.room = null;
+  state.mp.loading = false;
+  if (navigateToMp) {
+    state.view = 'multiplayer';
+    state.worldSkyIntro = false;
+  }
+  saveMpSession(data.room.code, data.playerId);
+  connectMultiplayerStream(data.room.code, data.playerId);
+  syncMultiplayerRoom(data.room);
+}
+
+async function runMpLobbyEntry({ name, packId, btnId, busyText, fallbackError, endpoint, payload }) {
   if (isWorldTheme()) {
     showToast('Multiplayer is only available in Vinylion!', 'warn');
     return;
@@ -921,94 +944,75 @@ async function createMultiplayerLobby(name, packId = 'all') {
   state.mp.loading = true;
   state.mp.error = '';
   state.mp.playerName = (name || '').trim().slice(0, 20);
-  state.mp.selectedPackId = packId || 'all';
+  if (packId !== undefined) state.mp.selectedPackId = packId || 'all';
   savePersisted();
-  const createBtn = document.getElementById('mpCreateBtn');
-  if (createBtn) {
-    createBtn.disabled = true;
-    createBtn.textContent = 'Creating...';
+  const btn = document.getElementById(btnId);
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = busyText;
   }
   try {
     await resolveMultiplayerBackend();
-    const data = await mpApi('/api/mp/create', { name: state.mp.playerName, packId: state.mp.selectedPackId });
-    state.mp.playerId = data.playerId;
-    state.mp.code = data.room.code;
-    state.mp.room = null;
-    state.mp.loading = false;
-    saveMpSession(data.room.code, data.playerId);
-    connectMultiplayerStream(data.room.code, data.playerId);
-    syncMultiplayerRoom(data.room);
+    const data = await mpApi(endpoint, payload());
+    activateMultiplayerSession(data);
   } catch (err) {
     state.mp.loading = false;
-    state.mp.error = err.message || 'Could not create lobby.';
+    state.mp.error = err.message || fallbackError;
     render();
   }
 }
 
-async function joinMultiplayerLobby(code, name) {
-  if (isWorldTheme()) {
-    showToast('Multiplayer is only available in Vinylion!', 'warn');
-    return;
+async function runMpRoomAction(path, extraBody, fallbackError) {
+  if (!state.mp.code || !state.mp.playerId) return;
+  try {
+    const data = await mpApi(path, {
+      code: state.mp.code,
+      playerId: state.mp.playerId,
+      ...extraBody
+    });
+    if (data.room) syncMultiplayerRoom(data.room);
+  } catch (err) {
+    showToast(err.message || fallbackError, 'warn');
   }
+}
+
+async function createMultiplayerLobby(name, packId = 'all') {
+  return runMpLobbyEntry({
+    name,
+    packId,
+    btnId: 'mpCreateBtn',
+    busyText: 'Creating...',
+    fallbackError: 'Could not create lobby.',
+    endpoint: '/api/mp/create',
+    payload: () => ({ name: state.mp.playerName, packId: state.mp.selectedPackId })
+  });
+}
+
+async function joinMultiplayerLobby(code, name) {
   const cleanedCode = String(code || '').trim();
   if (!/^\d{4}$/.test(cleanedCode)) {
     state.mp.error = 'Please enter a valid 4-digit lobby code.';
     render();
     return;
   }
-  state.mp.loading = true;
-  state.mp.error = '';
-  state.mp.playerName = (name || '').trim().slice(0, 20);
-  savePersisted();
-  const joinBtn = document.getElementById('mpJoinBtn');
-  if (joinBtn) {
-    joinBtn.disabled = true;
-    joinBtn.textContent = 'Joining...';
-  }
-  try {
-    await resolveMultiplayerBackend();
-    const data = await mpApi('/api/mp/join', { code: cleanedCode, name: state.mp.playerName });
-    state.mp.playerId = data.playerId;
-    state.mp.code = data.room.code;
-    state.mp.room = null;
-    state.mp.loading = false;
-    saveMpSession(data.room.code, data.playerId);
-    connectMultiplayerStream(data.room.code, data.playerId);
-    syncMultiplayerRoom(data.room);
-  } catch (err) {
-    state.mp.loading = false;
-    state.mp.error = err.message || 'Could not join lobby.';
-    render();
-  }
+  return runMpLobbyEntry({
+    name,
+    btnId: 'mpJoinBtn',
+    busyText: 'Joining...',
+    fallbackError: 'Could not join lobby.',
+    endpoint: '/api/mp/join',
+    payload: () => ({ code: cleanedCode, name: state.mp.playerName })
+  });
 }
 
 async function updateMultiplayerPack(packId) {
   if (!state.mp.code || !state.mp.playerId) return;
   state.mp.selectedPackId = packId;
-  try {
-    const data = await mpApi('/api/mp/pack', {
-      code: state.mp.code,
-      playerId: state.mp.playerId,
-      packId
-    });
-    if (data.room) syncMultiplayerRoom(data.room);
-  } catch (err) {
-    showToast(err.message || 'Could not update pack.', 'warn');
-  }
+  return runMpRoomAction('/api/mp/pack', { packId }, 'Could not update pack.');
 }
 
 async function startMultiplayerMatch() {
-  if (!state.mp.code || !state.mp.playerId) return;
-  try {
-    const data = await mpApi('/api/mp/start', {
-      code: state.mp.code,
-      playerId: state.mp.playerId,
-      packId: state.mp.selectedPackId
-    });
-    if (data.room) syncMultiplayerRoom(data.room);
-  } catch (err) {
-    showToast(err.message || 'Could not start match.', 'warn');
-  }
+  return runMpRoomAction('/api/mp/start', { packId: state.mp.selectedPackId }, 'Could not start match.');
 }
 
 async function submitMultiplayerRoundResult(roundIndex, roundResult) {
@@ -1033,16 +1037,7 @@ async function submitMultiplayerRoundResult(roundIndex, roundResult) {
 }
 
 async function requestMultiplayerRematch() {
-  if (!state.mp.code || !state.mp.playerId) return;
-  try {
-    const data = await mpApi('/api/mp/rematch', {
-      code: state.mp.code,
-      playerId: state.mp.playerId
-    });
-    if (data.room) syncMultiplayerRoom(data.room);
-  } catch (err) {
-    showToast(err.message || 'Could not request rematch.', 'warn');
-  }
+  return runMpRoomAction('/api/mp/rematch', {}, 'Could not request rematch.');
 }
 
 async function leaveMultiplayerLobby(silent = false) {
@@ -1077,15 +1072,7 @@ async function tryRejoinMultiplayerSession() {
       clearMpSession();
       return false;
     }
-    state.mp.playerId = data.playerId;
-    state.mp.code = data.room.code;
-    state.mp.room = null;
-    state.mp.loading = false;
-    state.view = 'multiplayer';
-    state.worldSkyIntro = false;
-    saveMpSession(data.room.code, data.playerId);
-    connectMultiplayerStream(data.room.code, data.playerId);
-    syncMultiplayerRoom(data.room);
+    activateMultiplayerSession(data, true);
     return true;
   } catch {
     clearMpSession();
