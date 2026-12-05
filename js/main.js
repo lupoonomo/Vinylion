@@ -3,14 +3,34 @@
 // =========================================================================
 document.querySelectorAll('.nav-tab').forEach(btn => {
   btn.addEventListener('click', () => {
-    if (btn.dataset.nav === 'daily') {
+    const targetNav = btn.dataset.nav;
+    if (targetNav === 'multiplayer') {
+      if (isWorldTheme()) return;
+      clearTimer();
+      clearSouvenirPopupTimer();
+      cancelWorldSkyPan();
+      state.view = 'multiplayer';
+      state.worldSkyIntro = false;
+      if (state.mp.room) {
+        syncMultiplayerRoom(state.mp.room);
+      } else {
+        state.phase = 'home';
+        state.activeDive = null;
+        render();
+      }
+      return;
+    }
+    if (state.mp.room) {
+      leaveMultiplayerLobby(true);
+    }
+    if (targetNav === 'daily') {
       enterDailyView();
       return;
     }
     clearTimer();
     clearSouvenirPopupTimer();
     cancelWorldSkyPan();
-    state.view = btn.dataset.nav;
+    state.view = targetNav;
     state.phase = 'home';
     state.activeDive = null;
     state.pendingConfirmation = null;
@@ -20,7 +40,10 @@ document.querySelectorAll('.nav-tab').forEach(btn => {
   });
 });
 
-document.getElementById('brandBtn').addEventListener('click', enterDailyView);
+document.getElementById('brandBtn').addEventListener('click', () => {
+  if (state.mp.room) leaveMultiplayerLobby(true);
+  enterDailyView();
+});
 
 document.getElementById('soundToggleBtn').addEventListener('click', () => {
   state.settings.sound = !state.settings.sound;

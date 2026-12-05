@@ -35,7 +35,8 @@ function savePersisted() {
       gkStats: state.gkStats,
       gkCompletedDives: state.gkCompletedDives,
       gkUnlimitedDeck: state.gkUnlimitedDeck,
-      gkLastPlayedIds: state.gkLastPlayedIds
+      gkLastPlayedIds: state.gkLastPlayedIds,
+      mpName: state.mp.playerName
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch (e) {}
@@ -85,7 +86,18 @@ const state = {
   gkStats: Object.assign(createEmptyStats(), saved?.gkStats || {}),
   gkCompletedDives: saved?.gkCompletedDives || {},
   gkUnlimitedDeck: Array.isArray(saved?.gkUnlimitedDeck) ? saved.gkUnlimitedDeck : [],
-  gkLastPlayedIds: Array.isArray(saved?.gkLastPlayedIds) ? saved.gkLastPlayedIds : []
+  gkLastPlayedIds: Array.isArray(saved?.gkLastPlayedIds) ? saved.gkLastPlayedIds : [],
+  mp: {
+    playerName: typeof saved?.mpName === 'string' ? saved.mpName : '',
+    playerId: null,
+    code: null,
+    room: null,
+    selectedPackId: 'all',
+    eventSource: null,
+    pollTimer: null,
+    loading: false,
+    error: ''
+  }
 };
 
 function isWorldTheme() {

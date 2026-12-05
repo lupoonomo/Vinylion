@@ -1778,7 +1778,7 @@ function drawOcean(ts) {
   if (state.phase === 'home') {
     // Gentle surface view on Home / Packs / Archive tabs
     da.displayDepth += (0 - da.displayDepth) * 0.08;
-  } else if (state.phase === 'recap' && da.caughtFish) {
+  } else if ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) {
     if (da.reelActive) {
       const elapsed = performance.now() - da.reelStart;
       const dur = 1650;
@@ -1820,7 +1820,7 @@ function drawOcean(ts) {
   const zonePillEl = document.getElementById('liveZoneBadge');
   if (zonePillEl) {
     const z = getRankInfo(Math.round(da.displayDepth / 10));
-    zonePillEl.textContent = (state.phase === 'recap' && da.caughtFish)
+    zonePillEl.textContent = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish)
       ? (da.reelActive ? 'REELING IN CATCH...' : `CAUGHT: ${da.caughtFish.rarity.toUpperCase()}!`)
       : (da.displayDepth < 15 ? 'OCEAN SURFACE · 0M' : z.name.toUpperCase());
     zonePillEl.style.color = z.color;
@@ -2382,7 +2382,7 @@ function drawOcean(ts) {
       c.lineTo(18, -22);
       c.stroke();
 
-      const bend = (state.phase === 'recap' && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
+      const bend = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
       c.strokeStyle = '#e2e8f0';
       c.lineWidth = 2.4;
       c.beginPath();
@@ -2407,7 +2407,7 @@ function drawOcean(ts) {
 
   // 10B & 10C. Fishing Line, Hook, Lure & Caught Fish (shown during active play, reveal & recap)
   if (state.phase !== 'home') {
-    const isShowingCatchAtBoat = state.phase === 'recap' && da.caughtFish && !da.reelActive;
+    const isShowingCatchAtBoat = (state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish && !da.reelActive;
     const hookX = isShowingCatchAtBoat ? rodTipX : diverX;
     const hookY = isShowingCatchAtBoat
       ? Math.min(waterlineY - 4, rodTipY + 40 + (state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.005) * 3.5))
@@ -2500,7 +2500,7 @@ function drawOcean(ts) {
     c.lineTo(12, 11.5);
     c.stroke();
 
-    if (state.phase === 'recap' && da.caughtFish) {
+    if ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) {
       const cf = da.caughtFish;
       const wiggle = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.013) * 0.14;
       const fishImg = getCatchCanvasImage(cf);

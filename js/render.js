@@ -61,8 +61,13 @@ function updateNavStyles() {
   document.querySelectorAll('.nav-tab').forEach(btn => {
     const nav = btn.dataset.nav;
     const isMobile = Boolean(btn.closest('#mobileNavBar'));
+    if (nav === 'multiplayer') {
+      btn.classList.toggle('hidden', world);
+      if (world) return;
+    }
     if (nav === 'daily') btn.textContent = world ? (isMobile ? 'Daily' : 'Daily Flight') : (isMobile ? 'Daily' : 'Daily Dive');
     else if (nav === 'packs') btn.textContent = world ? 'Subjects' : 'Packs';
+    else if (nav === 'multiplayer') btn.textContent = isMobile ? '1v1' : '1v1 Battle';
 
     const active = nav === state.view;
     btn.className = btn.className.replace(/bg-sky-500\/20 text-sky-300 border border-sky-400\/30|text-slate-400 hover:text-white hover:bg-slate-800\/50/g, '').trim();
@@ -362,6 +367,10 @@ function renderPlaying() {
   const dive = state.activeDive;
   const promptObj = dive.prompts[dive.index];
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
+  const isMp = dive.mode === 'multiplayer';
+  const showTimer = isMp || state.settings.timed;
+  const mpRoom = isMp ? state.mp.room : null;
+  const opp = mpRoom?.opponent || null;
 
   return `
     <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-3 sm:gap-4 mb-4 sm:mb-6">
@@ -374,11 +383,22 @@ function renderPlaying() {
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
       <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
-        <div class="flex items-center justify-between gap-2 mb-4">
-          <div class="flex items-center gap-2">
+        <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
+          <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${promptObj.pack}</span>
+            ${isMp && opp ? `
+              <span id="mpOpponentBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                !opp.connected
+                  ? 'bg-amber-500/15 text-amber-300 border border-amber-400/35'
+                  : opp.submittedCurrentRound
+                    ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/35'
+                    : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'
+              }">
+                ${!opp.connected ? `${escapeHtml(opp.name)} reconnecting...` : opp.submittedCurrentRound ? `${escapeHtml(opp.name)} locked in ✓` : `${escapeHtml(opp.name)} is thinking...`}
+              </span>
+            ` : ''}
           </div>
-          ${state.settings.timed ? `
+          ${showTimer ? `
             <div class="flex items-center gap-2">
               <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <span id="timerNum" class="font-mono-num text-lg font-bold ${state.timeLeft <= 5 ? 'text-rose-400 animate-pulse' : 'text-sky-300'}">${state.timeLeft}s</span>
@@ -388,7 +408,7 @@ function renderPlaying() {
           `}
         </div>
 
-        ${state.settings.timed ? `
+        ${showTimer ? `
           <div class="h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden mb-5">
             <div id="timerBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-fuchsia-400 transition-all duration-1000 linear" style="width:${(state.timeLeft / 25) * 100}%"></div>
           </div>
@@ -430,9 +450,13 @@ function renderPlaying() {
               `).join('')}
             </div>
             <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-              ${!state.pendingConfirmation.timedOut ? `
+              ${!(state.activeDive?.mode === 'multiplayer') && !state.pendingConfirmation.timedOut ? `
                 <button id="retypeAnswerBtn" type="button" class="text-xs font-semibold text-sky-300 hover:text-sky-200 transition-colors">
                   ← No, let me retype (${state.timeLeft}s left)
+                </button>
+              ` : state.activeDive?.mode === 'multiplayer' && !state.pendingConfirmation.timedOut ? `
+                <button id="retypeAnswerBtn" type="button" class="text-xs font-semibold text-sky-300 hover:text-sky-200 transition-colors">
+                  ← No, let me retype (clock running)
                 </button>
               ` : `<span class="text-xs text-slate-400">Clock expired — confirm or dismiss</span>`}
               <button id="declineSuggestionBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-rose-300 transition-colors">
@@ -739,7 +763,7 @@ function renderRecap() {
   `;
 }
 
-function renderAnswerExplorer(promptObj, userCanonical) {
+function renderAnswerExplorer(promptObj, userCanonical, oppCanonical = null) {
   const tierOrder = [100, 85, 60, 30, 15, 10];
   const tiers = getActiveTiers();
   return `
@@ -759,13 +783,22 @@ function renderAnswerExplorer(promptObj, userCanonical) {
             <div class="flex flex-wrap gap-1.5">
               ${items.map(item => {
                 const isMine = userCanonical && item[0] === userCanonical;
+                const isOpp = oppCanonical && item[0] === oppCanonical;
+                let cls = 'bg-slate-900/90 border-slate-700/70 text-slate-300';
+                let tag = '';
+                if (isMine && isOpp) {
+                  cls = `${t.css} ring-2 ring-amber-300 font-bold`;
+                  tag = ' ★◆';
+                } else if (isMine) {
+                  cls = `${t.css} ring-2 ring-white/70 font-bold`;
+                  tag = oppCanonical !== null ? ' ★ You' : ' ★';
+                } else if (isOpp) {
+                  cls = `${t.css} ring-2 ring-fuchsia-400/80 font-bold`;
+                  tag = ' ◆ Opp';
+                }
                 return `
-                  <span class="px-2.5 py-1 rounded-lg text-xs font-medium border ${
-                    isMine
-                      ? `${t.css} ring-2 ring-white/70 font-bold`
-                      : 'bg-slate-900/90 border-slate-700/70 text-slate-300'
-                  }">
-                    ${item[0]}${isMine ? ' ★' : ''}
+                  <span class="px-2.5 py-1 rounded-lg text-xs font-medium border ${cls}">
+                    ${item[0]}${tag}
                   </span>
                 `;
               }).join('')}
@@ -777,6 +810,361 @@ function renderAnswerExplorer(promptObj, userCanonical) {
   `;
 }
 
+function renderMultiplayerView() {
+  state.targetDepthMeters = 600;
+  const room = state.mp.room;
+  const packs = PACKS;
+
+  if (!room) {
+    return `
+      <div class="h-[calc(30dvh-5rem)] sm:h-[calc(28dvh-3.75rem)] min-h-[84px] pointer-events-none"></div>
+      <div class="max-w-2xl mx-auto space-y-4 pop-in mb-8">
+        <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/30">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-300 font-mono-num text-[11px] font-bold uppercase tracking-wider">
+                Vinylion Only · 1v1 Versus
+              </span>
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-2">Multiplayer Dive Lobby</h1>
+              <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                Play 7 matching prompts from <strong class="text-white">Unlimited &amp; Packs</strong> (never Dailies). Answers stay secret until both divers finish all 7 rounds!
+              </p>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <label for="mpNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Diver Name</label>
+            <input
+              id="mpNameInput"
+              type="text"
+              maxlength="20"
+              value="${escapeHtml(state.mp.playerName)}"
+              placeholder="e.g., Captain Crate"
+              class="sonar-input w-full px-4 py-2.5 rounded-xl bg-slate-950/85 border border-sky-400/25 focus:border-sky-300 focus:outline-none text-white placeholder-slate-500 text-sm font-semibold"
+            />
+          </div>
+
+          ${state.mp.error ? `
+            <div class="mt-3 px-3.5 py-2.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-xs sm:text-sm font-semibold text-rose-200">
+              ${escapeHtml(state.mp.error)}
+            </div>
+          ` : ''}
+
+          <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Create Lobby -->
+            <div class="rounded-2xl bg-slate-900/75 border border-sky-400/25 p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Host a Match</div>
+                <h2 class="text-lg font-extrabold text-white">Create 4-Digit Lobby</h2>
+                <div>
+                  <label for="mpPackSelect" class="block text-[11px] text-slate-400 font-semibold mb-1">Question Pool (Unlimited / Packs)</label>
+                  <select id="mpPackSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-xs sm:text-sm text-white font-semibold focus:border-sky-400 focus:outline-none">
+                    <option value="all" ${state.mp.selectedPackId === 'all' ? 'selected' : ''}>Unlimited Mix (All ${PROMPTS.length} Prompts)</option>
+                    ${packs.map(pk => `<option value="${escapeHtml(pk.id)}" ${state.mp.selectedPackId === pk.id ? 'selected' : ''}>${escapeHtml(pk.title)} (${pk.group})</option>`).join('')}
+                  </select>
+                </div>
+              </div>
+              <button id="mpCreateBtn" type="button" ${state.mp.loading ? 'disabled' : ''} class="btn-neon w-full py-3 rounded-xl font-display font-extrabold text-sm text-white disabled:opacity-60">
+                ${state.mp.loading ? 'Creating...' : 'Create Lobby'}
+              </button>
+            </div>
+
+            <!-- Join Lobby -->
+            <form id="mpJoinForm" class="rounded-2xl bg-slate-900/75 border border-fuchsia-400/25 p-4 flex flex-col justify-between gap-3">
+              <div class="space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-fuchsia-300">Enter Friend's Room</div>
+                <h2 class="text-lg font-extrabold text-white">Join with 4-Digit Code</h2>
+                <div>
+                  <label for="mpCodeInput" class="block text-[11px] text-slate-400 font-semibold mb-1">4-Digit Lobby Code</label>
+                  <input
+                    id="mpCodeInput"
+                    type="text"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="4"
+                    placeholder="0000"
+                    class="sonar-input w-full px-4 py-2 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-fuchsia-400 focus:outline-none text-center font-mono-num text-xl font-extrabold tracking-[0.35em] text-white placeholder-slate-600"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+              <button id="mpJoinBtn" type="submit" ${state.mp.loading ? 'disabled' : ''} class="w-full py-3 rounded-xl font-display font-extrabold text-sm bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white hover:brightness-110 transition-all disabled:opacity-60">
+                ${state.mp.loading ? 'Joining...' : 'Join Lobby'}
+              </button>
+            </form>
+          </div>
+        </section>
+      </div>
+    `;
+  }
+
+  // Room Lobby Waiting Screen (status === 'waiting')
+  const you = room.you;
+  const opp = room.opponent;
+  const isHost = Boolean(you?.isHost);
+  const canStart = isHost && Boolean(opp);
+
+  return `
+    <div class="h-[calc(30dvh-5rem)] sm:h-[calc(28dvh-3.75rem)] min-h-[84px] pointer-events-none"></div>
+    <div class="max-w-xl mx-auto pop-in mb-8">
+      <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
+        <div>
+          <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">1v1 Vinylion Lobby</div>
+          <div class="mt-2 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-slate-950/90 border border-sky-400/40 shadow-inner">
+            <span class="font-mono-num text-3xl sm:text-4xl font-extrabold tracking-[0.28em] text-white">${escapeHtml(room.code)}</span>
+            <button id="mpCopyCodeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-bold text-sky-200 transition-colors">
+              Copy
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 mt-2">Share this 4-digit code with your opponent to join</p>
+        </div>
+
+        <div class="text-left rounded-2xl bg-slate-900/70 border border-slate-800 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="text-slate-400 font-semibold uppercase tracking-wider">Question Pool</span>
+            <span class="text-sky-300 font-bold">Unlimited / Packs (No Dailies)</span>
+          </div>
+          ${isHost ? `
+            <select id="mpLobbyPackSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-xs sm:text-sm text-white font-semibold focus:border-sky-400 focus:outline-none">
+              <option value="all" ${room.packId === 'all' ? 'selected' : ''}>Unlimited Mix (All ${PROMPTS.length} Prompts)</option>
+              ${packs.map(pk => `<option value="${escapeHtml(pk.id)}" ${room.packId === pk.id ? 'selected' : ''}>${escapeHtml(pk.title)} (${pk.group})</option>`).join('')}
+            </select>
+          ` : `
+            <div class="text-sm font-bold text-white">${escapeHtml(room.packTitle)}</div>
+          `}
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+          <div class="rounded-2xl bg-slate-900/80 border border-sky-400/35 p-3.5">
+            <div class="text-[10px] uppercase tracking-wider font-bold text-sky-300">${isHost ? 'Player 1 (Host · You)' : 'Player 2 (You)'}</div>
+            <div class="text-base font-extrabold text-white mt-1 truncate">${escapeHtml(you?.name || 'You')}</div>
+            <div class="text-xs text-emerald-300 font-semibold mt-1">● Ready</div>
+          </div>
+          <div class="rounded-2xl bg-slate-900/80 border ${opp ? 'border-emerald-400/40' : 'border-slate-700/70 border-dashed'} p-3.5">
+            <div class="text-[10px] uppercase tracking-wider font-bold ${opp ? 'text-fuchsia-300' : 'text-slate-500'}">${isHost ? 'Player 2 (Opponent)' : 'Player 1 (Host)'}</div>
+            ${opp ? `
+              <div class="text-base font-extrabold text-white mt-1 truncate">${escapeHtml(opp.name)}</div>
+              <div class="text-xs ${opp.connected ? 'text-emerald-300' : 'text-amber-300'} font-semibold mt-1">
+                ${opp.connected ? '● Joined & Ready' : '● Reconnecting...'}
+              </div>
+            ` : `
+              <div class="text-sm font-semibold text-slate-400 mt-1 animate-pulse">Waiting for player...</div>
+              <div class="text-[11px] text-slate-500 mt-1">1 / 2 divers in lobby</div>
+            `}
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+          ${isHost ? `
+            <button id="mpStartMatchBtn" type="button" ${canStart ? '' : 'disabled'} class="btn-neon flex-1 py-3.5 rounded-2xl font-display font-extrabold text-base text-white disabled:opacity-45 disabled:cursor-not-allowed">
+              ${canStart ? 'Start 1v1 Dive →' : 'Waiting for Opponent...'}
+            </button>
+          ` : `
+            <div class="flex-1 py-3.5 px-4 rounded-2xl bg-slate-900/85 border border-sky-400/30 text-sm font-bold text-sky-200">
+              Waiting for ${escapeHtml(opp?.name || 'Host')} to start...
+            </div>
+          `}
+          <button id="mpLeaveBtn" type="button" class="px-5 py-3.5 rounded-2xl font-bold text-sm bg-slate-900/85 hover:bg-slate-800 text-slate-300 border border-slate-700/70 transition-colors">
+            Leave
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderMultiplayerWaiting() {
+  const dive = state.activeDive;
+  const room = state.mp.room;
+  const you = room?.you;
+  const opp = room?.opponent;
+  const roundNum = (room?.currentRound ?? dive.index) + 1;
+  const totalRounds = dive.prompts.length || 7;
+  const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
+  const last = dive.results[dive.results.length - 1];
+
+  return `
+    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-4 mb-6">
+      <div class="w-full">
+        ${renderDepthGauge(totalPts, dive.index, totalRounds)}
+      </div>
+
+      <div class="flex-1 min-h-[100px] sm:min-h-[170px] pointer-events-none"></div>
+
+      <section class="glass-panel rounded-3xl p-6 sm:p-8 text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in space-y-4">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center">
+          <span class="w-3 h-3 rounded-full bg-sky-300 animate-ping"></span>
+        </div>
+        <div>
+          <div class="text-xs font-mono-num uppercase tracking-widest text-sky-300 font-bold">
+            Round ${roundNum} of ${totalRounds} Locked In
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-1.5">
+            Waiting for ${escapeHtml(opp?.name || 'Opponent')}...
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-300 mt-2">
+            Both players stay synced on the same question. Answers and scores remain hidden until all 7 rounds are complete!
+          </p>
+        </div>
+
+        <div class="rounded-2xl bg-slate-900/75 border border-slate-800 px-4 py-3 text-xs sm:text-sm text-slate-300">
+          Your pick: <strong class="text-white">${last?.matched ? escapeHtml(last.canonical) : (last?.userInput ? `Miss ("${escapeHtml(last.userInput)}")` : 'Skipped / Timeout')}</strong>
+        </div>
+        ${opp && !opp.connected ? `
+          <div class="text-xs font-semibold text-amber-300">${escapeHtml(opp.name)} appears disconnected — waiting for them to reconnect...</div>
+        ` : ''}
+
+        <div class="pt-1 flex justify-center">
+          <button id="mpWaitLeaveBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-rose-300 transition-colors">
+            Leave Match
+          </button>
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function renderMultiplayerRecap() {
+  const dive = state.activeDive;
+  const mp = dive?.mpResult;
+  const room = state.mp.room;
+  if (!mp) return '';
+
+  const { you, opponent } = mp;
+  const diff = you.score - opponent.score;
+  const outcomeTitle = diff > 0 ? 'Victory! You Out-Dove Your Rival' : diff < 0 ? `${escapeHtml(opponent.name)} Takes the Dive` : 'Dead Heat Tie!';
+  const outcomeTone = diff > 0
+    ? 'from-emerald-400 via-sky-300 to-amber-300'
+    : diff < 0
+      ? 'from-rose-300 via-fuchsia-300 to-indigo-300'
+      : 'from-sky-300 via-teal-200 to-indigo-300';
+  const marginText = diff === 0
+    ? `Tied at ${you.score} pts (${you.meters.toLocaleString()}m)`
+    : `${diff > 0 ? '+' : ''}${diff} pts · ${you.meters >= opponent.meters ? '+' : ''}${(you.meters - opponent.meters).toLocaleString()}m difference`;
+
+  const youVoted = Boolean(room?.you?.wantsRematch);
+  const oppVoted = Boolean(room?.opponent?.wantsRematch);
+  const rematchLabel = youVoted
+    ? `Waiting for ${escapeHtml(opponent.name)} (1/2)...`
+    : oppVoted
+      ? `Accept Rematch (${escapeHtml(opponent.name)} ready!)`
+      : 'Play Rematch';
+
+  const renderPlayerCard = (p, isYou) => {
+    const rank = getRankInfo(p.score);
+    const strip = p.results.map(r => `<span class="w-7 h-7 rounded-lg border flex items-center justify-center ${TIERS[r?.pts || 0].css}">${getTierIcon(r?.pts || 0, 'w-3.5 h-3.5')}</span>`).join('');
+    const isWinner = (isYou && diff > 0) || (!isYou && diff < 0);
+    return `
+      <div class="rounded-2xl p-4 bg-slate-900/80 border ${isWinner ? 'border-amber-400/60 ring-1 ring-amber-400/30' : isYou ? 'border-sky-400/35' : 'border-fuchsia-400/30'} text-left space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-mono-num font-bold uppercase tracking-wider ${isYou ? 'text-sky-300' : 'text-fuchsia-300'}">${isYou ? 'You' : 'Opponent'}</span>
+          ${isWinner ? '<span class="text-[10px] font-mono-num font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40">WINNER</span>' : ''}
+        </div>
+        <div class="font-display text-lg font-extrabold text-white truncate">${escapeHtml(p.name)}</div>
+        <div class="flex items-baseline gap-2">
+          <span class="font-mono-num text-2xl sm:text-3xl font-extrabold text-white">${p.score}</span>
+          <span class="text-xs text-slate-400">/ 700 pts</span>
+          <span class="text-slate-600">·</span>
+          <span class="font-mono-num text-sm font-bold text-sky-300">${p.meters.toLocaleString()}m</span>
+        </div>
+        <div class="text-xs font-semibold" style="color:${rank.color}">${rank.rank}</div>
+        <div class="flex items-center gap-1 flex-wrap pt-0.5">${strip}</div>
+        ${p.caughtFish ? `
+          <div class="mt-2 pt-2 border-t border-slate-800 flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-slate-950/90 border border-slate-700/70 flex items-center justify-center p-1 shrink-0">${getCatchSVG(p.caughtFish, 'w-7 h-7')}</span>
+            <div class="min-w-0">
+              <div class="text-[10px] font-mono-num uppercase tracking-wider" style="color:${p.caughtFish.color}">${p.caughtFish.rarity} Catch</div>
+              <div class="text-xs font-bold text-white truncate">${p.caughtFish.name}</div>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  };
+
+  return `
+    <div class="max-w-3xl mx-auto space-y-5 pop-in mb-8">
+      <div class="h-36 sm:h-56 flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
+          <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
+          <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `CAUGHT: ${dive.caughtFish.rarity.toUpperCase()}!` : '1V1 COMPLETE'}</span>
+        </div>
+      </div>
+
+      <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.82)] space-y-5">
+        <div>
+          <div class="text-xs uppercase tracking-widest text-slate-400 font-semibold">${escapeHtml(dive.subtitle)}</div>
+          <h1 class="font-display text-2xl sm:text-4xl font-extrabold bg-gradient-to-r ${outcomeTone} bg-clip-text text-transparent mt-1.5">
+            ${outcomeTitle}
+          </h1>
+          <div class="text-xs sm:text-sm font-mono-num text-slate-300 mt-1">${marginText}</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          ${renderPlayerCard(you, true)}
+          ${renderPlayerCard(opponent, false)}
+        </div>
+
+        <div class="flex flex-col sm:flex-row justify-center gap-2.5 pt-1">
+          <button id="mpRematchBtn" type="button" ${youVoted ? 'disabled' : ''} class="btn-neon px-6 py-3 rounded-xl font-display font-extrabold text-sm text-white disabled:opacity-60">
+            ${rematchLabel}
+          </button>
+          <button id="mpCopyShareBtn" type="button" class="px-5 py-3 rounded-xl font-bold text-sm bg-slate-800/85 hover:bg-slate-700 text-white border border-slate-600/50 transition-colors">
+            Copy Comparison
+          </button>
+          <button id="mpLeaveMatchBtn" type="button" class="px-5 py-3 rounded-xl font-semibold text-sm bg-slate-900/85 hover:bg-slate-800 text-slate-200 border border-slate-700/60 transition-colors">
+            Leave Lobby
+          </button>
+        </div>
+      </section>
+
+      <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
+          <h2 class="text-base font-bold text-white">Round-by-Round Answer Comparison</h2>
+          <span class="text-xs text-slate-400">Tap any round to see all accepted answers</span>
+        </div>
+
+        <div class="space-y-2.5">
+          ${dive.prompts.map((promptObj, idx) => {
+            const yr = you.results[idx] || { pts: 0, matched: false };
+            const or = opponent.results[idx] || { pts: 0, matched: false };
+            const yTier = TIERS[yr.pts || 0];
+            const oTier = TIERS[or.pts || 0];
+            const isExpanded = state.expandedPromptIdx === idx;
+            return `
+              <div class="rounded-2xl bg-slate-900/65 border border-slate-800 overflow-hidden">
+                <button data-expand-idx="${idx}" type="button" class="expand-round-btn w-full px-4 py-3.5 text-left hover:bg-slate-800/40 transition-colors space-y-2.5">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="text-xs text-slate-400 font-semibold truncate">${idx + 1}. ${escapeHtml(promptObj.prompt)}</div>
+                    <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div class="rounded-xl px-3 py-2 bg-slate-950/75 border ${yr.pts > or.pts ? 'border-emerald-400/45' : 'border-slate-800'} flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">${escapeHtml(you.name)}</div>
+                        <div class="text-sm font-bold text-white truncate">${yr.matched ? escapeHtml(yr.canonical) : (yr.userInput ? `Miss ("${escapeHtml(yr.userInput)}")` : 'Skipped / Timeout')}</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 shrink-0 ${yTier.css}">${getTierIcon(yr.pts, 'w-3.5 h-3.5')} ${yr.pts}</span>
+                    </div>
+                    <div class="rounded-xl px-3 py-2 bg-slate-950/75 border ${or.pts > yr.pts ? 'border-emerald-400/45' : 'border-slate-800'} flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-[10px] uppercase tracking-wider text-fuchsia-300 font-bold">${escapeHtml(opponent.name)}</div>
+                        <div class="text-sm font-bold text-white truncate">${or.matched ? escapeHtml(or.canonical) : (or.userInput ? `Miss ("${escapeHtml(or.userInput)}")` : 'Skipped / Timeout')}</div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 shrink-0 ${oTier.css}">${getTierIcon(or.pts, 'w-3.5 h-3.5')} ${or.pts}</span>
+                    </div>
+                  </div>
+                </button>
+                ${isExpanded ? renderAnswerExplorer(promptObj, yr.canonical, or.canonical || '') : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
 function escapeHtml(str) {
   return (str || '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -784,6 +1172,9 @@ function escapeHtml(str) {
 }
 
 function render() {
+  if (isWorldTheme() && state.view === 'multiplayer') {
+    state.view = 'daily';
+  }
   updateNavStyles();
   const root = document.getElementById('appRoot');
 
@@ -793,6 +1184,23 @@ function render() {
   } else if (state.phase === 'round_reveal') {
     root.innerHTML = renderRoundReveal();
     attachRevealListeners();
+  } else if (state.phase === 'mp_waiting') {
+    root.innerHTML = renderMultiplayerWaiting();
+    document.getElementById('mpWaitLeaveBtn')?.addEventListener('click', () => leaveMultiplayerLobby());
+  } else if (state.phase === 'mp_recap') {
+    root.innerHTML = renderMultiplayerRecap();
+    document.getElementById('mpRematchBtn')?.addEventListener('click', requestMultiplayerRematch);
+    document.getElementById('mpCopyShareBtn')?.addEventListener('click', () => {
+      copyTextToClipboard(buildMultiplayerShareText(state.activeDive));
+    });
+    document.getElementById('mpLeaveMatchBtn')?.addEventListener('click', () => leaveMultiplayerLobby());
+    document.querySelectorAll('.expand-round-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.expandIdx);
+        state.expandedPromptIdx = state.expandedPromptIdx === idx ? null : idx;
+        render();
+      });
+    });
   } else if (state.phase === 'recap') {
     root.innerHTML = renderRecap();
     attachRecapListeners();
@@ -820,6 +1228,32 @@ function render() {
       document.querySelectorAll('.pack-start-btn').forEach(btn => {
         btn.addEventListener('click', () => startPackDive(btn.dataset.pack));
       });
+    } else if (state.view === 'multiplayer') {
+      root.innerHTML = renderMultiplayerView();
+      document.getElementById('mpCreateBtn')?.addEventListener('click', () => {
+        const name = document.getElementById('mpNameInput')?.value || '';
+        const packId = document.getElementById('mpPackSelect')?.value || 'all';
+        createMultiplayerLobby(name, packId);
+      });
+      document.getElementById('mpJoinForm')?.addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('mpNameInput')?.value || '';
+        const code = document.getElementById('mpCodeInput')?.value || '';
+        joinMultiplayerLobby(code, name);
+      });
+      document.getElementById('mpCodeInput')?.addEventListener('input', e => {
+        e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4);
+      });
+      document.getElementById('mpCopyCodeBtn')?.addEventListener('click', () => {
+        if (state.mp.room?.code) {
+          copyTextToClipboard(state.mp.room.code, `Lobby code ${state.mp.room.code} copied!`);
+        }
+      });
+      document.getElementById('mpLobbyPackSelect')?.addEventListener('change', e => {
+        updateMultiplayerPack(e.target.value);
+      });
+      document.getElementById('mpStartMatchBtn')?.addEventListener('click', startMultiplayerMatch);
+      document.getElementById('mpLeaveBtn')?.addEventListener('click', () => leaveMultiplayerLobby());
     } else if (state.view === 'archive') {
       root.innerHTML = renderArchiveView();
       document.querySelectorAll('.archive-start-btn').forEach(btn => {
@@ -870,6 +1304,10 @@ function attachPlayingListeners() {
     submitGuess('', false, true);
   });
   document.getElementById('quitDiveBtn')?.addEventListener('click', () => {
+    if (state.activeDive?.mode === 'multiplayer') {
+      leaveMultiplayerLobby();
+      return;
+    }
     if (state.view === 'daily') {
       enterDailyView();
       return;
@@ -1147,6 +1585,9 @@ function openStatsModal() {
 
 function switchGameTheme(nextTheme) {
   if (state.settings.theme === nextTheme) return;
+  if (nextTheme === 'world' && (state.view === 'multiplayer' || state.mp.room)) {
+    leaveMultiplayerLobby(true);
+  }
   clearTimer();
   clearSouvenirPopupTimer();
   cancelWorldSkyPan();

@@ -32,17 +32,17 @@ function closeModal() {
   overlay.classList.remove('flex');
 }
 
-function copyTextToClipboard(text) {
+function copyTextToClipboard(text, successMsg = 'Scorecard copied to clipboard!') {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
-      showToast('Scorecard copied to clipboard!', 'success');
-    }).catch(() => fallbackCopy(text));
+      showToast(successMsg, 'success');
+    }).catch(() => fallbackCopy(text, successMsg));
   } else {
-    fallbackCopy(text);
+    fallbackCopy(text, successMsg);
   }
 }
 
-function fallbackCopy(text) {
+function fallbackCopy(text, successMsg = 'Scorecard copied to clipboard!') {
   const ta = document.createElement('textarea');
   ta.value = text;
   ta.style.position = 'fixed';
@@ -51,7 +51,7 @@ function fallbackCopy(text) {
   ta.select();
   try {
     document.execCommand('copy');
-    showToast('Scorecard copied to clipboard!', 'success');
+    showToast(successMsg, 'success');
   } catch (e) {
     showToast('Could not copy automatically.', 'warn');
   }
@@ -273,7 +273,8 @@ function startPackDive(packId) {
 function startRoundTimer(preserveTime = false) {
   clearTimer();
   if (!preserveTime) state.timeLeft = 25;
-  if (!state.settings.timed) return;
+  const isTimed = state.activeDive?.mode === 'multiplayer' || state.settings.timed;
+  if (!isTimed) return;
   state.timerId = setInterval(() => {
     if (state.phase !== 'playing') {
       clearTimer();
@@ -286,6 +287,10 @@ function startRoundTimer(preserveTime = false) {
     }
     if (state.timeLeft <= 0) {
       clearTimer();
+      if (state.pendingConfirmation) {
+        finalizeRoundResult(null, state.pendingConfirmation.userInput, true);
+        return;
+      }
       const inputEl = document.getElementById('guessInput');
       const val = inputEl ? inputEl.value.trim() : '';
       submitGuess(val, true);
@@ -320,7 +325,7 @@ function finalizeRoundResult(matched, cleanedRaw, timedOut = false) {
   const pickPct = matched ? getAnswerPickPct(promptObj.id, canonical, pts) : 0;
   const prevMeters = getResultsMeters(dive.results);
 
-  dive.results.push({
+  const roundResult = {
     promptId: promptObj.id,
     prompt: promptObj.prompt,
     userInput: cleanedRaw,
@@ -330,13 +335,22 @@ function finalizeRoundResult(matched, cleanedRaw, timedOut = false) {
     meters: roundMeters,
     pickPct,
     timedOut
-  });
+  };
+
+  dive.results.push(roundResult);
 
   const runningMeters = prevMeters + roundMeters;
   state.targetDepthMeters = runningMeters;
   triggerDivePlunge(prevMeters, runningMeters, pts);
   SoundFX.tier(pts);
   triggerOutcomeEffect(pts);
+
+  if (dive.mode === 'multiplayer') {
+    state.phase = 'mp_waiting';
+    render();
+    submitMultiplayerRoundResult(dive.index, roundResult);
+    return;
+  }
 
   state.phase = 'round_reveal';
   render();
@@ -401,9 +415,9 @@ function submitGuess(rawInput, timedOut = false, forceSkip = false) {
     return;
   }
 
-  // Close / spelling-issue match found -> pause timer & ask user to confirm!
+  // Close / spelling-issue match found -> pause timer in solo mode & ask user to confirm!
   if (evalRes.suggestions.length > 0) {
-    clearTimer();
+    if (dive.mode !== 'multiplayer') clearTimer();
     state.pendingConfirmation = {
       userInput: cleanedRaw,
       timedOut,
@@ -440,7 +454,9 @@ function rejectSuggestionAndRetype() {
     finalizeRoundResult(null, prevText, true);
     return;
   }
-  startRoundTimer(true);
+  if (!state.timerId) {
+    startRoundTimer(true);
+  }
   render();
   const input = document.getElementById('guessInput');
   if (input) {
@@ -571,5 +587,371 @@ function buildShareText(dive) {
     catchLine,
     `Rank: ${rank.rank} · Outscored ${pct}% of anglers`
   ].filter(Boolean).join('\n');
+}
+
+// =========================================================================
+// 1v1 Multiplayer (Vinylion Only · Unlimited & Packs)
+// =========================================================================
+async function mpApi(path, body = null) {
+  const opts = body !== null
+    ? {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      }
+    : { method: 'GET' };
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || `Server error (${res.status})`);
+  }
+  return data;
+}
+
+function disconnectMultiplayerStream() {
+  if (state.mp.eventSource) {
+    try { state.mp.eventSource.close(); } catch {}
+    state.mp.eventSource = null;
+  }
+  if (state.mp.pollTimer) {
+    clearInterval(state.mp.pollTimer);
+    state.mp.pollTimer = null;
+  }
+}
+
+function connectMultiplayerStream(code, playerId) {
+  disconnectMultiplayerStream();
+  if (typeof EventSource !== 'undefined') {
+    const es = new EventSource(`/api/mp/events?code=${encodeURIComponent(code)}&playerId=${encodeURIComponent(playerId)}`);
+    es.onmessage = ev => {
+      try {
+        const room = JSON.parse(ev.data);
+        syncMultiplayerRoom(room);
+      } catch {}
+    };
+    es.addEventListener('closed', ev => {
+      let msg = 'Host closed the lobby.';
+      try { msg = JSON.parse(ev.data).reason || msg; } catch {}
+      disconnectMultiplayerStream();
+      state.mp.room = null;
+      state.mp.code = null;
+      state.mp.playerId = null;
+      state.activeDive = null;
+      state.phase = 'home';
+      showToast(msg, 'warn');
+      render();
+    });
+    state.mp.eventSource = es;
+  }
+  state.mp.pollTimer = setInterval(async () => {
+    if (!state.mp.code || !state.mp.playerId) return;
+    try {
+      const data = await mpApi(`/api/mp/state?code=${encodeURIComponent(state.mp.code)}&playerId=${encodeURIComponent(state.mp.playerId)}`);
+      if (data.room) syncMultiplayerRoom(data.room);
+    } catch {}
+  }, 2500);
+}
+
+function updateMultiplayerOpponentBadge(room) {
+  const badge = document.getElementById('mpOpponentBadge');
+  if (!badge || !room || !room.opponent) return;
+  const opp = room.opponent;
+  if (!opp.connected) {
+    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/35';
+    badge.textContent = `${opp.name} reconnecting...`;
+  } else if (opp.submittedCurrentRound) {
+    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
+    badge.textContent = `${opp.name} locked in ✓`;
+  } else {
+    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30';
+    badge.textContent = `${opp.name} is thinking...`;
+  }
+}
+
+function startMultiplayerDiveInstance(room) {
+  clearTimer();
+  clearSouvenirPopupTimer();
+  const prompts = (room.promptIds || []).map(id => PROMPTS.find(p => p.id === id)).filter(Boolean);
+  state.activeDive = {
+    id: `mp-${room.code}-${Date.now()}`,
+    title: '1v1 Vinylion Battle',
+    subtitle: `${room.packTitle || 'Unlimited Mix'} · Room ${room.code}`,
+    mode: 'multiplayer',
+    prompts,
+    index: room.currentRound || 0,
+    results: Array.isArray(room.you?.results) ? room.you.results.slice() : []
+  };
+  state.expandedPromptIdx = null;
+  state.pendingConfirmation = null;
+  const startMeters = getResultsMeters(state.activeDive.results);
+  state.targetDepthMeters = startMeters;
+  state.diverAnim.displayDepth = startMeters;
+  state.diverAnim.fromDepth = startMeters;
+  state.diverAnim.toDepth = startMeters;
+  state.diverAnim.activePlunge = false;
+  state.diverAnim.lastPts = null;
+  state.diverAnim.failRecoil = 0;
+  state.diverAnim.reelStart = 0;
+  state.diverAnim.reelActive = false;
+  state.diverAnim.caughtFish = null;
+  SoundFX.start();
+}
+
+function finishMultiplayerDive(room) {
+  clearTimer();
+  const you = room.you || { results: [], score: 0, meters: 0, name: 'You' };
+  const opp = room.opponent || { results: [], score: 0, meters: 0, name: 'Opponent' };
+  const prompts = (room.promptIds || []).map(id => PROMPTS.find(p => p.id === id)).filter(Boolean);
+  const yourMeters = getResultsMeters(you.results || []);
+  const oppMeters = getResultsMeters(opp.results || []);
+  const yourPts = (you.results || []).reduce((s, r) => s + (r?.pts || 0), 0);
+  const oppPts = (opp.results || []).reduce((s, r) => s + (r?.pts || 0), 0);
+  const caughtFish = pickCatchForDepth(yourMeters);
+  const oppCatch = pickCatchForDepth(oppMeters);
+
+  state.activeDive = {
+    id: state.activeDive?.id || `mp-${room.code}`,
+    title: '1v1 Vinylion Battle',
+    subtitle: `${room.packTitle || 'Unlimited Mix'} · Room ${room.code}`,
+    mode: 'multiplayer',
+    prompts,
+    index: prompts.length,
+    results: you.results || [],
+    caughtFish,
+    mpResult: {
+      you: { name: you.name, results: you.results || [], score: yourPts, meters: yourMeters, caughtFish },
+      opponent: { name: opp.name, results: opp.results || [], score: oppPts, meters: oppMeters, caughtFish: oppCatch }
+    }
+  };
+  state.targetDepthMeters = yourMeters;
+  state.phase = 'mp_recap';
+  state.diverAnim.caughtFish = caughtFish;
+  state.diverAnim.fromDepth = state.diverAnim.displayDepth || yourMeters;
+  state.diverAnim.toDepth = 0;
+  state.diverAnim.reelStart = performance.now();
+  state.diverAnim.reelActive = !state.settings.reducedMotion;
+  if (state.settings.reducedMotion) state.diverAnim.displayDepth = 0;
+
+  if (yourPts > oppPts) triggerOutcomeEffect(100);
+  else if (yourPts === oppPts) triggerOutcomeEffect(60);
+  render();
+}
+
+function syncMultiplayerRoom(room) {
+  if (!room || isWorldTheme()) return;
+  const prevStatus = state.mp.room?.status;
+  const prevRound = state.mp.room?.currentRound;
+  state.mp.room = room;
+  state.mp.error = '';
+
+  if (state.view !== 'multiplayer') return;
+
+  if (room.status === 'waiting') {
+    clearTimer();
+    state.activeDive = null;
+    state.phase = 'home';
+    render();
+    return;
+  }
+
+  if (room.status === 'playing') {
+    const needFreshDive = !state.activeDive || state.activeDive.mode !== 'multiplayer' || prevStatus !== 'playing';
+    if (needFreshDive) {
+      startMultiplayerDiveInstance(room);
+    }
+    const dive = state.activeDive;
+    if (room.you?.submittedCurrentRound) {
+      clearTimer();
+      state.pendingConfirmation = null;
+      if (state.phase !== 'mp_waiting') {
+        state.phase = 'mp_waiting';
+      }
+      render();
+      return;
+    }
+
+    const roundAdvanced = needFreshDive || prevRound !== room.currentRound || dive.index !== room.currentRound || state.phase !== 'playing';
+    if (roundAdvanced) {
+      dive.index = room.currentRound;
+      state.pendingConfirmation = null;
+      state.phase = 'playing';
+      startRoundTimer();
+      render();
+    } else {
+      updateMultiplayerOpponentBadge(room);
+    }
+    return;
+  }
+
+  if (room.status === 'finished') {
+    if (state.phase !== 'mp_recap') {
+      finishMultiplayerDive(room);
+    } else {
+      // Update rematch vote state on existing scoreboard without resetting expanded panels
+      const rematchBtn = document.getElementById('mpRematchBtn');
+      if (rematchBtn) {
+        const youVoted = Boolean(room.you?.wantsRematch);
+        const oppVoted = Boolean(room.opponent?.wantsRematch);
+        rematchBtn.disabled = youVoted;
+        rematchBtn.textContent = youVoted
+          ? `Waiting for ${room.opponent?.name || 'Opponent'} (1/2)...`
+          : oppVoted
+            ? `Accept Rematch (${room.opponent?.name || 'Opponent'} ready!)`
+            : 'Play Rematch';
+      }
+    }
+  }
+}
+
+async function createMultiplayerLobby(name, packId = 'all') {
+  if (isWorldTheme()) {
+    showToast('Multiplayer is only available in Vinylion!', 'warn');
+    return;
+  }
+  state.mp.loading = true;
+  state.mp.error = '';
+  state.mp.playerName = (name || '').trim().slice(0, 20);
+  state.mp.selectedPackId = packId || 'all';
+  savePersisted();
+  render();
+  try {
+    const data = await mpApi('/api/mp/create', { name: state.mp.playerName, packId: state.mp.selectedPackId });
+    state.mp.playerId = data.playerId;
+    state.mp.code = data.room.code;
+    state.mp.room = data.room;
+    state.mp.loading = false;
+    connectMultiplayerStream(data.room.code, data.playerId);
+    syncMultiplayerRoom(data.room);
+  } catch (err) {
+    state.mp.loading = false;
+    state.mp.error = err.message || 'Could not create lobby.';
+    render();
+  }
+}
+
+async function joinMultiplayerLobby(code, name) {
+  if (isWorldTheme()) {
+    showToast('Multiplayer is only available in Vinylion!', 'warn');
+    return;
+  }
+  const cleanedCode = String(code || '').trim();
+  if (!/^\d{4}$/.test(cleanedCode)) {
+    state.mp.error = 'Please enter a valid 4-digit lobby code.';
+    render();
+    return;
+  }
+  state.mp.loading = true;
+  state.mp.error = '';
+  state.mp.playerName = (name || '').trim().slice(0, 20);
+  savePersisted();
+  render();
+  try {
+    const data = await mpApi('/api/mp/join', { code: cleanedCode, name: state.mp.playerName });
+    state.mp.playerId = data.playerId;
+    state.mp.code = data.room.code;
+    state.mp.room = data.room;
+    state.mp.loading = false;
+    connectMultiplayerStream(data.room.code, data.playerId);
+    syncMultiplayerRoom(data.room);
+  } catch (err) {
+    state.mp.loading = false;
+    state.mp.error = err.message || 'Could not join lobby.';
+    render();
+  }
+}
+
+async function updateMultiplayerPack(packId) {
+  if (!state.mp.code || !state.mp.playerId) return;
+  state.mp.selectedPackId = packId;
+  try {
+    const data = await mpApi('/api/mp/pack', {
+      code: state.mp.code,
+      playerId: state.mp.playerId,
+      packId
+    });
+    if (data.room) syncMultiplayerRoom(data.room);
+  } catch (err) {
+    showToast(err.message || 'Could not update pack.', 'warn');
+  }
+}
+
+async function startMultiplayerMatch() {
+  if (!state.mp.code || !state.mp.playerId) return;
+  try {
+    const data = await mpApi('/api/mp/start', {
+      code: state.mp.code,
+      playerId: state.mp.playerId,
+      packId: state.mp.selectedPackId
+    });
+    if (data.room) syncMultiplayerRoom(data.room);
+  } catch (err) {
+    showToast(err.message || 'Could not start match.', 'warn');
+  }
+}
+
+async function submitMultiplayerRoundResult(roundIndex, roundResult) {
+  if (!state.mp.code || !state.mp.playerId) return;
+  try {
+    const data = await mpApi('/api/mp/submit', {
+      code: state.mp.code,
+      playerId: state.mp.playerId,
+      roundIndex,
+      result: roundResult
+    });
+    if (data.room) syncMultiplayerRoom(data.room);
+  } catch (err) {
+    showToast(err.message || 'Connection issue submitting answer.', 'warn');
+  }
+}
+
+async function requestMultiplayerRematch() {
+  if (!state.mp.code || !state.mp.playerId) return;
+  try {
+    const data = await mpApi('/api/mp/rematch', {
+      code: state.mp.code,
+      playerId: state.mp.playerId
+    });
+    if (data.room) syncMultiplayerRoom(data.room);
+  } catch (err) {
+    showToast(err.message || 'Could not request rematch.', 'warn');
+  }
+}
+
+async function leaveMultiplayerLobby(silent = false) {
+  const code = state.mp.code;
+  const playerId = state.mp.playerId;
+  clearTimer();
+  disconnectMultiplayerStream();
+  state.mp.code = null;
+  state.mp.playerId = null;
+  state.mp.room = null;
+  state.mp.error = '';
+  state.mp.loading = false;
+  if (state.activeDive?.mode === 'multiplayer') {
+    state.activeDive = null;
+    state.phase = 'home';
+  }
+  if (code && playerId) {
+    mpApi('/api/mp/leave', { code, playerId }).catch(() => {});
+  }
+  if (!silent) render();
+}
+
+function buildMultiplayerShareText(dive) {
+  const mp = dive?.mpResult;
+  if (!mp) return '';
+  const { you, opponent } = mp;
+  const iconStrip = res => res.map(r => TIERS[r?.pts || 0].emoji).join('');
+  const headline = you.score > opponent.score
+    ? `🏆 ${you.name} beat ${opponent.name}`
+    : you.score < opponent.score
+      ? `🥈 ${opponent.name} beat ${you.name}`
+      : `🤝 ${you.name} tied ${opponent.name}`;
+  return [
+    `🎣 VINYLION 1v1 — ${dive.subtitle}`,
+    headline,
+    `${you.name}: ${you.score}/700 pts (${you.meters.toLocaleString()}m) ${iconStrip(you.results)}`,
+    `${opponent.name}: ${opponent.score}/700 pts (${opponent.meters.toLocaleString()}m) ${iconStrip(opponent.results)}`
+  ].join('\n');
 }
 
