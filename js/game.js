@@ -672,7 +672,7 @@ function getMultiplayerRoomSignature(room) {
     status: room.status,
     currentRound: room.currentRound,
     promptIds: room.promptIds,
-    rematchVotes: room.rematchVotes,
+    rematchCount: room.rematchCount,
     you: room.you ? {
       name: room.you.name,
       connected: room.you.connected,

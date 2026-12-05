@@ -199,7 +199,7 @@ function sanitizeRoomForPlayer(room, playerId) {
     currentRound: room.currentRound,
     totalRounds: room.promptIds.length,
     promptIds: room.status === 'waiting' ? [] : room.promptIds,
-    rematchVotes: Array.from(room.rematchVotes),
+    rematchCount: room.rematchVotes.size,
     you: me ? {
       id: me.id,
       slot: me.slot,
@@ -713,8 +713,20 @@ const server = http.createServer((req, res) => {
 
   const filePath = path.resolve(ROOT, '.' + relPath);
   if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
-    res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.writeHead(403, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Forbidden');
+    return;
+  }
+
+  const normalizedRel = relPath.replace(/\\/g, '/');
+  const hasDotSegment = normalizedRel.split('/').some(seg => seg.startsWith('.'));
+  const isAllowedPublicAsset = normalizedRel === '/index.html' ||
+    normalizedRel === '/favicon.ico' ||
+    normalizedRel.startsWith('/css/') ||
+    normalizedRel.startsWith('/js/');
+  if (hasDotSegment || !isAllowedPublicAsset) {
+    res.writeHead(404, { ...SECURITY_HEADERS, 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
     return;
   }
 
