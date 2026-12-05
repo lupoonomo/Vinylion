@@ -1,3 +1,3 @@
 # Vinylion
 Music related web game
-LINK : https://lupoonomo.github.io/Vinylion/
+LINK : https://vinylion.onrender.com
