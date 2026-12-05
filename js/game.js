@@ -308,9 +308,8 @@ function updateTimerUI() {
   if (barEl) {
     const pct = (state.timeLeft / 25) * 100;
     barEl.style.width = `${pct}%`;
-    barEl.className = `h-full rounded-full transition-all duration-1000 linear ${
-      state.timeLeft <= 5 ? 'bg-rose-500' : state.timeLeft <= 12 ? 'bg-amber-400' : 'bg-gradient-to-r from-sky-400 to-fuchsia-400'
-    }`;
+    barEl.className = `h-full rounded-full transition-all duration-1000 linear ${state.timeLeft <= 5 ? 'bg-rose-500' : state.timeLeft <= 12 ? 'bg-amber-400' : 'bg-gradient-to-r from-sky-400 to-fuchsia-400'
+      }`;
   }
 }
 
@@ -594,13 +593,14 @@ function buildShareText(dive) {
 // =========================================================================
 const MP_SESSION_KEY = 'vinylion_mp_session_v1';
 let mpApiBase = null;
+let mpSseSupported = true;
 
 function saveMpSession(code, playerId) {
   try {
     if (code && playerId) {
       sessionStorage.setItem(MP_SESSION_KEY, JSON.stringify({ code, playerId }));
     }
-  } catch {}
+  } catch { }
 }
 
 function loadMpSession() {
@@ -611,12 +611,12 @@ function loadMpSession() {
     if (parsed && /^\d{4}$/.test(String(parsed.code || '')) && typeof parsed.playerId === 'string' && parsed.playerId) {
       return { code: String(parsed.code), playerId: parsed.playerId };
     }
-  } catch {}
+  } catch { }
   return null;
 }
 
 function clearMpSession() {
-  try { sessionStorage.removeItem(MP_SESSION_KEY); } catch {}
+  try { sessionStorage.removeItem(MP_SESSION_KEY); } catch { }
 }
 
 async function probeMpHealth(baseUrl) {
@@ -630,7 +630,11 @@ async function probeMpHealth(baseUrl) {
     });
     if (!res.ok) return false;
     const data = await res.json().catch(() => null);
-    return Boolean(data && data.ok && data.service === 'vinylion-mp');
+    if (data && data.ok && data.service === 'vinylion-mp') {
+      mpSseSupported = data.sse !== false;
+      return true;
+    }
+    return false;
   } catch {
     return false;
   } finally {
@@ -661,10 +665,10 @@ async function mpApi(path, body = null) {
   const base = mpApiBase !== null ? mpApiBase : await resolveMultiplayerBackend();
   const opts = body !== null
     ? {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      }
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }
     : { method: 'GET' };
   const res = await fetch(`${base}${path}`, opts);
   const data = await res.json().catch(() => ({}));
@@ -680,7 +684,7 @@ async function mpApi(path, body = null) {
 
 function disconnectMultiplayerStream() {
   if (state.mp.eventSource) {
-    try { state.mp.eventSource.close(); } catch {}
+    try { state.mp.eventSource.close(); } catch { }
     state.mp.eventSource = null;
   }
   if (state.mp.pollTimer) {
@@ -719,17 +723,17 @@ function getMultiplayerRoomSignature(room) {
 function connectMultiplayerStream(code, playerId) {
   disconnectMultiplayerStream();
   const base = mpApiBase || '';
-  if (typeof EventSource !== 'undefined') {
+  if (mpSseSupported && typeof EventSource !== 'undefined') {
     const es = new EventSource(`${base}/api/mp/events?code=${encodeURIComponent(code)}&playerId=${encodeURIComponent(playerId)}`);
     es.onmessage = ev => {
       try {
         const room = JSON.parse(ev.data);
         syncMultiplayerRoom(room);
-      } catch {}
+      } catch { }
     };
     es.addEventListener('closed', ev => {
       let msg = 'Host closed the lobby.';
-      try { msg = JSON.parse(ev.data).reason || msg; } catch {}
+      try { msg = JSON.parse(ev.data).reason || msg; } catch { }
       disconnectMultiplayerStream();
       clearMpSession();
       state.mp.room = null;
@@ -742,14 +746,15 @@ function connectMultiplayerStream(code, playerId) {
     });
     state.mp.eventSource = es;
   }
+  const pollMs = mpSseSupported ? 2500 : 1200;
   state.mp.pollTimer = setInterval(async () => {
     if (!state.mp.code || !state.mp.playerId) return;
     if (state.mp.eventSource && state.mp.eventSource.readyState === 1) return;
     try {
       const data = await mpApi(`/api/mp/state?code=${encodeURIComponent(state.mp.code)}&playerId=${encodeURIComponent(state.mp.playerId)}`);
       if (data.room) syncMultiplayerRoom(data.room);
-    } catch {}
-  }, 2500);
+    } catch { }
+  }, pollMs);
 }
 
 function updateMultiplayerOpponentBadge(room) {
@@ -1056,7 +1061,7 @@ async function leaveMultiplayerLobby(silent = false) {
     state.phase = 'home';
   }
   if (code && playerId) {
-    mpApi('/api/mp/leave', { code, playerId }).catch(() => {});
+    mpApi('/api/mp/leave', { code, playerId }).catch(() => { });
   }
   if (!silent) render();
 }

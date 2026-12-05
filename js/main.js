@@ -154,11 +154,6 @@ document.querySelectorAll('.nav-tab').forEach(btn => {
     const targetNav = btn.dataset.nav;
     if (targetNav === 'multiplayer') {
       if (isWorldTheme()) return;
-      const host = window.location.hostname;
-      if (window.location.protocol !== 'file:' && host !== 'localhost' && host !== '127.0.0.1' && host !== 'vinylion.onrender.com') {
-        openRemoteMultiplayerWithLoader();
-        return;
-      }
       clearTimer();
       clearSouvenirPopupTimer();
       cancelWorldSkyPan();
