@@ -592,7 +592,32 @@ function buildShareText(dive) {
 // =========================================================================
 // 1v1 Multiplayer (Vinylion Only · Unlimited & Packs · Server-Relayed)
 // =========================================================================
+const MP_SESSION_KEY = 'vinylion_mp_session_v1';
 let mpApiBase = null;
+
+function saveMpSession(code, playerId) {
+  try {
+    if (code && playerId) {
+      sessionStorage.setItem(MP_SESSION_KEY, JSON.stringify({ code, playerId }));
+    }
+  } catch {}
+}
+
+function loadMpSession() {
+  try {
+    const raw = sessionStorage.getItem(MP_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && /^\d{4}$/.test(String(parsed.code || '')) && typeof parsed.playerId === 'string' && parsed.playerId) {
+      return { code: String(parsed.code), playerId: parsed.playerId };
+    }
+  } catch {}
+  return null;
+}
+
+function clearMpSession() {
+  try { sessionStorage.removeItem(MP_SESSION_KEY); } catch {}
+}
 
 async function probeMpHealth(baseUrl) {
   const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -706,6 +731,7 @@ function connectMultiplayerStream(code, playerId) {
       let msg = 'Host closed the lobby.';
       try { msg = JSON.parse(ev.data).reason || msg; } catch {}
       disconnectMultiplayerStream();
+      clearMpSession();
       state.mp.room = null;
       state.mp.code = null;
       state.mp.playerId = null;
@@ -904,6 +930,7 @@ async function createMultiplayerLobby(name, packId = 'all') {
     state.mp.code = data.room.code;
     state.mp.room = null;
     state.mp.loading = false;
+    saveMpSession(data.room.code, data.playerId);
     connectMultiplayerStream(data.room.code, data.playerId);
     syncMultiplayerRoom(data.room);
   } catch (err) {
@@ -940,6 +967,7 @@ async function joinMultiplayerLobby(code, name) {
     state.mp.code = data.room.code;
     state.mp.room = null;
     state.mp.loading = false;
+    saveMpSession(data.room.code, data.playerId);
     connectMultiplayerStream(data.room.code, data.playerId);
     syncMultiplayerRoom(data.room);
   } catch (err) {
@@ -1017,6 +1045,7 @@ async function leaveMultiplayerLobby(silent = false) {
   const playerId = state.mp.playerId;
   clearTimer();
   disconnectMultiplayerStream();
+  clearMpSession();
   state.mp.code = null;
   state.mp.playerId = null;
   state.mp.room = null;
@@ -1030,6 +1059,33 @@ async function leaveMultiplayerLobby(silent = false) {
     mpApi('/api/mp/leave', { code, playerId }).catch(() => {});
   }
   if (!silent) render();
+}
+
+async function tryRejoinMultiplayerSession() {
+  if (isWorldTheme() || state.mp.room) return false;
+  const session = loadMpSession();
+  if (!session) return false;
+  try {
+    await resolveMultiplayerBackend();
+    const data = await mpApi('/api/mp/rejoin', session);
+    if (!data.room) {
+      clearMpSession();
+      return false;
+    }
+    state.mp.playerId = data.playerId;
+    state.mp.code = data.room.code;
+    state.mp.room = null;
+    state.mp.loading = false;
+    state.view = 'multiplayer';
+    state.worldSkyIntro = false;
+    saveMpSession(data.room.code, data.playerId);
+    connectMultiplayerStream(data.room.code, data.playerId);
+    syncMultiplayerRoom(data.room);
+    return true;
+  } catch {
+    clearMpSession();
+    return false;
+  }
 }
 
 function buildMultiplayerShareText(dive) {

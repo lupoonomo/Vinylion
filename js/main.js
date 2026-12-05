@@ -101,4 +101,7 @@ window.onload = () => {
   animFrameId = requestAnimationFrame(drawOcean);
   setInterval(tickDailyResetClock, 1000);
   enterDailyView();
+  if (typeof tryRejoinMultiplayerSession === 'function') {
+    tryRejoinMultiplayerSession();
+  }
 };
