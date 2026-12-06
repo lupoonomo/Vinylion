@@ -252,5 +252,5 @@ function drawNonRepeatingPrompts(count = 7) {
   setThemeUnlimitedDeck(deck);
   setThemeLastPlayedIds(drawnIds);
   savePersisted();
-  return drawnIds.map(getPromptById).filter(Boolean);
+  return drawnIds.map(id => getPromptById(id)).filter(Boolean);
 }

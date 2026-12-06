@@ -69,8 +69,9 @@ function clearTimer() {
 }
 
 function getPromptById(id, theme = state.settings.theme) {
-  return getActiveDailyPrompts(theme).find(p => p.id === id)
-    || getActivePrompts(theme).find(p => p.id === id);
+  const resolvedTheme = (theme === 'music' || theme === 'world') ? theme : state.settings.theme;
+  return getActiveDailyPrompts(resolvedTheme).find(p => p.id === id)
+    || getActivePrompts(resolvedTheme).find(p => p.id === id);
 }
 
 let souvenirPopupTimer = null;
@@ -270,7 +271,7 @@ function startUnlimitedDive() {
 function getPackPrompts(packMeta) {
   if (!packMeta) return [];
   if (Array.isArray(packMeta.promptIds) && packMeta.promptIds.length > 0) {
-    return packMeta.promptIds.map(getPromptById).filter(Boolean);
+    return packMeta.promptIds.map(id => getPromptById(id)).filter(Boolean);
   }
   return getActivePrompts().filter(p => p.pack === packMeta.id);
 }
