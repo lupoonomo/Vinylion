@@ -1659,7 +1659,7 @@ function openSettingsModal() {
             </span>
             <div class="min-w-0">
               <div class="text-xs font-extrabold tracking-tight truncate">VINYLION</div>
-              <div class="text-[10px] text-slate-400 truncate">Ocean Dive</div>
+              <div class="text-[10px] text-slate-400 truncate">Music Dive</div>
             </div>
           </button>
           <button data-theme-choice="world" type="button" class="theme-choice-btn flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
