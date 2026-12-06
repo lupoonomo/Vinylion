@@ -818,10 +818,16 @@ body.theme-world .theme-peek-badge {
   border-color: rgba(100, 116, 139, 0.3);
 }
 
-/* Custom scrollbar */
+/* Hide scrollbars while keeping scroll behavior */
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 0;
+  height: 0;
+  display: none;
 }
 
 ::-webkit-scrollbar-track {
@@ -829,12 +835,7 @@ body.theme-world .theme-peek-badge {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(56, 189, 248, 0.25);
-  border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(56, 189, 248, 0.45);
+  background: transparent;
 }
 
 @keyframes mpLoadingSlide {
