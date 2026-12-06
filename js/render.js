@@ -147,7 +147,7 @@ function renderHomeDaily() {
 
   return `
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
-    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
+    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} pointer-events-none"></div>
     <!-- Hero Card -->
     <section class="max-w-2xl mx-auto glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden mb-6 sm:mb-8">
         <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-2.5">
@@ -216,7 +216,7 @@ function renderUnlimitedView() {
   const deck = getThemeUnlimitedDeck();
   state.targetDepthMeters = world ? 0 : 900;
   return `
-    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-5.25rem)] sm:h-[calc(35dvh-3.75rem)] min-h-[108px]'} pointer-events-none"></div>
+    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} pointer-events-none"></div>
     <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center pop-in mb-6 sm:mb-8">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
@@ -813,7 +813,7 @@ function renderMultiplayerView() {
 
   if (!room) {
     return `
-      <div class="h-[calc(30dvh-5rem)] sm:h-[calc(28dvh-3.75rem)] min-h-[84px] pointer-events-none"></div>
+      <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] pointer-events-none"></div>
       <div class="max-w-2xl mx-auto space-y-4 pop-in mb-8">
         <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/30">
           <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -902,7 +902,7 @@ function renderMultiplayerView() {
   const alreadyShowingSameRoom = Boolean(document.getElementById('mpLobbyCodeText')?.textContent === room.code);
 
   return `
-    <div class="h-[calc(30dvh-5rem)] sm:h-[calc(28dvh-3.75rem)] min-h-[84px] pointer-events-none"></div>
+    <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] pointer-events-none"></div>
     <div class="max-w-xl mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-8">
       <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
         <div>
