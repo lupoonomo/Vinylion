@@ -3431,6 +3431,166 @@ function updateAndDrawTakeoffAirplane(c, w, h, streetY, worldOriginX, houseOrigi
   c.restore();
 }
 
+function drawGiftBox(c, x, y, bw, bh, boxColor, ribbonColor, rot = 0) {
+  c.save();
+  c.translate(x, y);
+  if (rot) c.rotate(rot);
+  c.fillStyle = boxColor;
+  c.beginPath();
+  c.roundRect(-bw / 2, -bh / 2, bw, bh, 1.5);
+  c.fill();
+  c.fillStyle = ribbonColor;
+  c.fillRect(-1.1, -bh / 2, 2.2, bh);
+  c.fillRect(-bw / 2, -1.1, bw, 2.2);
+  // Small bow on top
+  c.beginPath();
+  c.ellipse(-2.2, -bh / 2 - 1, 2.2, 1.2, -0.3, 0, Math.PI * 2);
+  c.ellipse(2.2, -bh / 2 - 1, 2.2, 1.2, 0.3, 0, Math.PI * 2);
+  c.fill();
+  c.restore();
+}
+
+function drawGiftBag(c, x, y, scale = 1, rot = 0) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  if (rot) c.rotate(rot);
+
+  // Presents peeking out of the open sack top
+  drawGiftBox(c, -4, -14, 7.5, 7, '#16a34a', '#facc15', -0.22);
+  drawGiftBox(c, 3.5, -14.5, 7, 7, '#0ea5e9', '#f8fafc', 0.18);
+  drawGiftBox(c, 0, -16, 6, 5.5, '#facc15', '#dc2626', 0.04);
+
+  // Bulging sack body
+  c.fillStyle = '#92400e';
+  c.beginPath();
+  c.moveTo(-6, -10);
+  c.quadraticCurveTo(-11, -2, -9, 5);
+  c.quadraticCurveTo(-6, 9, 0, 9);
+  c.quadraticCurveTo(7, 9, 9.5, 5);
+  c.quadraticCurveTo(11, -2, 6, -10);
+  c.closePath();
+  c.fill();
+
+  // Warm burlap highlight
+  c.fillStyle = '#b45309';
+  c.beginPath();
+  c.ellipse(-2, 0, 5.2, 6.2, -0.15, 0, Math.PI * 2);
+  c.fill();
+
+  // Tied neck & festive ribbon
+  c.fillStyle = '#dc2626';
+  c.beginPath();
+  c.roundRect(-6.5, -11.5, 13, 3.2, 1.5);
+  c.fill();
+  c.fillStyle = '#facc15';
+  c.fillRect(-1.5, -11.5, 3, 3.2);
+  c.restore();
+}
+
+function drawSantaSleigh(c, x, streetY, nightFactor, ts) {
+  c.save();
+  c.translate(x, streetY - 2);
+
+  // Ground shadow under runners
+  c.fillStyle = 'rgba(2, 6, 23, 0.34)';
+  c.beginPath();
+  c.ellipse(0, 0, 34, 4.2, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Golden sleigh runners (curved front ski + struts)
+  c.strokeStyle = '#fbbf24';
+  c.lineWidth = 2.6;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  c.beginPath();
+  c.moveTo(-29, -1);
+  c.lineTo(23, -1);
+  c.quadraticCurveTo(34, -1, 35, -10);
+  c.quadraticCurveTo(35, -14, 30, -13.5);
+  c.stroke();
+
+  // Runner support struts
+  c.strokeStyle = '#d97706';
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.moveTo(-18, -1);
+  c.lineTo(-16, -8);
+  c.moveTo(0, -1);
+  c.lineTo(0, -8);
+  c.moveTo(16, -1);
+  c.lineTo(14, -8);
+  c.stroke();
+
+  // Gift bag & wrapped presents piled inside the back of the sleigh
+  drawGiftBag(c, -13, -22, 0.92, -0.14);
+  drawGiftBox(c, -2, -21, 9, 8.5, '#16a34a', '#facc15', 0.12);
+  drawGiftBox(c, -22, -19, 8, 7.5, '#38bdf8', '#f8fafc', -0.2);
+
+  // Sleigh body (classic crimson with curved backrest & prow)
+  c.fillStyle = '#b91c1c';
+  c.beginPath();
+  c.moveTo(-28, -24);
+  c.quadraticCurveTo(-30, -8, -18, -7);
+  c.lineTo(19, -7);
+  c.quadraticCurveTo(28, -7, 29, -18);
+  c.quadraticCurveTo(24, -20, 20, -15);
+  c.lineTo(3, -15);
+  c.quadraticCurveTo(-6, -15, -12, -25);
+  c.quadraticCurveTo(-20, -28, -28, -24);
+  c.closePath();
+  c.fill();
+
+  // Brighter red side panel highlight
+  c.fillStyle = '#dc2626';
+  c.beginPath();
+  c.moveTo(-24, -21);
+  c.quadraticCurveTo(-24, -10, -15, -9.5);
+  c.lineTo(16, -9.5);
+  c.quadraticCurveTo(23, -9.5, 25, -16);
+  c.lineTo(3, -13.5);
+  c.quadraticCurveTo(-6, -13.5, -13, -22.5);
+  c.closePath();
+  c.fill();
+
+  // Gold trim along top rail & scroll accent
+  c.strokeStyle = '#facc15';
+  c.lineWidth = 2;
+  c.beginPath();
+  c.moveTo(-28, -24);
+  c.quadraticCurveTo(-20, -28, -12, -25);
+  c.quadraticCurveTo(-6, -15, 3, -15);
+  c.lineTo(20, -15);
+  c.quadraticCurveTo(24, -20, 29, -18);
+  c.stroke();
+
+  // Small gold star/scroll emblem on sleigh side
+  c.fillStyle = '#fde047';
+  c.beginPath();
+  c.arc(2, -11.5, 2.1, 0, Math.PI * 2);
+  c.fill();
+
+  // Front lantern on sleigh prow
+  const lanternX = 28;
+  const lanternY = -20;
+  if (nightFactor > 0.25) {
+    const pulse = state.settings.reducedMotion ? 1 : (0.9 + 0.1 * Math.sin((ts || 0) * 0.008));
+    const lg = c.createRadialGradient(lanternX, lanternY, 1, lanternX, lanternY, 18 * pulse);
+    lg.addColorStop(0, `rgba(254, 240, 138, ${0.8 * nightFactor})`);
+    lg.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    c.fillStyle = lg;
+    c.beginPath();
+    c.arc(lanternX, lanternY, 18 * pulse, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.fillStyle = nightFactor > 0.25 ? '#fef08a' : '#fde68a';
+  c.beginPath();
+  c.arc(lanternX, lanternY, 2.3, 0, Math.PI * 2);
+  c.fill();
+
+  c.restore();
+}
+
 function drawThrowerCharacter(c, x, streetY, hasThrown, ts, throwProgress = 1) {
   const bob = (state.settings.reducedMotion || hasThrown) ? 0 : Math.sin((ts || 0) * 0.005) * 2;
   const swing = hasThrown && throwProgress < 1
@@ -3443,66 +3603,148 @@ function drawThrowerCharacter(c, x, streetY, hasThrown, ts, throwProgress = 1) {
   // Shadow on sidewalk
   c.fillStyle = 'rgba(2, 6, 23, 0.35)';
   c.beginPath();
-  c.ellipse(0, 0, 14, 4, 0, 0, Math.PI * 2);
+  c.ellipse(0, 0, 15, 4.2, 0, 0, Math.PI * 2);
   c.fill();
 
-  // Legs
-  c.strokeStyle = '#1e293b';
-  c.lineWidth = 5;
+  // Second bag of gifts & wrapped present resting on the snowy sidewalk beside Santa
+  drawGiftBag(c, -21, -8.5, 0.85, -0.08);
+  drawGiftBox(c, -13, -4, 7.5, 7, '#ef4444', '#facc15', 0.05);
+
+  // Red Santa trousers
+  c.strokeStyle = '#dc2626';
+  c.lineWidth = 5.4;
   c.lineCap = 'round';
   c.beginPath();
   c.moveTo(-4, -18);
-  c.lineTo(-7 - (hasThrown ? 2 : 0), -2);
+  c.lineTo(-6.5 - (hasThrown ? 2 : 0), -5);
   c.moveTo(4, -18);
-  c.lineTo(7 + (hasThrown ? 3 : 0), -2);
+  c.lineTo(6.5 + (hasThrown ? 3 : 0), -5);
   c.stroke();
+
+  // Black winter boots + white fur cuffs
+  c.fillStyle = '#0f172a';
+  const leftFootX = -7 - (hasThrown ? 2 : 0);
+  const rightFootX = 7 + (hasThrown ? 3 : 0);
+  c.beginPath();
+  c.roundRect(leftFootX - 3.5, -5.5, 7.5, 5.5, 2);
+  c.roundRect(rightFootX - 3, -5.5, 8, 5.5, 2);
+  c.fill();
+  c.fillStyle = '#f8fafc';
+  c.beginPath();
+  c.roundRect(leftFootX - 3.5, -7, 7, 2.4, 1.2);
+  c.roundRect(rightFootX - 3.2, -7, 7, 2.4, 1.2);
+  c.fill();
 
   c.save();
   c.translate(0, -18);
   c.rotate(lean);
 
-  // Backpack
-  c.fillStyle = '#f59e0b';
+  // Bulging bag of gifts slung over Santa's back
+  drawGiftBag(c, -13, -11 + bob * 0.4, 0.88, -0.18);
+
+  // Jolly red Santa coat torso
+  c.fillStyle = '#dc2626';
   c.beginPath();
-  c.roundRect(-13, -18 + bob * 0.4, 8, 16, 3);
+  c.roundRect(-9.5, -21 + bob * 0.4, 19, 22, 6.5);
   c.fill();
 
-  // Torso jacket
-  c.fillStyle = '#0ea5e9';
+  // White fur trim down front & bottom hem
+  c.fillStyle = '#f8fafc';
   c.beginPath();
-  c.roundRect(-8, -20 + bob * 0.4, 16, 21, 5);
+  c.roundRect(-10, -2.5 + bob * 0.4, 20, 4.2, 2.1);
+  c.fill();
+  c.fillRect(1, -19 + bob * 0.4, 3.2, 17);
+
+  // Black belt + golden buckle
+  c.fillStyle = '#0f172a';
+  c.fillRect(-9.5, -9 + bob * 0.4, 19, 3.6);
+  c.fillStyle = '#facc15';
+  c.beginPath();
+  c.roundRect(-1.5, -9.6 + bob * 0.4, 5.5, 4.8, 1);
+  c.fill();
+  c.fillStyle = '#0f172a';
+  c.fillRect(0.2, -8.3 + bob * 0.4, 2.2, 2.2);
+
+  // Head
+  c.fillStyle = '#fed7aa';
+  c.beginPath();
+  c.arc(1, -28.5 + bob, 7.6, 0, Math.PI * 2);
   c.fill();
 
-  // Head + Cap
-  c.fillStyle = '#fde68a';
+  // Rosy cheek & twinkling eye
+  c.fillStyle = 'rgba(244, 63, 94, 0.42)';
   c.beginPath();
-  c.arc(1, -28 + bob, 7.5, 0, Math.PI * 2);
+  c.arc(3.2, -26.8 + bob, 2.1, 0, Math.PI * 2);
   c.fill();
   c.fillStyle = '#0f172a';
   c.beginPath();
-  c.arc(4, -28.5 + bob, 1.3, 0, Math.PI * 2);
+  c.arc(4.2, -29.2 + bob, 1.3, 0, Math.PI * 2);
   c.fill();
-  // Explorer cap
-  c.fillStyle = '#ef4444';
-  c.beginPath();
-  c.arc(0, -31 + bob, 8, Math.PI, 0);
-  c.fill();
-  c.fillRect(-1, -31 + bob, 13, 2.6);
 
-  // Throwing arm with smooth follow-through arc
-  c.strokeStyle = '#38bdf8';
-  c.lineWidth = 4;
+  // Fluffy white beard & mustache
+  c.fillStyle = '#f8fafc';
   c.beginPath();
+  c.arc(2.5, -23 + bob, 6.2, 0, Math.PI);
+  c.arc(-1.5, -24.5 + bob, 3.8, 0, Math.PI * 2);
+  c.arc(5.5, -25.2 + bob, 3.2, 0, Math.PI * 2);
+  c.fill();
+
+  // Classic Santa hat with white fur brim & bobbing pom-pom
+  c.fillStyle = '#dc2626';
+  c.beginPath();
+  c.moveTo(-7, -31.5 + bob);
+  c.quadraticCurveTo(-2, -43 + bob, 6, -34 + bob);
+  c.lineTo(8, -31.5 + bob);
+  c.closePath();
+  c.fill();
+  // Drooping hat tail
+  c.beginPath();
+  c.moveTo(-2, -39 + bob);
+  c.quadraticCurveTo(-10, -40 + bob, -11, -33 + bob * 1.3);
+  c.lineTo(-6, -33 + bob);
+  c.closePath();
+  c.fill();
+  // Pom-pom
+  c.fillStyle = '#f8fafc';
+  c.beginPath();
+  c.arc(-11.5, -32.5 + bob * 1.3, 2.8, 0, Math.PI * 2);
+  c.fill();
+  // White fur hat brim
+  c.beginPath();
+  c.roundRect(-7.8, -33.2 + bob, 16.6, 3.8, 1.9);
+  c.fill();
+
+  // Throwing arm (red sleeve + white fur cuff + mitten)
+  c.strokeStyle = '#dc2626';
+  c.lineWidth = 4.4;
+  c.lineCap = 'round';
+  c.beginPath();
+  let handX;
+  let handY;
   if (hasThrown) {
     const armAngle = -0.35 - swing * 0.75;
-    const armLen = 20;
+    const armLen = 19;
+    handX = 4 + Math.cos(armAngle) * armLen;
+    handY = -15 + Math.sin(armAngle) * armLen;
     c.moveTo(4, -15);
-    c.lineTo(4 + Math.cos(armAngle) * armLen, -15 + Math.sin(armAngle) * armLen);
+    c.lineTo(handX, handY);
   } else {
+    handX = 14;
+    handY = -27 + bob;
     c.moveTo(2, -15 + bob * 0.4);
-    c.lineTo(14, -27 + bob);
+    c.lineTo(handX, handY);
   }
   c.stroke();
+
+  // White cuff & warm mitten at hand
+  c.fillStyle = '#f8fafc';
+  c.beginPath();
+  c.arc(handX - 1.5, handY + 1, 2.6, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#991b1b';
+  c.beginPath();
+  c.arc(handX, handY, 2.4, 0, Math.PI * 2);
+  c.fill();
 
   // Paper plane held in hand before throw
   if (!hasThrown) {
@@ -4066,8 +4308,12 @@ function drawWorldStreet(ts) {
       }
     }
 
-    // 10. Street Thrower Character (at 0m) & Passing Road Cars
+    // 10. Santa's Sleigh, Street Thrower Santa (at 0m) & Passing Road Cars
     const throwerX = worldOriginX - 36;
+    const sleighX = throwerX - 72;
+    if (sleighX > -120 && sleighX < w + 120) {
+      drawSantaSleigh(c, sleighX, streetY, nightFactor, ts);
+    }
     const throwElapsed = da.planeThrowAt ? (now - da.planeThrowAt) : 1000;
     const throwProgress = state.settings.reducedMotion ? 1 : Math.min(1, throwElapsed / 560);
     if (throwerX > -80 && throwerX < w + 80) {
