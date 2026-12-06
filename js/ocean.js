@@ -169,7 +169,7 @@ function drawAirlinerSprite(c, now, opts = {}) {
   }
 }
 
-function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
+function updateAndDrawSkyAirplane(c, w, waterlineY, now, drawFn) {
   if (state.settings.reducedMotion) {
     if (skyAirplane.active) {
       skyAirplane.active = false;
@@ -212,7 +212,7 @@ function updateAndDrawSkyAirplane(c, w, waterlineY, now) {
   c.save();
   c.translate(ax, ay);
   c.scale(skyAirplane.dir, 1);
-  drawAirlinerSprite(c, now);
+  (typeof drawFn === 'function' ? drawFn : drawAirlinerSprite)(c, now);
   c.restore();
 }
 

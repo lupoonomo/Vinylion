@@ -2836,6 +2836,170 @@ function pickTakeoffBuildingAnchor(w, worldOriginX, houseOriginX, pxPerMeter) {
   return { kind: 'world', distM: Math.round((w * 0.5 - worldOriginX) / pxPerMeter) };
 }
 
+/**
+ * Draw a vintage crimson-and-gold explorer biplane facing right (+x) for Atlasion's sky,
+ * visually distinct from the commercial airliner used in Vinylion's ocean sky.
+ */
+function drawWorldBiplaneSprite(c, now, opts = {}) {
+  const {
+    scale = 1,
+    trailLen = 105,
+    trailAlpha = 1
+  } = opts;
+
+  if (scale !== 1) {
+    c.scale(scale, scale);
+  }
+
+  // Soft wispy prop-wash ribbon behind the tail
+  if (trailAlpha > 0.01 && trailLen > 0) {
+    const trailGrad = c.createLinearGradient(-15, 0, -15 - trailLen, 0);
+    trailGrad.addColorStop(0, `rgba(254, 243, 199, ${(0.28 * trailAlpha).toFixed(3)})`);
+    trailGrad.addColorStop(0.5, `rgba(253, 224, 71, ${(0.11 * trailAlpha).toFixed(3)})`);
+    trailGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    c.strokeStyle = trailGrad;
+    c.lineWidth = 1.6;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(-15, 0.5);
+    c.quadraticCurveTo(-15 - trailLen * 0.45, -1.5, -15 - trailLen, 1.0);
+    c.stroke();
+  }
+
+  // Fixed vintage landing gear & tail skid
+  c.strokeStyle = '#334155';
+  c.lineWidth = 1.1;
+  c.beginPath();
+  c.moveTo(2, 2.5);
+  c.lineTo(5, 7.2);
+  c.lineTo(8, 2.5);
+  c.moveTo(-12, 1.5);
+  c.lineTo(-14, 3.6);
+  c.stroke();
+  c.fillStyle = '#0f172a';
+  c.beginPath();
+  c.arc(5, 7.6, 1.7, 0, Math.PI * 2);
+  c.fill();
+
+  // Rounded vintage tail fin & horizontal stabilizer
+  c.fillStyle = '#dc2626';
+  c.beginPath();
+  c.moveTo(-10, -1.2);
+  c.quadraticCurveTo(-15.5, -7.8, -12.5, -8.5);
+  c.quadraticCurveTo(-9, -8.5, -7, -1.2);
+  c.closePath();
+  c.fill();
+
+  c.fillStyle = '#fef3c7';
+  c.beginPath();
+  c.moveTo(-13, -7.5);
+  c.lineTo(-11.4, -7.8);
+  c.lineTo(-10.5, -1.5);
+  c.lineTo(-12.2, -1.5);
+  c.closePath();
+  c.fill();
+
+  c.fillStyle = '#f59e0b';
+  c.beginPath();
+  c.moveTo(-11, 0.4);
+  c.lineTo(-15.5, 2.2);
+  c.lineTo(-9.5, 1.6);
+  c.closePath();
+  c.fill();
+
+  // Tapered crimson fuselage with gold/cream nose cowling
+  c.fillStyle = '#e11d48';
+  c.beginPath();
+  c.moveTo(-14, -0.4);
+  c.quadraticCurveTo(-3, -3.4, 10, -3.0);
+  c.lineTo(13.5, -2.2);
+  c.lineTo(13.5, 2.6);
+  c.quadraticCurveTo(5, 3.2, -14, 1.3);
+  c.closePath();
+  c.fill();
+
+  c.fillStyle = '#fbbf24';
+  c.beginPath();
+  c.roundRect(10.5, -2.8, 3.6, 5.4, 1.2);
+  c.fill();
+
+  // Cream racing stripe along fuselage
+  c.strokeStyle = '#fef3c7';
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.moveTo(-12.5, 0.2);
+  c.lineTo(10, 0.2);
+  c.stroke();
+
+  // Open cockpit & tiny pilot silhouette
+  c.fillStyle = '#1e293b';
+  c.beginPath();
+  c.ellipse(-0.5, -2.6, 3.0, 1.3, 0, Math.PI, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#fde68a';
+  c.beginPath();
+  c.arc(-0.5, -3.4, 1.4, 0, Math.PI * 2);
+  c.fill();
+  c.strokeStyle = '#e0f2fe';
+  c.lineWidth = 0.8;
+  c.beginPath();
+  c.moveTo(1.8, -2.6);
+  c.lineTo(3.2, -4.4);
+  c.stroke();
+
+  // Interplane struts between lower and upper wings
+  c.strokeStyle = '#475569';
+  c.lineWidth = 1.0;
+  c.beginPath();
+  c.moveTo(0.5, 1.4);
+  c.lineTo(1.5, -8.0);
+  c.moveTo(6.2, 1.4);
+  c.lineTo(7.2, -8.0);
+  c.stroke();
+
+  // Upper parasol biplane wing
+  c.fillStyle = '#fef3c7';
+  c.beginPath();
+  c.roundRect(-2.0, -9.2, 13.0, 2.3, 1.0);
+  c.fill();
+  c.fillStyle = '#f59e0b';
+  c.beginPath();
+  c.roundRect(7.5, -9.2, 3.5, 2.3, 0.9);
+  c.fill();
+
+  // Lower wing
+  c.fillStyle = '#fde68a';
+  c.beginPath();
+  c.roundRect(-3.0, 1.0, 11.0, 2.1, 0.9);
+  c.fill();
+
+  // Spinning nose propeller & spinner cone
+  const propSpan = 4.2 + Math.abs(Math.sin(now * 0.055)) * 3.8;
+  c.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+  c.lineWidth = 1.6;
+  c.lineCap = 'round';
+  c.beginPath();
+  c.moveTo(15.2, -propSpan);
+  c.lineTo(15.2, propSpan);
+  c.stroke();
+
+  c.fillStyle = '#334155';
+  c.beginPath();
+  c.moveTo(14.0, -1.4);
+  c.lineTo(16.6, 0);
+  c.lineTo(14.0, 1.4);
+  c.closePath();
+  c.fill();
+
+  // Warm pulsing navigation light on upper wingtip
+  if (Math.sin(now * 0.01) > 0.45) {
+    c.fillStyle = 'rgba(251, 191, 36, 0.95)';
+    c.beginPath();
+    c.arc(9.5, -8.2, 1.4, 0, Math.PI * 2);
+    c.fill();
+  }
+}
+
 function updateAndDrawTakeoffAirplane(c, w, h, streetY, worldOriginX, houseOriginX, pxPerMeter, now) {
   if (state.settings.reducedMotion) {
     if (takeoffAirplane.active) {
@@ -3274,9 +3438,9 @@ function drawWorldStreet(ts) {
     c.fill();
   }
 
-  // 3b. Ambient High-Altitude Sky Airplane (same 1-3 min cadence as Vinylion)
+  // 3b. Ambient High-Altitude Sky Airplane (distinct vintage biplane in Atlasion vs airliner in Vinylion)
   if (typeof updateAndDrawSkyAirplane === 'function') {
-    updateAndDrawSkyAirplane(c, w, Math.min(h, streetY), now);
+    updateAndDrawSkyAirplane(c, w, Math.min(h, streetY), now, drawWorldBiplaneSprite);
   }
 
   // 4. Drifting Clouds & Gentle Daytime Birds
