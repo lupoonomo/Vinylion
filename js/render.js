@@ -1720,9 +1720,42 @@ function getVolumeMoodLabel(pct) {
   return 'Jingle Max!';
 }
 
+function syncIdleMusicTrackModalUI(activeTrackId) {
+  const grid = document.getElementById('idleMusicTrackGrid');
+  if (!grid) return;
+  const world = isWorldTheme();
+  const activeCls = world
+    ? ['bg-amber-500/15', 'border-amber-400/70', 'text-white', 'shadow-sm', 'shadow-amber-500/10']
+    : ['bg-sky-500/15', 'border-sky-400/70', 'text-white', 'shadow-sm', 'shadow-sky-500/10'];
+  const inactiveCls = ['bg-slate-950/60', 'border-slate-800', 'text-slate-400', 'hover:border-slate-600', 'hover:text-white'];
+  grid.querySelectorAll('.idle-track-btn').forEach(btn => {
+    const isActive = btn.dataset.idleTrack === activeTrackId;
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    btn.classList.remove(...activeCls, ...inactiveCls);
+    btn.classList.add(...(isActive ? activeCls : inactiveCls));
+    const dot = btn.querySelector('.idle-track-dot');
+    if (dot) {
+      dot.className = `idle-track-dot w-1.5 h-1.5 rounded-full shrink-0 ${
+        isActive ? (world ? 'bg-amber-400' : 'bg-sky-400') : 'bg-slate-700'
+      }`;
+    }
+  });
+}
+
+window.addEventListener('vinylion:idle-track-change', e => {
+  if (e?.detail?.id) syncIdleMusicTrackModalUI(e.detail.id);
+});
+
 function openSettingsModal() {
   const world = isWorldTheme();
   const idleOn = state.settings.idleMusic !== false;
+  const autoCycleOn = state.settings.idleMusicAutoCycle !== false;
+  const tracks = typeof SoundFX !== 'undefined' && SoundFX.getIdleTracks
+    ? SoundFX.getIdleTracks()
+    : [{ id: 'jingle_bells', title: 'Jingle Bells', shortTitle: 'Jingle Bells' }];
+  const currentTrackId = (typeof SoundFX !== 'undefined' && SoundFX.getCurrentIdleTrack)
+    ? SoundFX.getCurrentIdleTrack().id
+    : (state.settings.idleMusicTrack || 'jingle_bells');
   const volPct = Math.round((Number.isFinite(Number(state.settings.idleMusicVolume)) ? Number(state.settings.idleMusicVolume) : 0.75) * 100);
   const eqHeights = [34, 52, 42, 68, 50, 82, 60, 92, 70, 98, 66, 86, 56, 74, 48, 62];
   const eqBarsHtml = eqHeights.map((hPct, i) => {
@@ -1733,6 +1766,19 @@ function openSettingsModal() {
       ? 'linear-gradient(to top, #0ea5e9, #2dd4bf 55%, #fbbf24)'
       : 'linear-gradient(to top, #38bdf8, #818cf8 55%, #f472b6)';
     return `<span class="vol-eq-bar flex-1 rounded-full ${lit ? 'is-lit' : ''} ${dancing ? 'is-dancing' : ''}" data-threshold="${threshold}" style="height:${hPct}%; animation-delay:${(i * 0.08).toFixed(2)}s; ${lit ? `background:${litGrad}; box-shadow: 0 0 8px ${world ? 'rgba(251,191,36,0.35)' : 'rgba(129,140,248,0.4)'};` : 'background:rgba(51,65,85,0.65);'}"></span>`;
+  }).join('');
+  const trackButtonsHtml = tracks.map(t => {
+    const isActive = t.id === currentTrackId;
+    const activeCls = world
+      ? 'bg-amber-500/15 border-amber-400/70 text-white shadow-sm shadow-amber-500/10'
+      : 'bg-sky-500/15 border-sky-400/70 text-white shadow-sm shadow-sky-500/10';
+    const inactiveCls = 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-white';
+    return `
+      <button type="button" data-idle-track="${t.id}" title="${escapeHtml(t.title)}" aria-pressed="${isActive ? 'true' : 'false'}" class="idle-track-btn flex items-center gap-2 px-2.5 py-2 rounded-lg border text-left text-xs font-semibold transition-all ${isActive ? activeCls : inactiveCls}">
+        <span class="idle-track-dot w-1.5 h-1.5 rounded-full shrink-0 ${isActive ? (world ? 'bg-amber-400' : 'bg-sky-400') : 'bg-slate-700'}"></span>
+        <span class="truncate">${escapeHtml(t.shortTitle)}</span>
+      </button>
+    `;
   }).join('');
   openModal(`
     <h2 class="text-xl font-extrabold text-white">Settings</h2>
@@ -1795,11 +1841,11 @@ function openSettingsModal() {
         <label class="flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-sm font-bold text-white">Nostalgic Idle Music</div>
-            <div class="text-xs text-slate-400">Soft Jingle Bells tune while idle (both themes)</div>
+            <div class="text-xs text-slate-400">Classic Christmas music box carols while idle</div>
           </div>
           <input id="settingIdleMusic" type="checkbox" ${idleOn ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
         </label>
-        <div id="idleMusicVolumeRow" class="pt-3 border-t border-slate-800/80 space-y-2 transition-opacity ${idleOn ? '' : 'opacity-45 pointer-events-none'}">
+        <div id="idleMusicVolumeRow" class="pt-3 border-t border-slate-800/80 space-y-2.5 transition-opacity ${idleOn ? '' : 'opacity-45 pointer-events-none'}">
           <div class="flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <button id="idleMusicMuteQuickBtn" type="button" title="Quick Mute / Unmute Music" class="w-7 h-7 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/70 flex items-center justify-center text-sky-300 transition-transform active:scale-90">
@@ -1818,6 +1864,29 @@ function openSettingsModal() {
             ${eqBarsHtml}
             <div id="idleMusicVolumeKnob" class="vol-knob absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 ${world ? 'border-amber-300 bg-slate-950' : 'border-sky-300 bg-slate-950'} shadow-lg flex items-center justify-center pointer-events-none" style="left: ${volPct}%;">
               <span class="w-2.5 h-2.5 rounded-full ${world ? 'bg-gradient-to-tr from-sky-400 to-amber-400' : 'bg-gradient-to-tr from-sky-400 to-fuchsia-400'}"></span>
+            </div>
+          </div>
+          <div class="pt-2 border-t border-slate-800/70 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold text-slate-300">Holiday Carols</span>
+              <div class="flex items-center gap-1.5">
+                <button id="idleMusicAutoCycleBtn" type="button" aria-pressed="${autoCycleOn ? 'true' : 'false'}" title="Automatically cycle through all Christmas carols" class="px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                  autoCycleOn
+                    ? (world ? 'bg-amber-500/15 border-amber-400/50 text-amber-200' : 'bg-sky-500/15 border-sky-400/50 text-sky-200')
+                    : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:text-white'
+                }">
+                  ${autoCycleOn ? 'Auto-Cycle: On' : 'Loop One'}
+                </button>
+                <button id="idleMusicNextBtn" type="button" title="Skip to next Christmas carol" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/70 text-[11px] font-bold text-slate-200 transition-transform active:scale-95">
+                  <span>Next</span>
+                  <svg class="w-3 h-3" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 4l10 8-10 8V4zM19 5v14"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div id="idleMusicTrackGrid" class="grid grid-cols-2 gap-1.5" role="group" aria-label="Christmas carol selection">
+              ${trackButtonsHtml}
             </div>
           </div>
         </div>
@@ -1957,6 +2026,44 @@ function openSettingsModal() {
       }
     });
   }
+  document.querySelectorAll('#idleMusicTrackGrid .idle-track-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const trackId = btn.dataset.idleTrack;
+      if (!trackId) return;
+      state.settings.idleMusicTrack = trackId;
+      if (typeof SoundFX !== 'undefined' && SoundFX.setIdleMusicTrack) {
+        SoundFX.setIdleMusicTrack(trackId, true);
+      } else {
+        syncIdleMusicTrackModalUI(trackId);
+      }
+      savePersisted();
+    });
+  });
+
+  document.getElementById('idleMusicNextBtn')?.addEventListener('click', () => {
+    if (typeof SoundFX !== 'undefined' && SoundFX.nextIdleMusicTrack) {
+      SoundFX.nextIdleMusicTrack();
+      savePersisted();
+    }
+  });
+
+  document.getElementById('idleMusicAutoCycleBtn')?.addEventListener('click', () => {
+    const nextCycle = !(state.settings.idleMusicAutoCycle !== false);
+    state.settings.idleMusicAutoCycle = nextCycle;
+    savePersisted();
+    const cycleBtn = document.getElementById('idleMusicAutoCycleBtn');
+    if (cycleBtn) {
+      cycleBtn.setAttribute('aria-pressed', nextCycle ? 'true' : 'false');
+      cycleBtn.textContent = nextCycle ? 'Auto-Cycle: On' : 'Loop One';
+      const activeCls = world
+        ? ['bg-amber-500/15', 'border-amber-400/50', 'text-amber-200']
+        : ['bg-sky-500/15', 'border-sky-400/50', 'text-sky-200'];
+      const offCls = ['bg-slate-950/60', 'border-slate-800', 'text-slate-400', 'hover:text-white'];
+      cycleBtn.classList.remove(...activeCls, ...offCls);
+      cycleBtn.classList.add(...(nextCycle ? activeCls : offCls));
+    }
+  });
+
   document.getElementById('settingMotion')?.addEventListener('change', e => {
     state.settings.reducedMotion = e.target.checked;
     savePersisted();

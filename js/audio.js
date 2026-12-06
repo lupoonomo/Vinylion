@@ -30,11 +30,12 @@ const SoundFX = (() => {
   }
 
   // =========================================================================
-  // Nostalgic Public-Domain "Jingle Bells" Idle Music Box (Both Themes)
+  // Nostalgic Public-Domain Christmas Idle Music Box (Both Themes)
   // =========================================================================
   const NOTE_HZ = {
-    F3: 174.61, G3: 196.00, A3: 220.00, Bb3: 233.08, C4: 261.63, D4: 293.66, E4: 329.63,
-    F4: 349.23, G4: 392.00, A4: 440.00, Bb4: 466.16, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46
+    C3: 130.81, D3: 146.83, Eb3: 155.56, E3: 164.81, F3: 174.61, 'F#3': 185.00, G3: 196.00, Ab3: 207.65, A3: 220.00, Bb3: 233.08, B3: 246.94,
+    C4: 261.63, 'C#4': 277.18, D4: 293.66, Eb4: 311.13, E4: 329.63, F4: 349.23, 'F#4': 369.99, G4: 392.00, Ab4: 415.30, A4: 440.00, Bb4: 466.16, B4: 493.88,
+    C5: 523.25, 'C#5': 554.37, D5: 587.33, Eb5: 622.25, E5: 659.25, F5: 698.46, 'F#5': 739.99, G5: 783.99, A5: 880.00
   };
 
   // [noteName | null, beats, bassNote | null]
@@ -73,16 +74,127 @@ const SoundFX = (() => {
     ['Bb4', 1, 'F3'], ['A4', 1, null], ['A4', 1, 'C4'], ['A4', 0.5, null], ['A4', 0.5, null],
     ['C5', 1, 'C4'], ['C5', 1, null], ['Bb4', 1, 'G3'], ['G4', 1, null],
     ['F4', 4, 'F3'],
-    // Gentle breath before looping
+    // Gentle breath before next tune
     [null, 3, null]
   ];
 
-  const BEAT_SEC = 0.58; // ~103 BPM, cozy & unhurried
+  // "Silent Night" (Stille Nacht) — C Major, 3/4
+  const SILENT_NIGHT_SCORE = [
+    // "Silent night, holy night"
+    ['G4', 1.5, 'C3'], ['A4', 0.5, null], ['G4', 1, null], ['E4', 3, 'C3'],
+    ['G4', 1.5, 'C3'], ['A4', 0.5, null], ['G4', 1, null], ['E4', 3, 'C3'],
+    // "All is calm, all is bright"
+    ['D5', 2, 'G3'], ['D5', 1, null], ['B4', 3, 'G3'],
+    ['C5', 2, 'C3'], ['C5', 1, null], ['G4', 3, 'C3'],
+    // "Round yon virgin, mother and child"
+    ['A4', 2, 'F3'], ['A4', 1, null], ['C5', 1.5, 'F3'], ['B4', 0.5, null], ['A4', 1, null],
+    ['G4', 1.5, 'C3'], ['A4', 0.5, null], ['G4', 1, null], ['E4', 3, 'C3'],
+    // "Holy infant so tender and mild"
+    ['A4', 2, 'F3'], ['A4', 1, null], ['C5', 1.5, 'F3'], ['B4', 0.5, null], ['A4', 1, null],
+    ['G4', 1.5, 'C3'], ['A4', 0.5, null], ['G4', 1, null], ['E4', 3, 'C3'],
+    // "Sleep in heavenly peace" (first)
+    ['D5', 2, 'G3'], ['D5', 1, null], ['F5', 1.5, 'G3'], ['D5', 0.5, null], ['B4', 1, null],
+    ['C5', 3, 'C3'], ['E5', 3, 'C3'],
+    // "Sleep in heavenly peace" (final cadence)
+    ['C5', 1, 'C3'], ['G4', 1, null], ['E4', 1, null],
+    ['G4', 1.5, 'G3'], ['F4', 0.5, null], ['D4', 1, null],
+    ['C4', 3.5, 'C3'],
+    [null, 2.5, null]
+  ];
+
+  // "We Wish You a Merry Christmas" — F Major, 3/4
+  const WE_WISH_SCORE = [
+    ['C4', 1, null],
+    ['F4', 1, 'F3'], ['F4', 0.5, null], ['G4', 0.5, null], ['F4', 0.5, null], ['E4', 0.5, null],
+    ['D4', 1, 'Bb3'], ['D4', 1, null], ['D4', 1, null],
+    ['G4', 1, 'G3'], ['G4', 0.5, null], ['A4', 0.5, null], ['G4', 0.5, null], ['F4', 0.5, null],
+    ['E4', 1, 'C4'], ['C4', 1, null], ['C4', 1, null],
+    ['A4', 1, 'A3'], ['A4', 0.5, null], ['Bb4', 0.5, null], ['A4', 0.5, null], ['G4', 0.5, null],
+    ['F4', 1, 'D3'], ['D4', 1, null], ['C4', 0.5, null], ['C4', 0.5, null],
+    ['D4', 1, 'G3'], ['G4', 1, null], ['E4', 1, 'C4'],
+    ['F4', 2, 'F3'], ['C4', 1, null],
+    // "Good tidings we bring..."
+    ['F4', 1, 'F3'], ['F4', 1, null], ['F4', 1, null],
+    ['E4', 2, 'C4'], ['E4', 1, null],
+    ['F4', 1, 'Bb3'], ['E4', 1, null], ['D4', 1, null],
+    ['C4', 2, 'C4'], ['G4', 1, null],
+    ['A4', 1, 'F3'], ['G4', 1, null], ['F4', 1, null],
+    ['C5', 1, 'C4'], ['C4', 1, null], ['C4', 0.5, null], ['C4', 0.5, null],
+    ['D4', 1, 'G3'], ['G4', 1, null], ['E4', 1, 'C4'],
+    ['F4', 2, 'F3'], ['C4', 1, null],
+    // Reprise chorus
+    ['F4', 1, 'F3'], ['F4', 0.5, null], ['G4', 0.5, null], ['F4', 0.5, null], ['E4', 0.5, null],
+    ['D4', 1, 'Bb3'], ['D4', 1, null], ['D4', 1, null],
+    ['G4', 1, 'G3'], ['G4', 0.5, null], ['A4', 0.5, null], ['G4', 0.5, null], ['F4', 0.5, null],
+    ['E4', 1, 'C4'], ['C4', 1, null], ['C4', 1, null],
+    ['A4', 1, 'A3'], ['A4', 0.5, null], ['Bb4', 0.5, null], ['A4', 0.5, null], ['G4', 0.5, null],
+    ['F4', 1, 'D3'], ['D4', 1, null], ['C4', 0.5, null], ['C4', 0.5, null],
+    ['D4', 1, 'G3'], ['G4', 1, null], ['E4', 1, 'C4'],
+    ['F4', 3, 'F3'],
+    [null, 2.5, null]
+  ];
+
+  // "Deck the Halls" — F Major, 4/4
+  const DECK_THE_HALLS_SCORE = [
+    // "Deck the halls with boughs of holly"
+    ['C5', 1.5, 'F3'], ['Bb4', 0.5, null], ['A4', 1, 'C4'], ['G4', 1, null],
+    ['F4', 1, 'F3'], ['G4', 1, null], ['A4', 1, 'C4'], ['F4', 1, null],
+    ['G4', 0.5, 'G3'], ['A4', 0.5, null], ['Bb4', 0.5, null], ['G4', 0.5, null], ['A4', 1.5, 'C4'], ['G4', 0.5, null],
+    ['F4', 1, 'F3'], ['E4', 1, 'C4'], ['F4', 2, 'F3'],
+    // "'Tis the season to be jolly"
+    ['C5', 1.5, 'F3'], ['Bb4', 0.5, null], ['A4', 1, 'C4'], ['G4', 1, null],
+    ['F4', 1, 'F3'], ['G4', 1, null], ['A4', 1, 'C4'], ['F4', 1, null],
+    ['G4', 0.5, 'G3'], ['A4', 0.5, null], ['Bb4', 0.5, null], ['G4', 0.5, null], ['A4', 1.5, 'C4'], ['G4', 0.5, null],
+    ['F4', 1, 'F3'], ['E4', 1, 'C4'], ['F4', 2, 'F3'],
+    // "Don we now our gay apparel"
+    ['G4', 1.5, 'C4'], ['A4', 0.5, null], ['Bb4', 1, 'G3'], ['G4', 1, null],
+    ['A4', 1.5, 'F3'], ['Bb4', 0.5, null], ['C5', 1, 'C4'], ['G4', 1, null],
+    ['A4', 0.5, 'F3'], ['B4', 0.5, null], ['C5', 1, 'C4'], ['D5', 0.5, 'G3'], ['E5', 0.5, null], ['F5', 1, 'F3'],
+    ['E5', 1, 'G3'], ['D5', 1, null], ['C5', 2, 'C4'],
+    // "Troll the ancient Yuletide carol"
+    ['C5', 1.5, 'F3'], ['Bb4', 0.5, null], ['A4', 1, 'C4'], ['G4', 1, null],
+    ['F4', 1, 'F3'], ['G4', 1, null], ['A4', 1, 'C4'], ['F4', 1, null],
+    ['D5', 0.5, 'Bb3'], ['D5', 0.5, null], ['D5', 0.5, null], ['D5', 0.5, null], ['C5', 1.5, 'F3'], ['Bb4', 0.5, null],
+    ['A4', 1, 'C4'], ['G4', 1, null], ['F4', 2, 'F3'],
+    [null, 2.5, null]
+  ];
+
+  const IDLE_TRACKS = [
+    { id: 'jingle_bells', title: 'Jingle Bells', shortTitle: 'Jingle Bells', beatSec: 0.58, score: JINGLE_BELLS_SCORE },
+    { id: 'silent_night', title: 'Silent Night', shortTitle: 'Silent Night', beatSec: 0.68, score: SILENT_NIGHT_SCORE },
+    { id: 'we_wish', title: 'We Wish You a Merry Christmas', shortTitle: 'We Wish You...', beatSec: 0.44, score: WE_WISH_SCORE },
+    { id: 'deck_the_halls', title: 'Deck the Halls', shortTitle: 'Deck the Halls', beatSec: 0.48, score: DECK_THE_HALLS_SCORE }
+  ];
+
   let idleBus = null;
   let idleTimer = null;
   let idleStep = 0;
   let idleNextTime = 0;
   let idlePlaying = false;
+  let fallbackTrackId = IDLE_TRACKS[0].id;
+
+  function getTrackById(trackId) {
+    return IDLE_TRACKS.find(t => t.id === trackId) || IDLE_TRACKS[0];
+  }
+
+  function getCurrentTrack() {
+    const id = typeof state !== 'undefined' && state.settings?.idleMusicTrack
+      ? state.settings.idleMusicTrack
+      : fallbackTrackId;
+    return getTrackById(id);
+  }
+
+  function isAutoCycleEnabled() {
+    return typeof state === 'undefined' || state.settings?.idleMusicAutoCycle !== false;
+  }
+
+  function notifyTrackChange(track) {
+    try {
+      window.dispatchEvent(new CustomEvent('vinylion:idle-track-change', {
+        detail: { id: track.id, title: track.title, shortTitle: track.shortTitle }
+      }));
+    } catch (e) {}
+  }
 
   function ensureIdleBus(c) {
     if (idleBus && idleBus.ctx === c) return idleBus;
@@ -139,18 +251,87 @@ const SoundFX = (() => {
     if (!idlePlaying || !ctx || ctx.state !== 'running') return;
     const bus = ensureIdleBus(ctx);
     const horizon = ctx.currentTime + 0.38;
+    let track = getCurrentTrack();
     while (idleNextTime < horizon) {
-      const [note, beats, bass] = JINGLE_BELLS_SCORE[idleStep];
-      const durSec = beats * BEAT_SEC;
+      if (idleStep >= track.score.length) {
+        idleStep = 0;
+      }
+      const [note, beats, bass] = track.score[idleStep];
+      const durSec = beats * track.beatSec;
       if (note && NOTE_HZ[note]) {
         scheduleMusicBoxNote(ctx, bus, NOTE_HZ[note], idleNextTime, durSec, false);
       }
       if (bass && NOTE_HZ[bass]) {
-        scheduleMusicBoxNote(ctx, bus, NOTE_HZ[bass], idleNextTime, Math.max(durSec, BEAT_SEC * 1.8), true);
+        scheduleMusicBoxNote(ctx, bus, NOTE_HZ[bass], idleNextTime, Math.max(durSec, track.beatSec * 1.8), true);
       }
       idleNextTime += durSec;
-      idleStep = (idleStep + 1) % JINGLE_BELLS_SCORE.length;
+      idleStep++;
+      if (idleStep >= track.score.length) {
+        idleStep = 0;
+        if (isAutoCycleEnabled()) {
+          const nextIdx = (IDLE_TRACKS.indexOf(track) + 1) % IDLE_TRACKS.length;
+          track = IDLE_TRACKS[nextIdx];
+          fallbackTrackId = track.id;
+          if (typeof state !== 'undefined' && state.settings) {
+            state.settings.idleMusicTrack = track.id;
+          }
+          notifyTrackChange(track);
+        }
+      }
     }
+  }
+
+  function resetIdleBusForTrackSwitch(c) {
+    if (idleBus && idleBus.ctx === c) {
+      const oldBus = idleBus;
+      const t = c.currentTime;
+      oldBus.master.gain.cancelScheduledValues(t);
+      oldBus.master.gain.setValueAtTime(Math.max(0.0001, oldBus.master.gain.value), t);
+      oldBus.master.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      setTimeout(() => {
+        try { oldBus.master.disconnect(); } catch (e) {}
+      }, 140);
+      idleBus = null;
+    }
+  }
+
+  function setIdleMusicTrack(trackId, restart = true) {
+    const track = getTrackById(trackId);
+    fallbackTrackId = track.id;
+    if (typeof state !== 'undefined' && state.settings) {
+      state.settings.idleMusicTrack = track.id;
+    }
+    idleStep = 0;
+    notifyTrackChange(track);
+    if (!restart) return track;
+
+    if (idleTimer) {
+      clearInterval(idleTimer);
+      idleTimer = null;
+    }
+    idlePlaying = false;
+    if (ctx) {
+      resetIdleBusForTrackSwitch(ctx);
+    }
+    if (shouldPlayIdleMusic()) {
+      startIdleMusic();
+    }
+    return track;
+  }
+
+  function nextIdleMusicTrack() {
+    const cur = getCurrentTrack();
+    const nextIdx = (IDLE_TRACKS.indexOf(cur) + 1) % IDLE_TRACKS.length;
+    return setIdleMusicTrack(IDLE_TRACKS[nextIdx].id, true);
+  }
+
+  function getIdleTracks() {
+    return IDLE_TRACKS.map(({ id, title, shortTitle }) => ({ id, title, shortTitle }));
+  }
+
+  function getCurrentIdleTrack() {
+    const { id, title, shortTitle } = getCurrentTrack();
+    return { id, title, shortTitle };
   }
 
   function getIdleMusicVolume() {
@@ -275,7 +456,11 @@ const SoundFX = (() => {
       }
     },
     syncIdleMusic,
-    setIdleMusicVolume
+    setIdleMusicVolume,
+    setIdleMusicTrack,
+    nextIdleMusicTrack,
+    getIdleTracks,
+    getCurrentIdleTrack
   };
 })();
 

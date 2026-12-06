@@ -89,7 +89,7 @@ const state = {
   worldSkyIntro: true,
   expandedPromptIdx: null,
   pendingConfirmation: null, // { userInput, timedOut, suggestions: [{ canonical, pts }] }
-  settings: Object.assign({ sound: true, idleMusic: true, idleMusicVolume: 0.75, timed: true, reducedMotion: false, theme: 'music' }, saved?.settings || {}),
+  settings: Object.assign({ sound: true, idleMusic: true, idleMusicVolume: 0.75, idleMusicTrack: 'jingle_bells', idleMusicAutoCycle: true, timed: true, reducedMotion: false, theme: 'music' }, saved?.settings || {}),
   stats: Object.assign(createEmptyStats(), saved?.stats || {}),
   completedDives: saved?.completedDives || {}, // keyed by diveId -> { score, results, date }
   unlimitedDeck: Array.isArray(saved?.unlimitedDeck) ? saved.unlimitedDeck : [],
