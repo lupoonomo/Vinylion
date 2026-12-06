@@ -281,6 +281,7 @@ body.theme-world .theme-orbit-ring {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  cursor: pointer;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, border-color 0.25s ease;
   z-index: 2;
 }
@@ -293,6 +294,10 @@ body.theme-world .theme-peek-badge {
 .theme-switch-btn:hover .theme-peek-badge,
 .theme-switch-btn:focus-visible .theme-peek-badge {
   transform: scale(1.18) rotate(8deg);
+}
+
+.theme-switch-btn:active .theme-peek-badge {
+  transform: scale(0.94);
 }
 
 @media (min-width: 640px) {

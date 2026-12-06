@@ -11,7 +11,6 @@ function updateNavStyles() {
   const brandIconWrap = document.getElementById('brandIconWrap');
   const brandTitle = document.getElementById('brandTitle');
   const brandEqBars = document.getElementById('brandEqBars');
-  const brandThemeSub = document.getElementById('brandThemeSub');
   const themeSwitchBtn = document.getElementById('themeSwitchBtn');
   const themePeekBadge = document.getElementById('themePeekBadge');
   const themeSwitchTooltip = document.getElementById('themeSwitchTooltip');
@@ -47,12 +46,6 @@ function updateNavStyles() {
     brandTitle.className = world
       ? 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-teal-200 to-amber-300 bg-clip-text text-transparent leading-none'
       : 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent leading-none';
-  }
-  if (brandThemeSub) {
-    brandThemeSub.textContent = world ? 'World Flight ⇄' : 'Ocean Dive ⇄';
-    brandThemeSub.className = world
-      ? 'text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase text-amber-300/80 group-hover:text-amber-200 transition-colors leading-none mt-0.5'
-      : 'text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase text-sky-300/75 group-hover:text-sky-200 transition-colors leading-none mt-0.5';
   }
   if (themeSwitchBtn) {
     themeSwitchBtn.setAttribute(
@@ -1613,7 +1606,7 @@ function openStatsModal() {
   `);
 }
 
-function switchGameTheme(nextTheme) {
+function switchGameTheme(nextTheme, reopenSettings = false) {
   if (state.settings.theme === nextTheme) return;
   if (nextTheme === 'world' && (state.view === 'multiplayer' || state.mp.room)) {
     leaveMultiplayerLobby(true);
@@ -1624,6 +1617,9 @@ function switchGameTheme(nextTheme) {
   resetDiverAnim();
   savePersisted();
   enterDailyView();
+  if (reopenSettings) {
+    openSettingsModal();
+  }
   const switchBtn = document.getElementById('themeSwitchBtn');
   if (switchBtn && !state.settings.reducedMotion) {
     switchBtn.classList.remove('theme-flipping');
@@ -1644,6 +1640,46 @@ function openSettingsModal() {
   openModal(`
     <h2 class="text-xl font-extrabold text-white">Settings</h2>
     <div class="mt-4 space-y-3">
+      <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="text-sm font-bold text-white">Theme</div>
+          <span class="text-[11px] text-slate-400">Also switchable via top icon</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Theme">
+          <button data-theme-choice="music" type="button" class="theme-choice-btn flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+            !world
+              ? 'bg-sky-500/15 border-sky-400/70 text-white shadow-sm shadow-sky-500/15'
+              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-white'
+          }">
+            <span class="w-7 h-7 rounded-full bg-slate-950 border border-sky-400/50 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none">
+                <circle cx="12" cy="12" r="9" stroke="#38bdf8" stroke-width="1.8" />
+                <circle cx="12" cy="12" r="3" fill="#f472b6" />
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold tracking-tight truncate">VINYLION</div>
+              <div class="text-[10px] text-slate-400 truncate">Ocean Dive</div>
+            </div>
+          </button>
+          <button data-theme-choice="world" type="button" class="theme-choice-btn flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
+            world
+              ? 'bg-amber-500/15 border-amber-400/70 text-white shadow-sm shadow-amber-500/15'
+              : 'bg-slate-950/60 border-slate-800 text-slate-400 hover:border-slate-600 hover:text-white'
+          }">
+            <span class="w-7 h-7 rounded-lg bg-slate-950 border border-amber-400/50 flex items-center justify-center shrink-0">
+              <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none">
+                <path d="M3 13L21 5L16 19L11.5 14.5L3 13Z" fill="#f8fafc" stroke="#f59e0b" stroke-width="1.6" stroke-linejoin="round"/>
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-extrabold tracking-tight truncate">ATLASION</div>
+              <div class="text-[10px] text-slate-400 truncate">World Flight</div>
+            </div>
+          </button>
+        </div>
+      </div>
+
       <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
         <div>
           <div class="text-sm font-bold text-white">25-Second Timer</div>
@@ -1672,6 +1708,12 @@ function openSettingsModal() {
       </button>
     </div>
   `);
+
+  document.querySelectorAll('.theme-choice-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      switchGameTheme(btn.dataset.themeChoice, true);
+    });
+  });
 
   document.getElementById('settingTimed')?.addEventListener('change', e => {
     state.settings.timed = e.target.checked;
