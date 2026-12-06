@@ -6,6 +6,9 @@ document.querySelectorAll('.nav-tab').forEach(btn => {
   btn.addEventListener('click', () => enterView(btn.dataset.nav));
 });
 
+document.getElementById('themeSwitchBtn')?.addEventListener('click', () => {
+  switchGameTheme(isWorldTheme() ? 'music' : 'world');
+});
 document.getElementById('brandBtn').addEventListener('click', () => enterView('daily'));
 
 document.getElementById('soundToggleBtn').addEventListener('click', () => {

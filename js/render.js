@@ -11,6 +11,10 @@ function updateNavStyles() {
   const brandIconWrap = document.getElementById('brandIconWrap');
   const brandTitle = document.getElementById('brandTitle');
   const brandEqBars = document.getElementById('brandEqBars');
+  const brandThemeSub = document.getElementById('brandThemeSub');
+  const themeSwitchBtn = document.getElementById('themeSwitchBtn');
+  const themePeekBadge = document.getElementById('themePeekBadge');
+  const themeSwitchTooltip = document.getElementById('themeSwitchTooltip');
   const footerNote = document.getElementById('footerNote');
 
   if (brandIconWrap) {
@@ -43,6 +47,36 @@ function updateNavStyles() {
     brandTitle.className = world
       ? 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-teal-200 to-amber-300 bg-clip-text text-transparent leading-none'
       : 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent leading-none';
+  }
+  if (brandThemeSub) {
+    brandThemeSub.textContent = world ? 'World Flight ⇄' : 'Ocean Dive ⇄';
+    brandThemeSub.className = world
+      ? 'text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase text-amber-300/80 group-hover:text-amber-200 transition-colors leading-none mt-0.5'
+      : 'text-[9px] sm:text-[10px] font-semibold tracking-wider uppercase text-sky-300/75 group-hover:text-sky-200 transition-colors leading-none mt-0.5';
+  }
+  if (themeSwitchBtn) {
+    themeSwitchBtn.setAttribute(
+      'aria-label',
+      world ? 'Switch theme to VINYLION (Music Ocean Dive)' : 'Switch theme to ATLASION (World Flight)'
+    );
+    themeSwitchBtn.title = world
+      ? 'Switch to VINYLION · Music Dive'
+      : 'Switch to ATLASION · World Flight';
+  }
+  if (themePeekBadge) {
+    themePeekBadge.innerHTML = world
+      ? `<svg viewBox="0 0 24 24" class="w-2.5 h-2.5 sm:w-3 sm:h-3" fill="none">
+          <circle cx="12" cy="12" r="9.5" stroke="#38bdf8" stroke-width="1.8" />
+          <circle cx="12" cy="12" r="3.2" fill="#f472b6" />
+        </svg>`
+      : `<svg viewBox="0 0 24 24" class="w-2.5 h-2.5 sm:w-3 sm:h-3" fill="none">
+          <path d="M3 13L21 5L16 19L11.5 14.5L3 13Z" fill="#f8fafc" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round"/>
+        </svg>`;
+  }
+  if (themeSwitchTooltip) {
+    themeSwitchTooltip.innerHTML = world
+      ? `<span class="w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]"></span><span>Switch to <strong class="text-sky-300">VINYLION</strong></span><span class="text-slate-400 font-medium">· Music</span>`
+      : `<span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span><span>Switch to <strong class="text-amber-300">ATLASION</strong></span><span class="text-slate-400 font-medium">· World</span>`;
   }
   if (brandEqBars) {
     brandEqBars.classList.toggle('hidden', world);
@@ -1590,7 +1624,13 @@ function switchGameTheme(nextTheme) {
   resetDiverAnim();
   savePersisted();
   enterDailyView();
-  openSettingsModal();
+  const switchBtn = document.getElementById('themeSwitchBtn');
+  if (switchBtn && !state.settings.reducedMotion) {
+    switchBtn.classList.remove('theme-flipping');
+    void switchBtn.offsetWidth;
+    switchBtn.classList.add('theme-flipping');
+    setTimeout(() => switchBtn.classList.remove('theme-flipping'), 520);
+  }
   showToast(
     nextTheme === 'world'
       ? 'Theme switched: General Knowledge · World Flight'
@@ -1604,39 +1644,6 @@ function openSettingsModal() {
   openModal(`
     <h2 class="text-xl font-extrabold text-white">Settings</h2>
     <div class="mt-4 space-y-3">
-      <div class="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2.5">
-        <div>
-          <div class="text-sm font-bold text-white">Theme</div>
-          <div class="text-xs text-slate-400">Switch between the default Music Ocean Dive and General Knowledge World Flight</div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" role="radiogroup" aria-label="Theme">
-          <button data-theme-choice="music" type="button" class="theme-choice-btn text-left p-3 rounded-xl border transition-all ${
-            !world
-              ? 'bg-sky-500/20 border-sky-400/70 ring-1 ring-sky-400/40 text-white'
-              : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white'
-          }">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-sky-300">Default</span>
-              ${!world ? '<span class="text-[10px] font-mono-num font-bold px-2 py-0.5 rounded-full bg-sky-400/20 text-sky-200 border border-sky-400/40">Active</span>' : ''}
-            </div>
-            <div class="text-sm font-bold mt-1">Music · Ocean Dive</div>
-            <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">Dive deep into the ocean with music &amp; vinyl trivia</div>
-          </button>
-          <button data-theme-choice="world" type="button" class="theme-choice-btn text-left p-3 rounded-xl border transition-all ${
-            world
-              ? 'bg-amber-500/20 border-amber-400/70 ring-1 ring-amber-400/40 text-white'
-              : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:border-slate-600 hover:text-white'
-          }">
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Grade 1–12</span>
-              ${world ? '<span class="text-[10px] font-mono-num font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40">Active</span>' : ''}
-            </div>
-            <div class="text-sm font-bold mt-1">General Knowledge · World</div>
-            <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">Throw a paper plane horizontally past Wonders of the World</div>
-          </button>
-        </div>
-      </div>
-
       <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
         <div>
           <div class="text-sm font-bold text-white">25-Second Timer</div>
@@ -1665,12 +1672,6 @@ function openSettingsModal() {
       </button>
     </div>
   `);
-
-  document.querySelectorAll('.theme-choice-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      switchGameTheme(btn.dataset.themeChoice);
-    });
-  });
 
   document.getElementById('settingTimed')?.addEventListener('change', e => {
     state.settings.timed = e.target.checked;
