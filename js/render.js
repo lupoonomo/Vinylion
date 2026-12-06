@@ -379,7 +379,7 @@ function renderPlaying() {
       </div>
 
       <!-- Open Full-Screen Scenic Window Spacer (keeps character, plane & landmarks visible!) -->
-      <div class="flex-1 min-h-0 pointer-events-none"></div>
+      <div class="${world ? 'h-[calc(44dvh-9.5rem)] sm:h-[calc(42dvh-8.25rem)] min-h-[116px] shrink-0' : 'flex-1 min-h-0'} pointer-events-none"></div>
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
       <div id="promptCard" class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
@@ -494,6 +494,7 @@ function renderPlaying() {
           </form>
         `}
       </div>
+      ${world ? '<div class="flex-1 min-h-2 pointer-events-none"></div>' : ''}
     </div>
   `;
 }
