@@ -1840,8 +1840,8 @@ function openSettingsModal() {
       <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-3">
         <label class="flex items-center justify-between cursor-pointer">
           <div>
-            <div class="text-sm font-bold text-white">Nostalgic Idle Music</div>
-            <div class="text-xs text-slate-400">Classic Christmas music box carols while idle</div>
+            <div class="text-sm font-bold text-white">Christmas Background Music</div>
+            <div class="text-xs text-slate-400">Classic carols while diving, flying &amp; minimized</div>
           </div>
           <input id="settingIdleMusic" type="checkbox" ${idleOn ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
         </label>

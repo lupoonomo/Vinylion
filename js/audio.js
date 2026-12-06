@@ -168,10 +168,50 @@ const SoundFX = (() => {
 
   let idleBus = null;
   let idleTimer = null;
+  let idleWorker = null;
+  let idleWorkerUrl = null;
   let idleStep = 0;
   let idleNextTime = 0;
   let idlePlaying = false;
   let fallbackTrackId = IDLE_TRACKS[0].id;
+
+  function startIdleScheduler() {
+    stopIdleScheduler();
+    if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+      try {
+        const workerCode = 'let id=null;onmessage=e=>{if(e.data==="start"){if(id)clearInterval(id);id=setInterval(()=>postMessage("tick"),120);}else if(e.data==="stop"){if(id){clearInterval(id);id=null;}}};';
+        const blob = new Blob([workerCode], { type: 'application/javascript' });
+        idleWorkerUrl = URL.createObjectURL(blob);
+        idleWorker = new Worker(idleWorkerUrl);
+        idleWorker.onmessage = () => pumpIdleMusic();
+        idleWorker.onerror = () => {
+          stopIdleScheduler();
+          idleTimer = setInterval(pumpIdleMusic, 120);
+        };
+        idleWorker.postMessage('start');
+        return;
+      } catch (e) {
+        stopIdleScheduler();
+      }
+    }
+    idleTimer = setInterval(pumpIdleMusic, 120);
+  }
+
+  function stopIdleScheduler() {
+    if (idleWorker) {
+      try { idleWorker.postMessage('stop'); } catch (e) {}
+      try { idleWorker.terminate(); } catch (e) {}
+      idleWorker = null;
+    }
+    if (idleWorkerUrl) {
+      try { URL.revokeObjectURL(idleWorkerUrl); } catch (e) {}
+      idleWorkerUrl = null;
+    }
+    if (idleTimer) {
+      clearInterval(idleTimer);
+      idleTimer = null;
+    }
+  }
 
   function getTrackById(trackId) {
     return IDLE_TRACKS.find(t => t.id === trackId) || IDLE_TRACKS[0];
@@ -250,7 +290,11 @@ const SoundFX = (() => {
   function pumpIdleMusic() {
     if (!idlePlaying || !ctx || ctx.state !== 'running') return;
     const bus = ensureIdleBus(ctx);
-    const horizon = ctx.currentTime + 0.38;
+    if (idleNextTime < ctx.currentTime - 0.05) {
+      idleNextTime = ctx.currentTime + 0.04;
+    }
+    const isHidden = typeof document !== 'undefined' && document.hidden;
+    const horizon = ctx.currentTime + (isHidden ? 2.5 : 0.45);
     let track = getCurrentTrack();
     while (idleNextTime < horizon) {
       if (idleStep >= track.score.length) {
@@ -281,16 +325,16 @@ const SoundFX = (() => {
     }
   }
 
-  function resetIdleBusForTrackSwitch(c) {
+  function retireIdleBus(c, fadeSec = 0.08) {
     if (idleBus && idleBus.ctx === c) {
       const oldBus = idleBus;
       const t = c.currentTime;
       oldBus.master.gain.cancelScheduledValues(t);
       oldBus.master.gain.setValueAtTime(Math.max(0.0001, oldBus.master.gain.value), t);
-      oldBus.master.gain.exponentialRampToValueAtTime(0.0001, t + 0.08);
+      oldBus.master.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
       setTimeout(() => {
         try { oldBus.master.disconnect(); } catch (e) {}
-      }, 140);
+      }, Math.round(fadeSec * 1000) + 60);
       idleBus = null;
     }
   }
@@ -305,13 +349,10 @@ const SoundFX = (() => {
     notifyTrackChange(track);
     if (!restart) return track;
 
-    if (idleTimer) {
-      clearInterval(idleTimer);
-      idleTimer = null;
-    }
+    stopIdleScheduler();
     idlePlaying = false;
     if (ctx) {
-      resetIdleBusForTrackSwitch(ctx);
+      retireIdleBus(ctx, 0.08);
     }
     if (shouldPlayIdleMusic()) {
       startIdleMusic();
@@ -366,29 +407,39 @@ const SoundFX = (() => {
     idlePlaying = true;
     idleNextTime = c.currentTime + 0.08;
     pumpIdleMusic();
-    idleTimer = setInterval(pumpIdleMusic, 120);
+    startIdleScheduler();
   }
 
   function stopIdleMusic() {
-    if (idleTimer) {
-      clearInterval(idleTimer);
-      idleTimer = null;
-    }
+    stopIdleScheduler();
     idlePlaying = false;
     if (ctx && idleBus && idleBus.ctx === ctx) {
-      const t = ctx.currentTime;
-      idleBus.master.gain.cancelScheduledValues(t);
-      idleBus.master.gain.setValueAtTime(Math.max(0.0001, idleBus.master.gain.value), t);
-      idleBus.master.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+      retireIdleBus(ctx, 0.22);
     }
   }
 
   function shouldPlayIdleMusic() {
     return typeof state !== 'undefined'
-      && state.phase === 'home'
       && state.settings?.sound !== false
-      && state.settings?.idleMusic !== false
-      && !document.hidden;
+      && state.settings?.idleMusic !== false;
+  }
+
+  function handleVisibilityChange() {
+    if (!shouldPlayIdleMusic()) {
+      stopIdleMusic();
+      return;
+    }
+    if (ctx && ctx.state === 'suspended') {
+      ctx.resume().then(() => {
+        if (shouldPlayIdleMusic()) startIdleMusic();
+      }).catch(() => {});
+      return;
+    }
+    if (idlePlaying) {
+      pumpIdleMusic();
+    } else {
+      startIdleMusic();
+    }
   }
 
   function syncIdleMusic() {
@@ -412,7 +463,7 @@ const SoundFX = (() => {
 
   window.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
   window.addEventListener('keydown', unlockAudioOnGesture, { passive: true });
-  document.addEventListener('visibilitychange', syncIdleMusic);
+  document.addEventListener('visibilitychange', handleVisibilityChange);
 
   return {
     tick() { playTone(880, 0.06, 'triangle', 0.04); },
