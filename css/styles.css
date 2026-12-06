@@ -927,3 +927,125 @@ body.theme-world .btn-neon:hover {
 body.theme-world .vol-track.is-dragging .vol-knob {
   box-shadow: 0 0 18px rgba(245, 158, 11, 0.75), 0 0 0 4px rgba(245, 158, 11, 0.2);
 }
+
+/* Festive Christmas UI Decorations & Ornaments */
+.holiday-garland {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 10px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding: 0 1.25rem;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.holiday-garland::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent 0%, rgba(148, 163, 184, 0.35) 12%, rgba(148, 163, 184, 0.35) 88%, transparent 100%);
+}
+
+@keyframes fairyTwinkle {
+  0%, 100% {
+    opacity: 0.45;
+    transform: translateY(0) scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.12);
+  }
+}
+
+.fairy-bulb {
+  position: relative;
+  width: 6px;
+  height: 8px;
+  border-radius: 999px 999px 6px 6px;
+  animation: fairyTwinkle 2.4s ease-in-out infinite;
+}
+
+.fairy-bulb::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 1.5px;
+  width: 3px;
+  height: 2px;
+  border-radius: 1px;
+  background: #64748b;
+}
+
+.fairy-ruby {
+  background: #fb7185;
+  box-shadow: 0 0 8px rgba(251, 113, 133, 0.85);
+}
+
+.fairy-gold {
+  background: #fbbf24;
+  box-shadow: 0 0 8px rgba(251, 191, 36, 0.85);
+}
+
+.fairy-ice {
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.85);
+}
+
+.fairy-mint {
+  background: #34d399;
+  box-shadow: 0 0 8px rgba(52, 211, 153, 0.85);
+}
+
+.reduced-motion .fairy-bulb {
+  animation: none !important;
+  opacity: 0.85;
+}
+
+@keyframes ornamentSway {
+  0%, 100% {
+    transform: rotate(-3.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+@keyframes ornamentJingle {
+  0% { transform: rotate(0deg) scale(1); }
+  20% { transform: rotate(-14deg) scale(1.08); }
+  45% { transform: rotate(12deg) scale(1.06); }
+  70% { transform: rotate(-7deg) scale(1.02); }
+  100% { transform: rotate(0deg) scale(1); }
+}
+
+.xmas-ornament {
+  transform-origin: top center;
+  animation: ornamentSway 4.2s ease-in-out infinite;
+  transition: filter 0.2s ease;
+}
+
+.xmas-ornament:hover {
+  filter: brightness(1.15) drop-shadow(0 0 10px rgba(251, 191, 36, 0.45));
+}
+
+.xmas-ornament.is-jingling {
+  animation: ornamentJingle 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reduced-motion .xmas-ornament {
+  animation: none !important;
+}
+
+.glass-panel.xmas-frost {
+  box-shadow:
+    0 24px 60px rgba(2, 6, 23, 0.65),
+    inset 0 1px 0 rgba(224, 242, 254, 0.26),
+    inset 0 2px 12px rgba(186, 230, 253, 0.08);
+}

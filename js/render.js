@@ -161,6 +161,11 @@ function renderHomeDaily() {
   if (world) {
     return `
       <div id="worldSkyWelcome" class="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-4 transition-all duration-500">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950/55 border border-amber-300/35 text-amber-200 text-[11px] font-bold tracking-widest uppercase mb-3 backdrop-blur-sm shadow-lg">
+          <span aria-hidden="true">❄</span>
+          <span>Holiday Flight Edition</span>
+          <span aria-hidden="true">✦</span>
+        </div>
         <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_26px_rgba(15,23,42,0.52)]">
           Welcome to Atlasion
         </h1>
@@ -177,9 +182,44 @@ function renderHomeDaily() {
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
     <!-- Hero Card -->
-    <section class="max-w-2xl w-full min-w-0 mx-auto glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
+    <section class="relative max-w-2xl w-full min-w-0 mx-auto glass-panel xmas-frost vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
+      <!-- Hanging Interactive Christmas Ornaments -->
+      <div class="hidden sm:flex items-start gap-3 absolute top-0 right-5 z-10">
+        <button type="button" aria-label="Jingle ruby ornament" class="xmas-ornament focus:outline-none cursor-pointer" style="animation-delay:0s">
+          <svg width="24" height="54" viewBox="0 0 24 54" fill="none">
+            <line x1="12" y1="0" x2="12" y2="20" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <rect x="9" y="19" width="6" height="4" rx="1" fill="#fbbf24"/>
+            <circle cx="12" cy="34" r="10.5" fill="url(#ornRuby)"/>
+            <path d="M5 33c4 2 10 2 14 0" stroke="#fecdd3" stroke-width="1.1" stroke-opacity="0.7" stroke-linecap="round"/>
+            <circle cx="9" cy="30" r="2.2" fill="#ffffff" fill-opacity="0.45"/>
+            <defs>
+              <radialGradient id="ornRuby" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(9 29) rotate(50) scale(16)">
+                <stop stop-color="#fda4af"/>
+                <stop offset="0.55" stop-color="#e11d48"/>
+                <stop offset="1" stop-color="#881337"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </button>
+        <button type="button" aria-label="Jingle star ornament" class="xmas-ornament focus:outline-none cursor-pointer" style="animation-delay:0.9s">
+          <svg width="26" height="66" viewBox="0 0 26 66" fill="none">
+            <line x1="13" y1="0" x2="13" y2="30" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="2 2"/>
+            <rect x="10" y="29" width="6" height="4" rx="1" fill="#e2e8f0"/>
+            <circle cx="13" cy="45" r="11.5" fill="url(#ornIce)"/>
+            <path d="M13 38.5l1.6 3.8 4.1.4-3.1 2.7.9 4-3.5-2.1-3.5 2.1.9-4-3.1-2.7 4.1-.4L13 38.5z" fill="#fef08a"/>
+            <defs>
+              <radialGradient id="ornIce" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(10 40) rotate(50) scale(18)">
+                <stop stop-color="#7dd3fc"/>
+                <stop offset="0.55" stop-color="#0284c7"/>
+                <stop offset="1" stop-color="#0c4a6e"/>
+              </radialGradient>
+            </defs>
+          </svg>
+        </button>
+      </div>
+
         <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-2.5">
-          <span class="w-1.5 h-1.5 rounded-full ${world ? 'bg-amber-400' : 'bg-fuchsia-400'} animate-pulse"></span>
+          <span class="text-rose-400 text-xs leading-none" aria-hidden="true">❄</span>
           <span>${world ? `Daily Flight #${today.number}` : `Daily Dive #${today.number}`}</span>
           <span class="text-slate-500">·</span>
           <span>${today.dateLabel}</span>
@@ -1245,6 +1285,14 @@ function render() {
     if (state.view === 'daily') {
       root.innerHTML = renderHomeDaily();
       document.getElementById('throwTodaysPlaneBtn')?.addEventListener('click', triggerWorldSkyPan);
+      document.querySelectorAll('.xmas-ornament').forEach(orn => {
+        orn.addEventListener('click', () => {
+          orn.classList.remove('is-jingling');
+          void orn.offsetWidth;
+          orn.classList.add('is-jingling');
+          if (typeof SoundFX !== 'undefined') SoundFX.tick();
+        });
+      });
       document.getElementById('startDailyBtn')?.addEventListener('click', () => startDailyDive(0));
       document.getElementById('quickUnlimitedBtn')?.addEventListener('click', () => {
         state.view = 'unlimited';
