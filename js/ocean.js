@@ -823,6 +823,8 @@ function randomAmbientBubble(bubble = {}, initial = false) {
 
 function initDiveCreatures() {
   if (state.diverAnim.creatures.length > 0) return;
+  const maxMeters = typeof getMaxMeters === 'function' ? getMaxMeters('music') : 14000;
+  const depthScale = maxMeters / 7000;
   const list = [];
   const presets = [
     // Sunlight Surface (0m - 1,400m) — sparse & calm
@@ -880,7 +882,7 @@ function initDiveCreatures() {
   for (const p of presets) {
     list.push({
       xFrac: 0.08 + Math.random() * 0.84,
-      depthM: p.depthM,
+      depthM: Math.round(p.depthM * depthScale),
       dir: p.dir,
       speed: (0.000035 + Math.random() * 0.00005) * (speedMults[p.type] || 1),
       size: p.size,
@@ -1135,14 +1137,15 @@ function lerpColor(c1, c2, t) {
   ];
 }
 
-function getOceanPalette(depthM) {
+function getOceanPalette(depthM, maxMeters = 14000) {
+  const s = maxMeters / 7000;
   const stops = [
-    { d: 0,    top: [26, 152, 206], bot: [11, 86, 136] },
-    { d: 1000, top: [12, 74, 126],  bot: [7, 38, 76] },
-    { d: 2200, top: [7, 36, 72],    bot: [4, 18, 42] },
-    { d: 3600, top: [4, 16, 36],    bot: [2, 8, 20] },
-    { d: 5000, top: [2, 7, 18],     bot: [1, 3, 9] },
-    { d: 7000, top: [1, 3, 10],     bot: [0, 1, 4] }
+    { d: 0,           top: [26, 152, 206], bot: [11, 86, 136] },
+    { d: 1000 * s,    top: [12, 74, 126],  bot: [7, 38, 76] },
+    { d: 2200 * s,    top: [7, 36, 72],    bot: [4, 18, 42] },
+    { d: 3600 * s,    top: [4, 16, 36],    bot: [2, 8, 20] },
+    { d: 5000 * s,    top: [2, 7, 18],     bot: [1, 3, 9] },
+    { d: maxMeters,   top: [1, 3, 10],     bot: [0, 1, 4] }
   ];
   for (let i = 0; i < stops.length - 1; i++) {
     const a = stops[i], b = stops[i + 1];
@@ -1738,7 +1741,7 @@ function drawCreatureSilhouette(c, cr, ts, depthRatio) {
     c.scale(cr.dir, 1);
     const tailWag = Math.sin(ts * 0.0014 + cr.phase) * 5.5;
 
-    // Subtle abyssal sapphire aura so the colossal whale emerges from the 7,000m dark
+    // Subtle abyssal sapphire aura so the colossal whale emerges from the 14,000m dark
     const aura = c.createRadialGradient(0, 0, s * 0.25, 0, 0, s * 1.65);
     aura.addColorStop(0, 'rgba(37, 99, 235, 0.28)');
     aura.addColorStop(0.55, 'rgba(14, 165, 233, 0.12)');
@@ -1948,6 +1951,7 @@ function drawOcean(ts) {
   c.save();
   c.scale(dpr, dpr);
 
+  const maxMeters = typeof getMaxMeters === 'function' ? getMaxMeters('music') : 14000;
   const da = state.diverAnim;
   let plungeVel = 0;
   if (state.phase === 'home') {
@@ -1956,7 +1960,7 @@ function drawOcean(ts) {
   } else if ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) {
     if (da.reelActive) {
       const elapsed = performance.now() - da.reelStart;
-      const dur = 1650;
+      const dur = 1450 + Math.min(650, Math.round(da.fromDepth * 0.045));
       const p = Math.min(1, elapsed / dur);
       const eased = 1 - Math.pow(1 - p, 3);
       const prev = da.displayDepth;
@@ -1994,7 +1998,8 @@ function drawOcean(ts) {
   }
   const zonePillEl = document.getElementById('liveZoneBadge');
   if (zonePillEl) {
-    const z = getRankInfo(Math.round(da.displayDepth / 10));
+    const scaledPts = Math.round((da.displayDepth / maxMeters) * 700);
+    const z = getRankInfo(scaledPts);
     zonePillEl.textContent = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish)
       ? (da.reelActive ? 'REELING IN CATCH...' : `CAUGHT: ${da.caughtFish.rarity.toUpperCase()}!`)
       : (da.displayDepth < 15 ? 'OCEAN SURFACE · 0M' : z.name.toUpperCase());
@@ -2002,9 +2007,9 @@ function drawOcean(ts) {
   }
 
   const depthM = Math.max(0, da.displayDepth);
-  const depthRatio = Math.min(1, depthM / 7000);
+  const depthRatio = Math.min(1, depthM / maxMeters);
   const isPlunging = da.activePlunge && da.lastPts > 0;
-  const scrollBoost = isPlunging ? (1 + plungeVel * 0.24) : 1;
+  const scrollBoost = isPlunging ? Math.min(18, 1 + plungeVel * 0.18) : 1;
 
   const pxPerMeter = 0.28;
   // Set the 0m waterline at 35% of viewport height (35% sky, 65% ocean)
@@ -2106,7 +2111,7 @@ function drawOcean(ts) {
   }
   c.clip();
 
-  const pal = getOceanPalette(depthM);
+  const pal = getOceanPalette(depthM, maxMeters);
   const bg = c.createLinearGradient(0, waterTopY, 0, h);
   bg.addColorStop(0, `rgb(${pal.top[0]}, ${pal.top[1]}, ${pal.top[2]})`);
   bg.addColorStop(1, `rgb(${pal.bot[0]}, ${pal.bot[1]}, ${pal.bot[2]})`);
@@ -2114,8 +2119,9 @@ function drawOcean(ts) {
   c.fillRect(0, waterTopY - 12, w, h - waterTopY + 12);
 
   // 2. Volumetric Sunbeams descending from the waterline
-  if (depthM < 2200) {
-    const lightFactor = Math.pow(1 - depthM / 2200, 1.4);
+  const sunbeamLimit = maxMeters * 0.32;
+  if (depthM < sunbeamLimit) {
+    const lightFactor = Math.pow(1 - depthM / sunbeamLimit, 1.4);
     c.save();
     for (let i = 0; i < 7; i++) {
       const rx = w * (0.04 + i * 0.16) + Math.sin(animTs * 0.0007 + i * 1.3) * 28;
@@ -2136,9 +2142,10 @@ function drawOcean(ts) {
     c.restore();
   }
 
-  // 3. Deep Trench Canyon Walls on far left/right below 1,800m
-  if (depthM > 1800) {
-    const wallAlpha = Math.min(0.72, (depthM - 1800) / 3000);
+  // 3. Deep Trench Canyon Walls on far left/right in deeper ocean zones
+  const wallStart = maxMeters * 0.26;
+  if (depthM > wallStart) {
+    const wallAlpha = Math.min(0.72, (depthM - wallStart) / (maxMeters * 0.43));
     const scrollY = depthM * 0.18;
     const step = 40;
     const baseY = Math.floor(scrollY / step) * step - scrollY;

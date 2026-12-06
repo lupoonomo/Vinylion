@@ -3,13 +3,15 @@
 // =========================================================================
 
 // --- Tier Definitions ---
+const MUSIC_MAX_METERS = 14000;
+
 const TIERS = {
-  100: { name: 'One in a Vinylion', short: 'Vinylion', pts: 100, meters: 1000, emoji: '🌟', css: 'tier-100', desc: 'Abyssal Crate! A legendary rare gem.', pctRange: [0.2, 1.4] },
-  85: { name: 'Deep Cut', short: 'Deep Cut', pts: 85, meters: 850, emoji: '🔥', css: 'tier-85', desc: 'True crate-digger territory.', pctRange: [1.5, 4.8] },
-  60: { name: 'B-Side', short: 'B-Side', pts: 60, meters: 600, emoji: '💿', css: 'tier-60', desc: 'Rare cut! Most listeners missed this.', pctRange: [5.0, 12.5] },
-  30: { name: 'Chart Climber', short: 'Climber', pts: 30, meters: 300, emoji: '🎵', css: 'tier-30', desc: 'Solid pick, well-known favorite.', pctRange: [13.0, 27.0] },
-  15: { name: 'Too Clever', short: 'Clever', pts: 15, meters: 150, emoji: '😏', css: 'tier-15', desc: 'The go-to "obscure" pick everyone tries!', pctRange: [18.0, 31.0] },
-  10: { name: 'Top 40', short: 'Top 40', pts: 10, meters: 100, emoji: '📻', css: 'tier-10', desc: 'Mainstream radio hit. Surface level!', pctRange: [28.0, 58.0] },
+  100: { name: 'One in a Vinylion', short: 'Vinylion', pts: 100, meters: 2000, emoji: '🌟', css: 'tier-100', desc: 'Abyssal Crate! A legendary rare gem.', pctRange: [0.2, 1.4] },
+  85: { name: 'Deep Cut', short: 'Deep Cut', pts: 85, meters: 1700, emoji: '🔥', css: 'tier-85', desc: 'True crate-digger territory.', pctRange: [1.5, 4.8] },
+  60: { name: 'B-Side', short: 'B-Side', pts: 60, meters: 1200, emoji: '💿', css: 'tier-60', desc: 'Rare cut! Most listeners missed this.', pctRange: [5.0, 12.5] },
+  30: { name: 'Chart Climber', short: 'Climber', pts: 30, meters: 650, emoji: '🎵', css: 'tier-30', desc: 'Solid pick, well-known favorite.', pctRange: [13.0, 27.0] },
+  15: { name: 'Too Clever', short: 'Clever', pts: 15, meters: 350, emoji: '😏', css: 'tier-15', desc: 'The go-to "obscure" pick everyone tries!', pctRange: [18.0, 31.0] },
+  10: { name: 'Top 40', short: 'Top 40', pts: 10, meters: 200, emoji: '📻', css: 'tier-10', desc: 'Mainstream radio hit. Surface level!', pctRange: [28.0, 58.0] },
   0: { name: 'Radio Static', short: 'Miss', pts: 0, meters: 0, emoji: '⬛', css: 'tier-0', desc: 'No valid match within the clock.', pctRange: [0, 0] }
 };
 
@@ -69,67 +71,67 @@ function getRankInfo(totalPts) {
 
 // --- 50 Varieties of Fish & Deep-Sea Creatures (Rarer the Deeper You Go!) ---
 const CATCH_CATALOG = [
-  // Common (0m – 750m)
-  { id: 'vinyl-boot', name: 'Soggy Vinyl Boot', emoji: '🥾', rarity: 'Common', minM: 0, maxM: 120, color: '#94a3b8', body: '#64748b', accent: '#cbd5e1', desc: 'Stuck right on the radio surface.' },
-  { id: 'hermit-crab', name: 'Vinyl Hermit Crab', emoji: '🦀', rarity: 'Common', minM: 0, maxM: 220, color: '#94a3b8', body: '#f97316', accent: '#fed7aa', desc: 'Scuttles along the shore wearing a cracked 45rpm cap.' },
-  { id: 'anchovy', name: 'Neon Anchovy', emoji: '🐟', rarity: 'Common', minM: 80, maxM: 340, color: '#94a3b8', body: '#60a5fa', accent: '#dbeafe', desc: 'Darts in shimmering surface harmonies near the boat.' },
-  { id: 'sardine', name: 'Silver Sardine', emoji: '🐟', rarity: 'Common', minM: 100, maxM: 320, color: '#94a3b8', body: '#93c5fd', accent: '#e0f2fe', desc: 'Travels in mainstream Top 40 schools.' },
-  { id: 'moon-jelly', name: 'Moon Jellyfish', emoji: '🪼', rarity: 'Common', minM: 200, maxM: 480, color: '#94a3b8', body: '#a5b4fc', accent: '#e0e7ff', desc: 'Drifts gently to slow radio ballads just below the waves.' },
-  { id: 'clownfish', name: 'Reef Clownfish', emoji: '🐠', rarity: 'Common', minM: 250, maxM: 520, color: '#94a3b8', body: '#fb923c', accent: '#fff7ed', desc: 'Bright, cheerful, and easy to spot.' },
-  { id: 'seahorse', name: 'Golden Seahorse', emoji: '🐴', rarity: 'Common', minM: 350, maxM: 620, color: '#94a3b8', body: '#facc15', accent: '#fef08a', desc: 'Clings to kelp like a treble clef in shallow pop waters.' },
-  { id: 'blue-tang', name: 'Pacific Blue Tang', emoji: '🐟', rarity: 'Common', minM: 450, maxM: 750, color: '#94a3b8', body: '#38bdf8', accent: '#fde047', desc: 'Glides along sunny pop playlists.' },
-  { id: 'sea-star', name: 'Rockstar Sea Star', emoji: '⭐', rarity: 'Common', minM: 500, maxM: 750, color: '#94a3b8', body: '#fb7185', accent: '#ffe4e6', desc: 'Five-pointed surface celebrity basking on sunlit reefs.' },
+  // Common (0m – 1,500m)
+  { id: 'vinyl-boot', name: 'Soggy Vinyl Boot', emoji: '🥾', rarity: 'Common', minM: 0, maxM: 240, color: '#94a3b8', body: '#64748b', accent: '#cbd5e1', desc: 'Stuck right on the radio surface.' },
+  { id: 'hermit-crab', name: 'Vinyl Hermit Crab', emoji: '🦀', rarity: 'Common', minM: 0, maxM: 440, color: '#94a3b8', body: '#f97316', accent: '#fed7aa', desc: 'Scuttles along the shore wearing a cracked 45rpm cap.' },
+  { id: 'anchovy', name: 'Neon Anchovy', emoji: '🐟', rarity: 'Common', minM: 160, maxM: 680, color: '#94a3b8', body: '#60a5fa', accent: '#dbeafe', desc: 'Darts in shimmering surface harmonies near the boat.' },
+  { id: 'sardine', name: 'Silver Sardine', emoji: '🐟', rarity: 'Common', minM: 200, maxM: 640, color: '#94a3b8', body: '#93c5fd', accent: '#e0f2fe', desc: 'Travels in mainstream Top 40 schools.' },
+  { id: 'moon-jelly', name: 'Moon Jellyfish', emoji: '🪼', rarity: 'Common', minM: 400, maxM: 960, color: '#94a3b8', body: '#a5b4fc', accent: '#e0e7ff', desc: 'Drifts gently to slow radio ballads just below the waves.' },
+  { id: 'clownfish', name: 'Reef Clownfish', emoji: '🐠', rarity: 'Common', minM: 500, maxM: 1040, color: '#94a3b8', body: '#fb923c', accent: '#fff7ed', desc: 'Bright, cheerful, and easy to spot.' },
+  { id: 'seahorse', name: 'Golden Seahorse', emoji: '🐴', rarity: 'Common', minM: 700, maxM: 1240, color: '#94a3b8', body: '#facc15', accent: '#fef08a', desc: 'Clings to kelp like a treble clef in shallow pop waters.' },
+  { id: 'blue-tang', name: 'Pacific Blue Tang', emoji: '🐟', rarity: 'Common', minM: 900, maxM: 1500, color: '#94a3b8', body: '#38bdf8', accent: '#fde047', desc: 'Glides along sunny pop playlists.' },
+  { id: 'sea-star', name: 'Rockstar Sea Star', emoji: '⭐', rarity: 'Common', minM: 1000, maxM: 1500, color: '#94a3b8', body: '#fb7185', accent: '#ffe4e6', desc: 'Five-pointed surface celebrity basking on sunlit reefs.' },
 
-  // Uncommon (650m – 1850m)
-  { id: 'parrotfish', name: 'Rainbow Parrotfish', emoji: '🐠', rarity: 'Uncommon', minM: 650, maxM: 1020, color: '#38bdf8', body: '#2dd4bf', accent: '#f472b6', desc: 'Grazes coral grooves in vivid synth-pop hues.' },
-  { id: 'pufferfish', name: 'Spiny Pufferfish', emoji: '🐡', rarity: 'Uncommon', minM: 650, maxM: 1050, color: '#38bdf8', body: '#facc15', accent: '#fef08a', desc: 'Puffs up whenever you try a Too Clever pick.' },
-  { id: 'cuttlefish', name: 'Flamboyant Cuttlefish', emoji: '🦑', rarity: 'Uncommon', minM: 850, maxM: 1280, color: '#38bdf8', body: '#e879f9', accent: '#fde047', desc: 'Pulses equalizer waves across its shimmering skin.' },
-  { id: 'lionfish', name: 'Striped Lionfish', emoji: '🐠', rarity: 'Uncommon', minM: 900, maxM: 1350, color: '#38bdf8', body: '#f87171', accent: '#fecaca', desc: 'Flashy fins from the shallow B-side reef.' },
-  { id: 'moray-eel', name: 'Electric Moray Eel', emoji: '🐍', rarity: 'Uncommon', minM: 1050, maxM: 1500, color: '#38bdf8', body: '#4ade80', accent: '#bef264', desc: 'Coils inside reef crevices humming low-end riffs.' },
-  { id: 'sea-turtle', name: 'Green Sea Turtle', emoji: '🐢', rarity: 'Uncommon', minM: 1150, maxM: 1600, color: '#38bdf8', body: '#34d399', accent: '#a7f3d0', desc: 'Cruising calmly through FM Twilight.' },
-  { id: 'sea-otter', name: 'Vinyl-Cracking Otter', emoji: '🦦', rarity: 'Uncommon', minM: 1250, maxM: 1700, color: '#38bdf8', body: '#b45309', accent: '#fde68a', desc: 'Floats on its back spinning pocket shells like 7-inch records.' },
-  { id: 'mahi-mahi', name: 'Golden Mahi-Mahi', emoji: '🐟', rarity: 'Uncommon', minM: 1400, maxM: 1850, color: '#38bdf8', body: '#2dd4bf', accent: '#fde047', desc: 'Fast swimmer with electric-gold scales.' },
-  { id: 'flying-fish', name: 'Glider Flying Fish', emoji: '🐟', rarity: 'Uncommon', minM: 1480, maxM: 1850, color: '#38bdf8', body: '#38bdf8', accent: '#e0f2fe', desc: 'Skims between FM Twilight and surface choruses.' },
+  // Uncommon (1,300m – 3,700m)
+  { id: 'parrotfish', name: 'Rainbow Parrotfish', emoji: '🐠', rarity: 'Uncommon', minM: 1300, maxM: 2040, color: '#38bdf8', body: '#2dd4bf', accent: '#f472b6', desc: 'Grazes coral grooves in vivid synth-pop hues.' },
+  { id: 'pufferfish', name: 'Spiny Pufferfish', emoji: '🐡', rarity: 'Uncommon', minM: 1300, maxM: 2100, color: '#38bdf8', body: '#facc15', accent: '#fef08a', desc: 'Puffs up whenever you try a Too Clever pick.' },
+  { id: 'cuttlefish', name: 'Flamboyant Cuttlefish', emoji: '🦑', rarity: 'Uncommon', minM: 1700, maxM: 2560, color: '#38bdf8', body: '#e879f9', accent: '#fde047', desc: 'Pulses equalizer waves across its shimmering skin.' },
+  { id: 'lionfish', name: 'Striped Lionfish', emoji: '🐠', rarity: 'Uncommon', minM: 1800, maxM: 2700, color: '#38bdf8', body: '#f87171', accent: '#fecaca', desc: 'Flashy fins from the shallow B-side reef.' },
+  { id: 'moray-eel', name: 'Electric Moray Eel', emoji: '🐍', rarity: 'Uncommon', minM: 2100, maxM: 3000, color: '#38bdf8', body: '#4ade80', accent: '#bef264', desc: 'Coils inside reef crevices humming low-end riffs.' },
+  { id: 'sea-turtle', name: 'Green Sea Turtle', emoji: '🐢', rarity: 'Uncommon', minM: 2300, maxM: 3200, color: '#38bdf8', body: '#34d399', accent: '#a7f3d0', desc: 'Cruising calmly through FM Twilight.' },
+  { id: 'sea-otter', name: 'Vinyl-Cracking Otter', emoji: '🦦', rarity: 'Uncommon', minM: 2500, maxM: 3400, color: '#38bdf8', body: '#b45309', accent: '#fde68a', desc: 'Floats on its back spinning pocket shells like 7-inch records.' },
+  { id: 'mahi-mahi', name: 'Golden Mahi-Mahi', emoji: '🐟', rarity: 'Uncommon', minM: 2800, maxM: 3700, color: '#38bdf8', body: '#2dd4bf', accent: '#fde047', desc: 'Fast swimmer with electric-gold scales.' },
+  { id: 'flying-fish', name: 'Glider Flying Fish', emoji: '🐟', rarity: 'Uncommon', minM: 2960, maxM: 3700, color: '#38bdf8', body: '#38bdf8', accent: '#e0f2fe', desc: 'Skims between FM Twilight and surface choruses.' },
 
-  // Rare (1700m – 3350m)
-  { id: 'swordfish', name: 'Cobalt Swordfish', emoji: '🗡️', rarity: 'Rare', minM: 1700, maxM: 2180, color: '#2dd4bf', body: '#0284c7', accent: '#bae6fd', desc: 'Slices through B-Side currents faster than a needle drop.' },
-  { id: 'bluefin-tuna', name: 'Giant Bluefin Tuna', emoji: '🐟', rarity: 'Rare', minM: 1700, maxM: 2250, color: '#2dd4bf', body: '#2563eb', accent: '#93c5fd', desc: 'A prized catch from open twilight waters.' },
-  { id: 'orca', name: 'Echo Orca', emoji: '🐋', rarity: 'Rare', minM: 1980, maxM: 2520, color: '#2dd4bf', body: '#1e293b', accent: '#f8fafc', desc: 'Hunts hidden tracks with razor-sharp sonar harmonies.' },
-  { id: 'hammerhead', name: 'Hammerhead Shark', emoji: '🦈', rarity: 'Rare', minM: 2050, maxM: 2650, color: '#2dd4bf', body: '#64748b', accent: '#bae6fd', desc: 'Senses hidden basslines from miles away.' },
-  { id: 'sawfish', name: 'Bass-Fret Sawfish', emoji: '🦈', rarity: 'Rare', minM: 2300, maxM: 2850, color: '#2dd4bf', body: '#0d9488', accent: '#99f6e4', desc: 'Carries a serrated fretboard rostrum across the reef floor.' },
-  { id: 'manta-ray', name: 'Shadow Manta Ray', emoji: '🛸', rarity: 'Rare', minM: 2400, maxM: 3000, color: '#2dd4bf', body: '#0ea5e9', accent: '#5eead4', desc: 'Glides silently across the B-Side Reef.' },
-  { id: 'horseshoe-crab', name: 'Fossil Horseshoe Crab', emoji: '🦀', rarity: 'Rare', minM: 2600, maxM: 3150, color: '#2dd4bf', body: '#92400e', accent: '#fcd34d', desc: 'Armored prehistoric collector still spinning original pressings.' },
-  { id: 'nautilus', name: 'Chambered Nautilus', emoji: '🐚', rarity: 'Rare', minM: 2750, maxM: 3350, color: '#2dd4bf', body: '#f59e0b', accent: '#fde68a', desc: 'An ancient spiral shell, much like a vinyl groove.' },
-  { id: 'sunfish', name: 'Ocean Sunfish', emoji: '🐟', rarity: 'Rare', minM: 2900, maxM: 3350, color: '#2dd4bf', body: '#64748b', accent: '#cbd5e1', desc: 'A colossal floating vinyl platter drifting through midwater.' },
+  // Rare (3,400m – 6,700m)
+  { id: 'swordfish', name: 'Cobalt Swordfish', emoji: '🗡️', rarity: 'Rare', minM: 3400, maxM: 4360, color: '#2dd4bf', body: '#0284c7', accent: '#bae6fd', desc: 'Slices through B-Side currents faster than a needle drop.' },
+  { id: 'bluefin-tuna', name: 'Giant Bluefin Tuna', emoji: '🐟', rarity: 'Rare', minM: 3400, maxM: 4500, color: '#2dd4bf', body: '#2563eb', accent: '#93c5fd', desc: 'A prized catch from open twilight waters.' },
+  { id: 'orca', name: 'Echo Orca', emoji: '🐋', rarity: 'Rare', minM: 3960, maxM: 5040, color: '#2dd4bf', body: '#1e293b', accent: '#f8fafc', desc: 'Hunts hidden tracks with razor-sharp sonar harmonies.' },
+  { id: 'hammerhead', name: 'Hammerhead Shark', emoji: '🦈', rarity: 'Rare', minM: 4100, maxM: 5300, color: '#2dd4bf', body: '#64748b', accent: '#bae6fd', desc: 'Senses hidden basslines from miles away.' },
+  { id: 'sawfish', name: 'Bass-Fret Sawfish', emoji: '🦈', rarity: 'Rare', minM: 4600, maxM: 5700, color: '#2dd4bf', body: '#0d9488', accent: '#99f6e4', desc: 'Carries a serrated fretboard rostrum across the reef floor.' },
+  { id: 'manta-ray', name: 'Shadow Manta Ray', emoji: '🛸', rarity: 'Rare', minM: 4800, maxM: 6000, color: '#2dd4bf', body: '#0ea5e9', accent: '#5eead4', desc: 'Glides silently across the B-Side Reef.' },
+  { id: 'horseshoe-crab', name: 'Fossil Horseshoe Crab', emoji: '🦀', rarity: 'Rare', minM: 5200, maxM: 6300, color: '#2dd4bf', body: '#92400e', accent: '#fcd34d', desc: 'Armored prehistoric collector still spinning original pressings.' },
+  { id: 'nautilus', name: 'Chambered Nautilus', emoji: '🐚', rarity: 'Rare', minM: 5500, maxM: 6700, color: '#2dd4bf', body: '#f59e0b', accent: '#fde68a', desc: 'An ancient spiral shell, much like a vinyl groove.' },
+  { id: 'sunfish', name: 'Ocean Sunfish', emoji: '🐟', rarity: 'Rare', minM: 5800, maxM: 6700, color: '#2dd4bf', body: '#64748b', accent: '#cbd5e1', desc: 'A colossal floating vinyl platter drifting through midwater.' },
 
-  // Epic (3100m – 4950m)
-  { id: 'narwhal', name: 'Deep-Tusk Narwhal', emoji: '🦄', rarity: 'Epic', minM: 3100, maxM: 3650, color: '#fb923c', body: '#475569', accent: '#fde047', desc: 'Tunes into sub-zero frequencies with its spiral ivory antenna.' },
-  { id: 'coelacanth', name: 'Ancient Coelacanth', emoji: '🦕', rarity: 'Epic', minM: 3100, maxM: 3750, color: '#fb923c', body: '#3b82f6', accent: '#a5f3fc', desc: 'A living fossil from forgotten vinyl pressings.' },
-  { id: 'frilled-shark', name: 'Midnight Frilled Shark', emoji: '🦈', rarity: 'Epic', minM: 3450, maxM: 4020, color: '#fb923c', body: '#7c2d12', accent: '#fdba74', desc: 'Serpentine relic with ruffled gills from forgotten LP sleeves.' },
-  { id: 'vampire-squid', name: 'Vampire Squid', emoji: '🦑', rarity: 'Epic', minM: 3500, maxM: 4150, color: '#fb923c', body: '#be123c', accent: '#fda4af', desc: 'Draped in velvet crimson in the midnight dark.' },
-  { id: 'dumbo-octopus', name: 'Velvet Dumbo Octopus', emoji: '🐙', rarity: 'Epic', minM: 3800, maxM: 4400, color: '#fb923c', body: '#fb7185', accent: '#fecdd3', desc: 'Flaps ear-like fins to downtempo beats in the Midnight Trench.' },
-  { id: 'oarfish', name: 'Giant Ribbon Oarfish', emoji: '🐉', rarity: 'Epic', minM: 3900, maxM: 4550, color: '#fb923c', body: '#e2e8f0', accent: '#f43f5e', desc: 'A shimmering silver sea serpent of deep cuts.' },
-  { id: 'gulper-eel', name: 'Pelican Gulper Eel', emoji: '🐍', rarity: 'Epic', minM: 4150, maxM: 4720, color: '#fb923c', body: '#312e81', accent: '#f472b6', desc: 'Unfurls a massive jaw like an oversized gramophone horn.' },
-  { id: 'goblin-shark', name: 'Deep Goblin Shark', emoji: '🦈', rarity: 'Epic', minM: 4300, maxM: 4950, color: '#fb923c', body: '#f472b6', accent: '#fbcfe8', desc: 'Rarely seen above the Midnight Trench.' },
-  { id: 'spider-crab', name: 'Giant Spider Crab', emoji: '🦀', rarity: 'Epic', minM: 4480, maxM: 4950, color: '#fb923c', body: '#ea580c', accent: '#fed7aa', desc: 'Long-limbed crate guardian stalking the twilight seafloor.' },
+  // Epic (6,200m – 9,900m)
+  { id: 'narwhal', name: 'Deep-Tusk Narwhal', emoji: '🦄', rarity: 'Epic', minM: 6200, maxM: 7300, color: '#fb923c', body: '#475569', accent: '#fde047', desc: 'Tunes into sub-zero frequencies with its spiral ivory antenna.' },
+  { id: 'coelacanth', name: 'Ancient Coelacanth', emoji: '🦕', rarity: 'Epic', minM: 6200, maxM: 7500, color: '#fb923c', body: '#3b82f6', accent: '#a5f3fc', desc: 'A living fossil from forgotten vinyl pressings.' },
+  { id: 'frilled-shark', name: 'Midnight Frilled Shark', emoji: '🦈', rarity: 'Epic', minM: 6900, maxM: 8040, color: '#fb923c', body: '#7c2d12', accent: '#fdba74', desc: 'Serpentine relic with ruffled gills from forgotten LP sleeves.' },
+  { id: 'vampire-squid', name: 'Vampire Squid', emoji: '🦑', rarity: 'Epic', minM: 7000, maxM: 8300, color: '#fb923c', body: '#be123c', accent: '#fda4af', desc: 'Draped in velvet crimson in the midnight dark.' },
+  { id: 'dumbo-octopus', name: 'Velvet Dumbo Octopus', emoji: '🐙', rarity: 'Epic', minM: 7600, maxM: 8800, color: '#fb923c', body: '#fb7185', accent: '#fecdd3', desc: 'Flaps ear-like fins to downtempo beats in the Midnight Trench.' },
+  { id: 'oarfish', name: 'Giant Ribbon Oarfish', emoji: '🐉', rarity: 'Epic', minM: 7800, maxM: 9100, color: '#fb923c', body: '#e2e8f0', accent: '#f43f5e', desc: 'A shimmering silver sea serpent of deep cuts.' },
+  { id: 'gulper-eel', name: 'Pelican Gulper Eel', emoji: '🐍', rarity: 'Epic', minM: 8300, maxM: 9440, color: '#fb923c', body: '#312e81', accent: '#f472b6', desc: 'Unfurls a massive jaw like an oversized gramophone horn.' },
+  { id: 'goblin-shark', name: 'Deep Goblin Shark', emoji: '🦈', rarity: 'Epic', minM: 8600, maxM: 9900, color: '#fb923c', body: '#f472b6', accent: '#fbcfe8', desc: 'Rarely seen above the Midnight Trench.' },
+  { id: 'spider-crab', name: 'Giant Spider Crab', emoji: '🦀', rarity: 'Epic', minM: 8960, maxM: 9900, color: '#fb923c', body: '#ea580c', accent: '#fed7aa', desc: 'Long-limbed crate guardian stalking the twilight seafloor.' },
 
-  // Legendary (4700m – 6050m)
-  { id: 'barreleye', name: 'Glass-Dome Barreleye', emoji: '👁️', rarity: 'Legendary', minM: 4700, maxM: 5200, color: '#e879f9', body: '#1e1b4b', accent: '#4ade80', desc: 'Peers upward through a crystal cockpit at distant starlight.' },
-  { id: 'anglerfish', name: 'Abyssal Anglerfish', emoji: '🏮', rarity: 'Legendary', minM: 4700, maxM: 5500, color: '#e879f9', body: '#4c1d95', accent: '#fde047', desc: 'Carries its own golden spotlight in pitch darkness.' },
-  { id: 'siphonophore', name: 'Neon Siphonophore', emoji: '✨', rarity: 'Legendary', minM: 4950, maxM: 5500, color: '#e879f9', body: '#c026d3', accent: '#38bdf8', desc: 'A glowing 100-foot chain of living bioluminescent synths.' },
-  { id: 'megamouth', name: 'Phantom Megamouth Shark', emoji: '🦈', rarity: 'Legendary', minM: 5200, maxM: 5750, color: '#e879f9', body: '#3b0764', accent: '#f0abfc', desc: 'Opens a luminous silver mouth to filter rare abyssal echoes.' },
-  { id: 'colossal-squid', name: 'Colossal Squid', emoji: '🦑', rarity: 'Legendary', minM: 5250, maxM: 6050, color: '#e879f9', body: '#9d174d', accent: '#f0abfc', desc: 'Titan of the abyssal soundwave trench.' },
-  { id: 'sea-angel', name: 'Abyssal Sea Angel', emoji: '🪽', rarity: 'Legendary', minM: 5450, maxM: 5950, color: '#e879f9', body: '#a855f7', accent: '#fef08a', desc: 'Translucent winged pteropod dancing through pitch-black water.' },
-  { id: 'dragonfish', name: 'Black Dragonfish', emoji: '🐉', rarity: 'Legendary', minM: 5650, maxM: 6050, color: '#e879f9', body: '#1e293b', accent: '#f43f5e', desc: 'Bares fang-like needles beneath a ruby-red cheek spotlight.' },
+  // Legendary (9,400m – 12,100m)
+  { id: 'barreleye', name: 'Glass-Dome Barreleye', emoji: '👁️', rarity: 'Legendary', minM: 9400, maxM: 10400, color: '#e879f9', body: '#1e1b4b', accent: '#4ade80', desc: 'Peers upward through a crystal cockpit at distant starlight.' },
+  { id: 'anglerfish', name: 'Abyssal Anglerfish', emoji: '🏮', rarity: 'Legendary', minM: 9400, maxM: 11000, color: '#e879f9', body: '#4c1d95', accent: '#fde047', desc: 'Carries its own golden spotlight in pitch darkness.' },
+  { id: 'siphonophore', name: 'Neon Siphonophore', emoji: '✨', rarity: 'Legendary', minM: 9900, maxM: 11000, color: '#e879f9', body: '#c026d3', accent: '#38bdf8', desc: 'A glowing 100-foot chain of living bioluminescent synths.' },
+  { id: 'megamouth', name: 'Phantom Megamouth Shark', emoji: '🦈', rarity: 'Legendary', minM: 10400, maxM: 11500, color: '#e879f9', body: '#3b0764', accent: '#f0abfc', desc: 'Opens a luminous silver mouth to filter rare abyssal echoes.' },
+  { id: 'colossal-squid', name: 'Colossal Squid', emoji: '🦑', rarity: 'Legendary', minM: 10500, maxM: 12100, color: '#e879f9', body: '#9d174d', accent: '#f0abfc', desc: 'Titan of the abyssal soundwave trench.' },
+  { id: 'sea-angel', name: 'Abyssal Sea Angel', emoji: '🪽', rarity: 'Legendary', minM: 10900, maxM: 11900, color: '#e879f9', body: '#a855f7', accent: '#fef08a', desc: 'Translucent winged pteropod dancing through pitch-black water.' },
+  { id: 'dragonfish', name: 'Black Dragonfish', emoji: '🐉', rarity: 'Legendary', minM: 11300, maxM: 12100, color: '#e879f9', body: '#1e293b', accent: '#f43f5e', desc: 'Bares fang-like needles beneath a ruby-red cheek spotlight.' },
 
-  // Mythic (5850m – 7000m)
-  { id: 'leviathan', name: 'Bioluminescent Leviathan', emoji: '🐋', rarity: 'Mythic', minM: 5850, maxM: 6550, color: '#fde047', body: '#6d28d9', accent: '#38bdf8', desc: 'Sings sub-bass hymns heard only by crate-digging legends.' },
-  { id: 'charybdis-ray', name: 'Astral Manta Charybdis', emoji: '🌌', rarity: 'Mythic', minM: 5850, maxM: 6350, color: '#fde047', body: '#4338ca', accent: '#fde047', desc: 'Wings painted in nebula gold that stir silent whirlpools.' },
-  { id: 'phoenix-jelly', name: 'Immortal Turritopsis', emoji: '🪼', rarity: 'Mythic', minM: 6050, maxM: 6550, color: '#fde047', body: '#f43f5e', accent: '#fde047', desc: 'Rewinds its own groove forever, outliving every era of music.' },
-  { id: 'megalodon-ghost', name: 'Spectral Megalodon', emoji: '🦈', rarity: 'Mythic', minM: 6250, maxM: 6750, color: '#fde047', body: '#0ea5e9', accent: '#fef08a', desc: 'Apex phantom of the 6,500m abyss, forged in pure sub-bass.' },
-  { id: 'golden-kraken', name: 'Golden Vinyl Kraken', emoji: '🐙', rarity: 'Mythic', minM: 6400, maxM: 7000, color: '#fde047', body: '#d97706', accent: '#fef08a', desc: 'Mythic guardian of the 7,000m Abyssal Crate!' },
-  { id: 'hydras-serpent', name: 'Abyssal Sea Hydra', emoji: '🐲', rarity: 'Mythic', minM: 6450, maxM: 6900, color: '#fde047', body: '#0f766e', accent: '#fde047', desc: 'Three-crowned deep-trench serpent guarding lost master tapes.' },
-  { id: 'cosmic-whale', name: 'Starlight Whale Shark', emoji: '🐳', rarity: 'Mythic', minM: 6650, maxM: 7000, color: '#fde047', body: '#1e1b4b', accent: '#fde047', desc: 'Carries a constellation of golden vinyl grooves across the 7,000m floor.' }
+  // Mythic (11,700m – 14,000m)
+  { id: 'leviathan', name: 'Bioluminescent Leviathan', emoji: '🐋', rarity: 'Mythic', minM: 11700, maxM: 13100, color: '#fde047', body: '#6d28d9', accent: '#38bdf8', desc: 'Sings sub-bass hymns heard only by crate-digging legends.' },
+  { id: 'charybdis-ray', name: 'Astral Manta Charybdis', emoji: '🌌', rarity: 'Mythic', minM: 11700, maxM: 12700, color: '#fde047', body: '#4338ca', accent: '#fde047', desc: 'Wings painted in nebula gold that stir silent whirlpools.' },
+  { id: 'phoenix-jelly', name: 'Immortal Turritopsis', emoji: '🪼', rarity: 'Mythic', minM: 12100, maxM: 13100, color: '#fde047', body: '#f43f5e', accent: '#fde047', desc: 'Rewinds its own groove forever, outliving every era of music.' },
+  { id: 'megalodon-ghost', name: 'Spectral Megalodon', emoji: '🦈', rarity: 'Mythic', minM: 12500, maxM: 13500, color: '#fde047', body: '#0ea5e9', accent: '#fef08a', desc: 'Apex phantom of the 13,000m abyss, forged in pure sub-bass.' },
+  { id: 'golden-kraken', name: 'Golden Vinyl Kraken', emoji: '🐙', rarity: 'Mythic', minM: 12800, maxM: 14000, color: '#fde047', body: '#d97706', accent: '#fef08a', desc: 'Mythic guardian of the 14,000m Abyssal Crate!' },
+  { id: 'hydras-serpent', name: 'Abyssal Sea Hydra', emoji: '🐲', rarity: 'Mythic', minM: 12900, maxM: 13800, color: '#fde047', body: '#0f766e', accent: '#fde047', desc: 'Three-crowned deep-trench serpent guarding lost master tapes.' },
+  { id: 'cosmic-whale', name: 'Starlight Whale Shark', emoji: '🐳', rarity: 'Mythic', minM: 13300, maxM: 14000, color: '#fde047', body: '#1e1b4b', accent: '#fde047', desc: 'Carries a constellation of golden vinyl grooves across the 14,000m floor.' }
 ];
 
 const RARITY_STYLES = {
@@ -142,7 +144,7 @@ const RARITY_STYLES = {
 };
 
 function pickCatchForDepth(depthMeters) {
-  const m = Math.max(0, Math.min(7000, depthMeters));
+  const m = Math.max(0, Math.min(MUSIC_MAX_METERS, depthMeters));
   const matching = CATCH_CATALOG.filter(f => m >= f.minM && m <= f.maxM);
   if (matching.length > 0) {
     return matching[Math.floor(Math.random() * matching.length)];

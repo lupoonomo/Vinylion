@@ -109,9 +109,7 @@ function renderDepthGauge(totalPts, currentStep, totalSteps) {
   const world = isWorldTheme();
   const tiers = getActiveTiers();
   const currentMeters = getResultsMeters(state.activeDive?.results || []);
-  const pct = world
-    ? Math.min(100, (currentMeters / getMaxMeters()) * 100)
-    : Math.min(100, (totalPts / 700) * 100);
+  const pct = Math.min(100, (currentMeters / getMaxMeters()) * 100);
   const zone = getActiveRankInfo(totalPts);
   const displayM = Math.round(state.diverAnim.displayDepth);
   return `
@@ -155,7 +153,7 @@ function renderHomeDaily() {
   const completed = getThemeCompleted()[today.id];
   const themeStats = getThemeStats();
   const resetText = formatResetCountdown(getMsUntilLocalMidnight());
-  state.targetDepthMeters = completed ? getCompletedMeters(completed) : (world ? 0 : 400);
+  state.targetDepthMeters = completed ? getCompletedMeters(completed) : (world ? 0 : 800);
 
   if (world) {
     return `
@@ -247,7 +245,7 @@ function renderHomeDaily() {
         <p class="mt-2 text-slate-300 text-xs sm:text-sm leading-relaxed max-w-xl">
           ${world
             ? 'Answer <strong class="text-white">7 Grade 1–12 general knowledge prompts</strong> in 25 seconds each. Grade 1 basics land down the block—dig for high-school honors &amp; rare trivia to throw your paper plane <strong class="text-amber-300 font-mono-num">9,100m</strong> past the Wonders of the World.'
-            : '<strong class="text-white">7 prompts</strong>, 25 seconds on the clock. Skip the obvious hits—drop rare gems to dive all the way to <strong class="text-sky-300 font-mono-num">7,000m</strong>!'}
+            : `<strong class="text-white">7 prompts</strong>, 25 seconds on the clock. Skip the obvious hits—drop rare gems to dive all the way to <strong class="text-sky-300 font-mono-num">${getMaxMeters('music').toLocaleString()}m</strong>!`}
         </p>
 
         <div class="mt-3.5 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5">
@@ -296,7 +294,7 @@ function renderUnlimitedView() {
   const world = isWorldTheme();
   const prompts = getActivePrompts();
   const deck = getThemeUnlimitedDeck();
-  state.targetDepthMeters = world ? 0 : 900;
+  state.targetDepthMeters = world ? 0 : 1800;
   return `
     <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
@@ -328,7 +326,7 @@ function renderUnlimitedView() {
 
 function renderPacksView() {
   const world = isWorldTheme();
-  state.targetDepthMeters = world ? 0 : 1800;
+  state.targetDepthMeters = world ? 0 : 3600;
   const packs = getActivePacks();
   const baseGroups = world ? ['Grade Level', 'Subject'] : ['Genre-Based', 'Era-Based', 'Video Game', 'Classic'];
   const groups = ['All', ...baseGroups];
@@ -397,7 +395,7 @@ function renderPacksView() {
 
 function renderArchiveView() {
   const world = isWorldTheme();
-  state.targetDepthMeters = world ? 0 : 2400;
+  state.targetDepthMeters = world ? 0 : 4800;
   const archive = getActiveDailyArchive(7);
   const completedMap = getThemeCompleted();
   return `
@@ -895,7 +893,7 @@ function renderAnswerExplorer(promptObj, userCanonical, oppCanonical = null) {
 
 function renderMultiplayerView() {
   const world = isWorldTheme();
-  state.targetDepthMeters = world ? 0 : 600;
+  state.targetDepthMeters = world ? 0 : 1200;
   const room = state.mp.room;
   const packs = getActivePacks();
   const prompts = getActivePrompts();
@@ -1597,11 +1595,11 @@ function openHowToModal() {
       Every dive gives you <strong>7 music prompts</strong> with <strong>25 seconds</strong> per prompt. Type any valid song, artist, instrument, genre, album, or term—but don't go for the obvious answer!
     </p>
     <ul class="mt-4 space-y-2 text-sm text-slate-300">
-      <li class="flex items-center gap-2">${getTierIcon(10, 'w-4 h-4')}<span><strong>Top 40 (10 pts):</strong> Famous mainstream picks keep you at the surface.</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(15, 'w-4 h-4')}<span><strong>Too Clever (15 pts):</strong> The sneaky "obscure" answer everyone tries!</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(60, 'w-4 h-4')}<span><strong>Chart Climber (30 pts) &amp; B-Side (60 pts):</strong> Deeper picks sink you further.</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(85, 'w-4 h-4')}<span><strong>Deep Cut (85 pts):</strong> True crate-digger knowledge.</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(100, 'w-4 h-4')}<span><strong>One in a Vinylion (100 pts):</strong> The rarest, most satisfying hidden gems (+1,000m!).</span></li>
+      <li class="flex items-center gap-2">${getTierIcon(10, 'w-4 h-4')}<span><strong>Top 40 (10 pts):</strong> Famous mainstream picks (+${TIERS[10].meters.toLocaleString()}m).</span></li>
+      <li class="flex items-center gap-2">${getTierIcon(15, 'w-4 h-4')}<span><strong>Too Clever (15 pts):</strong> The sneaky "obscure" answer everyone tries (+${TIERS[15].meters.toLocaleString()}m!).</span></li>
+      <li class="flex items-center gap-2">${getTierIcon(60, 'w-4 h-4')}<span><strong>Chart Climber (30 pts, +${TIERS[30].meters.toLocaleString()}m) &amp; B-Side (60 pts, +${TIERS[60].meters.toLocaleString()}m):</strong> Deeper picks sink you further.</span></li>
+      <li class="flex items-center gap-2">${getTierIcon(85, 'w-4 h-4')}<span><strong>Deep Cut (85 pts):</strong> True crate-digger knowledge (+${TIERS[85].meters.toLocaleString()}m!).</span></li>
+      <li class="flex items-center gap-2">${getTierIcon(100, 'w-4 h-4')}<span><strong>One in a Vinylion (100 pts):</strong> The rarest, most satisfying hidden gems (+${TIERS[100].meters.toLocaleString()}m!).</span></li>
     </ul>
     <p class="mt-4 text-xs text-slate-400">
       Minor spelling typos, missing punctuation, and alternate titles are automatically recognized. After your dive, tap any prompt to explore every accepted answer!

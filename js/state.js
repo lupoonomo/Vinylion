@@ -117,7 +117,7 @@ const THEME_CONFIG = {
     dailyPrompts: DAILY_PROMPTS,
     packs: PACKS,
     tiers: TIERS,
-    maxMeters: 7000,
+    maxMeters: typeof MUSIC_MAX_METERS === 'number' ? MUSIC_MAX_METERS : 14000,
     getRankInfo,
     catchCatalog: CATCH_CATALOG,
     pickCatch: pickCatchForDepth,
@@ -174,7 +174,8 @@ function getActiveDailyDiveForDate(dt, isToday = false, theme = state.settings.t
 
 function getRoundMeters(pts, theme = state.settings.theme) {
   const tier = getActiveTiers(theme)[pts];
-  return (tier && typeof tier.meters === 'number') ? tier.meters : pts * 10;
+  if (tier && typeof tier.meters === 'number') return tier.meters;
+  return Math.round((pts / 700) * getMaxMeters(theme));
 }
 
 function getResultsMeters(results) {
@@ -186,7 +187,7 @@ function getCompletedMeters(comp) {
   if (!comp) return 0;
   if (typeof comp.meters === 'number') return comp.meters;
   if (Array.isArray(comp.results)) return getResultsMeters(comp.results);
-  return (comp.score || 0) * 10;
+  return Math.round(((comp.score || 0) / 700) * getMaxMeters());
 }
 
 function getBestMeters(themeStats) {
