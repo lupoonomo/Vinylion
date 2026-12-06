@@ -133,7 +133,7 @@ function renderHomeDaily() {
 
   if (world) {
     return `
-      <div id="worldSkyWelcome" class="min-h-[68dvh] flex flex-col items-center justify-center text-center px-4 transition-all duration-500">
+      <div id="worldSkyWelcome" class="flex-1 min-h-0 flex flex-col items-center justify-center text-center px-4 transition-all duration-500">
         <h1 class="font-display text-4xl sm:text-6xl font-extrabold tracking-tight text-white drop-shadow-[0_6px_26px_rgba(15,23,42,0.52)]">
           Welcome to Atlasion
         </h1>
@@ -146,10 +146,11 @@ function renderHomeDaily() {
   }
 
   return `
+    <div class="flex-1 min-h-0 flex flex-col overflow-y-auto py-1">
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
-    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} pointer-events-none"></div>
+    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
     <!-- Hero Card -->
-    <section class="max-w-2xl mx-auto glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden mb-6 sm:mb-8">
+    <section class="max-w-2xl w-full mx-auto glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
         <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-2.5">
           <span class="w-1.5 h-1.5 rounded-full ${world ? 'bg-amber-400' : 'bg-fuchsia-400'} animate-pulse"></span>
           <span>${world ? `Daily Flight #${today.number}` : `Daily Dive #${today.number}`}</span>
@@ -207,6 +208,7 @@ function renderHomeDaily() {
         </div>
       </div>
     </section>
+    </div>
   `;
 }
 
@@ -216,7 +218,7 @@ function renderUnlimitedView() {
   const deck = getThemeUnlimitedDeck();
   state.targetDepthMeters = world ? 0 : 900;
   return `
-    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} pointer-events-none"></div>
+    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
     <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center pop-in mb-6 sm:mb-8">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
@@ -252,7 +254,7 @@ function renderPacksView() {
   const visibleGroups = state.packFilter === 'All' ? baseGroups : [state.packFilter];
 
   return `
-    <div class="pop-in space-y-6">
+    <div class="flex-1 min-h-0 overflow-y-auto pop-in space-y-4 pr-1">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white">${world ? 'Grade 1–12 Subjects &amp; Packs' : 'Music Packs &amp; Modes'}</h1>
@@ -369,16 +371,16 @@ function renderPlaying() {
   const opp = mpRoom?.opponent || null;
 
   return `
-    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-3 sm:gap-4 mb-4 sm:mb-6">
-      <div class="w-full">
+    <div class="flex-1 min-h-0 max-w-xl w-full mx-auto flex flex-col justify-between gap-2 sm:gap-3">
+      <div class="shrink-0 w-full">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
 
       <!-- Open Full-Screen Scenic Window Spacer (keeps character, plane & landmarks visible!) -->
-      <div class="flex-1 ${world ? 'min-h-[160px] sm:min-h-[205px]' : 'min-h-[76px] sm:min-h-[180px]'} pointer-events-none"></div>
+      <div class="flex-1 min-h-0 pointer-events-none"></div>
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
-      <div id="promptCard" class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
+      <div id="promptCard" class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
         <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${promptObj.pack}</span>
@@ -585,18 +587,18 @@ function renderRoundReveal() {
   const gems = promptObj.answers.filter(a => a[1] === 100).map(a => a[0]);
 
   return `
-    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-3 sm:gap-4 mb-4 sm:mb-6">
-      <div class="w-full">
+    <div class="flex-1 min-h-0 max-w-xl w-full mx-auto flex flex-col justify-between gap-2 sm:gap-3">
+      <div class="shrink-0 w-full">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
 
       <!-- Center-Screen Stylized Rarity Splash over the Live Scene! -->
-      <div class="flex-1 ${world ? 'min-h-[160px] sm:min-h-[205px] items-end pb-1 sm:pb-2' : 'min-h-[112px] sm:min-h-[200px] items-center'} flex justify-center pointer-events-none">
+      <div class="flex-1 min-h-0 ${world ? 'items-end pb-1 sm:pb-2' : 'items-center'} flex justify-center pointer-events-none">
         ${renderCenterRarityBanner(last, tier)}
       </div>
 
       <!-- Stylized Floating Result Pop-Up -->
-      <div class="glass-panel rounded-2xl sm:rounded-3xl p-4 ${world ? 'sm:p-6' : 'sm:p-7'} text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in ${
+      <div class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in ${
         last.pts === 0 ? 'fail-shake' : last.pts === 100 ? 'legendary-glow' : last.pts >= 60 ? 'success-glow' : ''
       }">
         <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 relative z-10">
@@ -659,9 +661,9 @@ function renderRecap() {
   const iconStrip = dive.results.map(r => `<span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shadow-md ${tiers[r.pts].css}">${getTierIcon(r.pts, 'w-4 h-4 sm:w-5 sm:h-5')}</span>`).join('');
 
   return `
-    <div class="max-w-2xl mx-auto space-y-5 pop-in">
-      <!-- Open Panoramic Top Spacer for Full-Screen Reveal -->
-      <div class="${world ? 'h-[calc(43dvh-6rem)] sm:h-[calc(42dvh-4.5rem)] min-h-[152px]' : 'h-40 sm:h-64'} flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
+    <div class="flex-1 min-h-0 overflow-y-auto max-w-2xl w-full mx-auto space-y-3 pop-in pr-1">
+      <!-- Top Status Pill -->
+      <div class="flex items-start justify-center pt-1 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
           <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
           <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `${world ? 'SOUVENIR' : 'CAUGHT'}: ${dive.caughtFish.rarity.toUpperCase()}!` : (world ? 'FLIGHT COMPLETE' : 'DIVE COMPLETE')}</span>
@@ -813,8 +815,9 @@ function renderMultiplayerView() {
 
   if (!room) {
     return `
-      <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] pointer-events-none"></div>
-      <div class="max-w-2xl mx-auto space-y-4 pop-in mb-8">
+      <div class="flex-1 min-h-0 overflow-y-auto py-1">
+      <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
+      <div class="max-w-2xl mx-auto space-y-4 pop-in">
         <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/30">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -891,6 +894,7 @@ function renderMultiplayerView() {
           </div>
         </section>
       </div>
+      </div>
     `;
   }
 
@@ -902,7 +906,7 @@ function renderMultiplayerView() {
   const alreadyShowingSameRoom = Boolean(document.getElementById('mpLobbyCodeText')?.textContent === room.code);
 
   return `
-    <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] pointer-events-none"></div>
+    <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
     <div class="max-w-xl mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-8">
       <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
         <div>
@@ -1378,17 +1382,17 @@ function openSouvenirRevealModal(caught, opts = {}) {
       </div>
 
       <!-- Hero Showcase Stage with Rays, Rings & Sparkles -->
-      <div class="relative mx-auto mt-4 w-56 h-56 sm:w-64 sm:h-64 flex items-center justify-center">
+      <div class="relative mx-auto mt-2 w-40 h-40 sm:w-44 sm:h-44 flex items-center justify-center">
         <!-- Soft radial glow -->
-        <div class="absolute inset-4 rounded-full blur-2xl opacity-55 pointer-events-none" style="background: radial-gradient(circle, ${accent} 0%, transparent 70%)"></div>
+        <div class="absolute inset-3 rounded-full blur-2xl opacity-55 pointer-events-none" style="background: radial-gradient(circle, ${accent} 0%, transparent 70%)"></div>
 
         <!-- Rotating conic light rays -->
-        <div class="souvenir-rays absolute left-1/2 top-1/2 w-60 h-60 sm:w-64 sm:h-64 rounded-full pointer-events-none opacity-45"
+        <div class="souvenir-rays absolute left-1/2 top-1/2 w-44 h-44 sm:w-48 sm:h-48 rounded-full pointer-events-none opacity-45"
           style="background: repeating-conic-gradient(from 0deg, ${accent}33 0deg 14deg, transparent 14deg 36deg); -webkit-mask-image: radial-gradient(circle, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 70%); mask-image: radial-gradient(circle, rgba(0,0,0,1) 25%, rgba(0,0,0,0) 70%);"></div>
 
         <!-- Expanding halo rings -->
-        <div class="souvenir-ring absolute left-1/2 top-1/2 w-32 h-32 rounded-full border-2 pointer-events-none" style="border-color:${accent}88"></div>
-        <div class="souvenir-ring absolute left-1/2 top-1/2 w-32 h-32 rounded-full border pointer-events-none" style="border-color:#fde04788; animation-delay: 0.85s;"></div>
+        <div class="souvenir-ring absolute left-1/2 top-1/2 w-28 h-28 rounded-full border-2 pointer-events-none" style="border-color:${accent}88"></div>
+        <div class="souvenir-ring absolute left-1/2 top-1/2 w-28 h-28 rounded-full border pointer-events-none" style="border-color:#fde04788; animation-delay: 0.85s;"></div>
 
         <!-- Floating sparkles -->
         ${sparkles.map(sp => `
@@ -1397,10 +1401,10 @@ function openSouvenirRevealModal(caught, opts = {}) {
         `).join('')}
 
         <!-- Center circular pedestal + big SVG illustration -->
-        <div class="souvenir-pop relative z-10 w-40 h-40 sm:w-44 sm:h-44 rounded-full bg-slate-950/85 border-2 flex items-center justify-center p-4 shadow-2xl"
+        <div class="souvenir-pop relative z-10 w-32 h-32 rounded-full bg-slate-950/85 border-2 flex items-center justify-center p-3 shadow-2xl"
           style="border-color:${accent}99; box-shadow: 0 0 42px ${accent}55, inset 0 0 28px ${accent}22;">
           <div class="souvenir-float flex items-center justify-center">
-            ${getActiveCatchSVG(caught, 'w-28 h-28 sm:w-32 sm:h-32 drop-shadow-[0_10px_18px_rgba(2,6,23,0.75)]')}
+            ${getActiveCatchSVG(caught, 'w-20 h-20 sm:w-24 sm:h-24 drop-shadow-[0_10px_18px_rgba(2,6,23,0.75)]')}
           </div>
         </div>
       </div>
@@ -1412,33 +1416,33 @@ function openSouvenirRevealModal(caught, opts = {}) {
         </span>
       </div>
 
-      <h2 class="mt-2.5 font-display text-2xl sm:text-3xl font-extrabold tracking-tight ${
+      <h2 class="mt-1.5 font-display text-xl sm:text-2xl font-extrabold tracking-tight ${
         isHighTier ? 'holo-text bg-gradient-to-r from-amber-200 via-white to-sky-300 bg-clip-text text-transparent' : 'text-white'
       }">
         ${caught.name}
       </h2>
 
-      <p class="mt-2 text-sm text-slate-300 max-w-sm mx-auto leading-relaxed">
+      <p class="mt-1 text-xs sm:text-sm text-slate-300 max-w-sm mx-auto leading-snug">
         ${caught.desc}
       </p>
 
       <!-- Distance & Collection Stats -->
-      <div class="mt-4 grid grid-cols-3 gap-2 max-w-sm mx-auto text-center">
-        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+      <div class="mt-3 grid grid-cols-3 gap-2 max-w-sm mx-auto text-center">
+        <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
           <div class="font-mono-num text-sm font-bold text-sky-300">${meters.toLocaleString()}m</div>
           <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">${world ? 'Flight' : 'Depth'}</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+        <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
           <div class="font-mono-num text-sm font-bold text-amber-300">${collectedTotal} / ${catalog.length}</div>
           <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">${world ? 'Wonders' : 'Species'}</div>
         </div>
-        <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-800">
+        <div class="p-2 rounded-xl bg-slate-900/80 border border-slate-800">
           <div class="font-mono-num text-sm font-bold text-emerald-300">×${countOwned}</div>
           <div class="text-[10px] uppercase tracking-wider text-slate-400 mt-0.5">Found</div>
         </div>
       </div>
 
-      <button id="souvenirCollectBtn" type="button" class="mt-5 w-full py-3.5 rounded-xl font-bold text-sm sm:text-base btn-neon text-slate-950 tracking-wide">
+      <button id="souvenirCollectBtn" type="button" class="mt-3.5 w-full py-2.5 sm:py-3 rounded-xl font-bold text-sm sm:text-base btn-neon text-slate-950 tracking-wide">
         ${world ? 'Claim Souvenir & View Scorecard' : 'Keep Catch & View Scorecard'}
       </button>
     </div>
