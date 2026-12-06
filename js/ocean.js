@@ -1089,13 +1089,25 @@ function getOceanPalette(depthM) {
 }
 
 function drawAnglerHead(c) {
+  // Face
   c.fillStyle = '#fde68a';
   c.beginPath();
   c.arc(0, 0, 8, 0, Math.PI * 2);
   c.fill();
+  // Rosy cheek
+  c.fillStyle = 'rgba(248, 113, 113, 0.45)';
+  c.beginPath();
+  c.arc(2.2, 2.2, 1.8, 0, Math.PI * 2);
+  c.fill();
+  // Eye
   c.fillStyle = '#0f172a';
   c.beginPath();
   c.arc(3.5, -0.5, 1.3, 0, Math.PI * 2);
+  c.fill();
+  // Cozy Santa beard
+  c.fillStyle = '#f8fafc';
+  c.beginPath();
+  c.arc(1.5, 4.2, 5.2, 0.15, Math.PI - 0.15);
   c.fill();
   // Headphones
   c.strokeStyle = '#e2e8f0';
@@ -1103,19 +1115,115 @@ function drawAnglerHead(c) {
   c.beginPath();
   c.arc(0, -1, 9, Math.PI * 1.1, Math.PI * 1.9);
   c.stroke();
-  c.fillStyle = '#f472b6';
+  c.fillStyle = '#16a34a';
   c.beginPath();
   c.roundRect(-10, -3, 3.5, 6.5, 1.5);
   c.roundRect(6.5, -3, 3.5, 6.5, 1.5);
   c.fill();
-  // Bucket hat
-  c.fillStyle = '#0ea5e9';
+  // Santa hat cone
+  c.fillStyle = '#dc2626';
   c.beginPath();
-  c.ellipse(0, -6.5, 12, 3, 0, 0, Math.PI * 2);
+  c.moveTo(-8, -5.5);
+  c.quadraticCurveTo(-2, -17, 7, -14);
+  c.quadraticCurveTo(3, -10, 8, -5.5);
+  c.closePath();
   c.fill();
+  // Fluffy white hat brim
+  c.fillStyle = '#f8fafc';
   c.beginPath();
-  c.arc(0, -7, 7.5, Math.PI, 0);
+  c.roundRect(-9.2, -7.8, 18.4, 3.6, 1.8);
   c.fill();
+  // White pom-pom
+  c.fillStyle = '#ffffff';
+  c.beginPath();
+  c.arc(7.8, -13.5, 2.6, 0, Math.PI * 2);
+  c.fill();
+}
+
+function drawGiftBox(c, x, y, w, h, boxColor, ribbonColor) {
+  c.fillStyle = boxColor;
+  c.beginPath();
+  c.roundRect(x, y, w, h, 1.5);
+  c.fill();
+  // Vertical & horizontal ribbon
+  c.fillStyle = ribbonColor;
+  c.fillRect(x + w * 0.5 - 1, y, 2, h);
+  c.fillRect(x, y + h * 0.45 - 0.8, w, 1.6);
+  // Bow loops
+  c.strokeStyle = ribbonColor;
+  c.lineWidth = 1.2;
+  c.beginPath();
+  c.arc(x + w * 0.5 - 1.8, y - 1, 1.6, 0, Math.PI * 2);
+  c.arc(x + w * 0.5 + 1.8, y - 1, 1.6, 0, Math.PI * 2);
+  c.stroke();
+}
+
+function drawCandyCaneRod(c, pathFn) {
+  c.save();
+  c.lineCap = 'round';
+  c.lineWidth = 2.6;
+  c.strokeStyle = '#f8fafc';
+  c.beginPath();
+  pathFn();
+  c.stroke();
+
+  c.strokeStyle = '#ef4444';
+  c.lineWidth = 2.6;
+  c.setLineDash([4.5, 4.5]);
+  c.beginPath();
+  pathFn();
+  c.stroke();
+  c.setLineDash([]);
+  c.restore();
+}
+
+function drawBoatChristmasDecor(c, ts, isIdleOnBoat) {
+  // Stacked Christmas gifts at the stern
+  drawGiftBox(c, -30, -12, 9.5, 8, '#dc2626', '#fbbf24');
+  drawGiftBox(c, -21, -10.5, 8, 6.5, '#16a34a', '#f8fafc');
+  drawGiftBox(c, -27.5, -18, 7, 6, '#0284c7', '#fbbf24');
+
+  // Small gift near the bow when actively fishing (radio sits there when idle)
+  if (!isIdleOnBoat) {
+    drawGiftBox(c, 21, -11, 8.5, 7, '#dc2626', '#f8fafc');
+    // Mini festive pine tree on the bow
+    c.fillStyle = '#15803d';
+    c.beginPath();
+    c.moveTo(14.5, -4);
+    c.lineTo(18.5, -15);
+    c.lineTo(22.5, -4);
+    c.closePath();
+    c.fill();
+    c.fillStyle = '#fbbf24';
+    c.beginPath();
+    c.arc(18.5, -15.8, 1.5, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Twinkling fairy lights draped along the hull
+  const bulbColors = ['#ef4444', '#fbbf24', '#22c55e', '#38bdf8'];
+  c.strokeStyle = 'rgba(203, 213, 225, 0.55)';
+  c.lineWidth = 0.9;
+  c.beginPath();
+  c.moveTo(-31, -2);
+  c.quadraticCurveTo(-15, 3, 0, -1);
+  c.quadraticCurveTo(16, 3, 33, -2);
+  c.stroke();
+
+  for (let i = 0; i < 7; i++) {
+    const t = i / 6;
+    const lx = -29 + t * 58;
+    const ly = Math.sin(t * Math.PI * 2) * 1.8 - 0.5;
+    const twinkle = state.settings.reducedMotion
+      ? 0.9
+      : 0.55 + 0.45 * Math.sin((ts || 0) * 0.006 + i * 1.4);
+    c.fillStyle = bulbColors[i % bulbColors.length];
+    c.globalAlpha = twinkle;
+    c.beginPath();
+    c.arc(lx, ly, 1.6, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.globalAlpha = 1;
 }
 
 function drawCreatureSilhouette(c, cr, ts, depthRatio) {
@@ -2214,29 +2322,32 @@ function drawOcean(ts) {
   let rodTipX = diverX;
   let rodTipY = -12;
 
+  const boatScale = 1.38;
+
   if (waterlineY > -75 && waterlineY < h + 65) {
     c.save();
     c.translate(boatX, boatWaveY);
     c.rotate(boatRock);
-    c.scale(1.15, 1.15);
+    c.scale(boatScale, boatScale);
 
     c.fillStyle = '#92400e';
     c.strokeStyle = '#f59e0b';
     c.lineWidth = 1.4;
     c.beginPath();
-    c.moveTo(-34, -4);
-    c.lineTo(36, -4);
-    c.quadraticCurveTo(30, 13, 14, 14);
-    c.lineTo(-18, 14);
-    c.quadraticCurveTo(-30, 12, -34, -4);
+    c.moveTo(-36, -4);
+    c.lineTo(38, -4);
+    c.quadraticCurveTo(32, 13.5, 15, 14.5);
+    c.lineTo(-20, 14.5);
+    c.quadraticCurveTo(-32, 12.5, -36, -4);
     c.closePath();
     c.fill();
     c.stroke();
 
     c.fillStyle = '#38bdf8';
-    c.fillRect(-26, 0, 54, 3);
+    c.fillRect(-27, 0, 56, 3);
 
     const isIdleOnBoat = state.phase === 'home';
+    drawBoatChristmasDecor(c, ts, isIdleOnBoat);
 
     if (isIdleOnBoat) {
       const now = ts || 0;
@@ -2244,21 +2355,27 @@ function drawOcean(ts) {
       const headBob = beat * 1.6;
       const speakerPulse = state.settings.reducedMotion ? 0 : Math.abs(beat) * 0.65;
 
-      // Stowed fishing rod leaning peacefully at the stern
-      c.strokeStyle = '#cbd5e1';
-      c.lineWidth = 2.2;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(-14, -4);
-      c.lineTo(-32, -33);
-      c.stroke();
+      // Stowed candy-cane fishing rod leaning peacefully at the stern
+      drawCandyCaneRod(c, () => {
+        c.moveTo(-14, -4);
+        c.lineTo(-32, -33);
+      });
+      // Festive gold & holly reel + tip ornament
       c.fillStyle = '#fbbf24';
       c.beginPath();
-      c.arc(-18, -10.5, 2.8, 0, Math.PI * 2);
+      c.arc(-18, -10.5, 3, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#16a34a';
+      c.beginPath();
+      c.arc(-18, -10.5, 1.3, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#fbbf24';
+      c.beginPath();
+      c.arc(-32, -33, 2, 0, Math.PI * 2);
       c.fill();
 
       // Seated legs resting along the boat bench
-      c.strokeStyle = '#334155';
+      c.strokeStyle = '#991b1b';
       c.lineWidth = 5;
       c.lineCap = 'round';
       c.lineJoin = 'round';
@@ -2268,21 +2385,35 @@ function drawOcean(ts) {
       c.lineTo(7, -1.5);
       c.stroke();
 
-      // Seated Angler Character bobbing gently to the radio
-      c.fillStyle = '#6366f1';
+      // Seated Santa-suited Angler bobbing gently to the radio
+      const torsoY = -20 + headBob * 0.35;
+      c.fillStyle = '#dc2626';
       c.beginPath();
-      c.roundRect(-14, -20 + headBob * 0.35, 16, 17, 6);
+      c.roundRect(-14, torsoY, 16, 17, 6);
       c.fill();
+      // White fur coat trim & belt with gold buckle
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.roundRect(-14, torsoY + 13.5, 16, 3.5, 1.8);
+      c.fill();
+      c.fillStyle = '#0f172a';
+      c.fillRect(-14, torsoY + 9, 16, 2.8);
+      c.fillStyle = '#fbbf24';
+      c.fillRect(-7.5, torsoY + 8.6, 3.6, 3.6);
 
-      // Relaxed arm resting toward the radio
-      c.strokeStyle = '#818cf8';
+      // Relaxed red sleeve + white cuff resting toward the radio
+      c.strokeStyle = '#ef4444';
       c.lineWidth = 3.8;
       c.beginPath();
       c.moveTo(-3, -14 + headBob * 0.35);
       c.lineTo(6.5, -9);
       c.stroke();
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.arc(6.5, -9, 2.2, 0, Math.PI * 2);
+      c.fill();
 
-      // Head, Headphones & Bucket Hat
+      // Head, Headphones & Santa Hat
       c.save();
       c.translate(-5, -27 + headBob);
       c.rotate(beat * 0.06);
@@ -2360,42 +2491,63 @@ function drawOcean(ts) {
         }
       }
 
-      rodTipX = boatX - 32 * 1.15;
-      rodTipY = boatWaveY - 33 * 1.15;
+      rodTipX = boatX - 32 * boatScale;
+      rodTipY = boatWaveY - 33 * boatScale;
     } else {
-      // Active Fishing Pose
-      c.fillStyle = '#6366f1';
+      // Active Fishing Pose (Santa Suit)
+      c.fillStyle = '#dc2626';
       c.beginPath();
       c.roundRect(-10, -24, 18, 20, 6);
       c.fill();
+      // White fur hem & black belt + gold buckle
+      c.fillStyle = '#f8fafc';
+      c.beginPath();
+      c.roundRect(-10, -7.5, 18, 3.5, 1.8);
+      c.fill();
+      c.fillStyle = '#0f172a';
+      c.fillRect(-10, -13, 18, 3);
+      c.fillStyle = '#fbbf24';
+      c.fillRect(-2.5, -13.5, 4, 4);
+
       c.save();
       c.translate(0, -31);
       drawAnglerHead(c);
       c.restore();
 
-      // Arm & Arched Fishing Rod
-      c.strokeStyle = '#818cf8';
+      // Red sleeve + white fur cuff & Arched Candy-Cane Fishing Rod
+      c.strokeStyle = '#ef4444';
       c.lineWidth = 4;
       c.lineCap = 'round';
       c.beginPath();
       c.moveTo(4, -18);
       c.lineTo(18, -22);
       c.stroke();
-
-      const bend = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
-      c.strokeStyle = '#e2e8f0';
-      c.lineWidth = 2.4;
+      c.fillStyle = '#f8fafc';
       c.beginPath();
-      c.moveTo(15, -21);
-      c.quadraticCurveTo(36, -42 - (bend * 0.2), 48, -32 + bend);
-      c.stroke();
-      c.fillStyle = '#fbbf24';
-      c.beginPath();
-      c.arc(21, -24, 3.2, 0, Math.PI * 2);
+      c.arc(17.5, -21.8, 2.3, 0, Math.PI * 2);
       c.fill();
 
-      const localTipX = 48 * 1.15;
-      const localTipY = (-32 + bend) * 1.15;
+      const bend = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
+      drawCandyCaneRod(c, () => {
+        c.moveTo(15, -21);
+        c.quadraticCurveTo(36, -42 - (bend * 0.2), 48, -32 + bend);
+      });
+      // Festive gold & green ornament reel + golden tip bell
+      c.fillStyle = '#fbbf24';
+      c.beginPath();
+      c.arc(21, -24, 3.4, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#16a34a';
+      c.beginPath();
+      c.arc(21, -24, 1.5, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = '#fbbf24';
+      c.beginPath();
+      c.arc(48, -32 + bend, 2.2, 0, Math.PI * 2);
+      c.fill();
+
+      const localTipX = 48 * boatScale;
+      const localTipY = (-32 + bend) * boatScale;
       rodTipX = boatX + localTipX * Math.cos(boatRock) - localTipY * Math.sin(boatRock);
       rodTipY = boatWaveY + localTipX * Math.sin(boatRock) + localTipY * Math.cos(boatRock);
     }
