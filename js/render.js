@@ -146,11 +146,11 @@ function renderHomeDaily() {
   }
 
   return `
-    <div class="flex-1 min-h-0 flex flex-col overflow-y-auto py-1">
+    <div class="flex-1 min-h-0 w-full flex flex-col overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
     <!-- Hero Card -->
-    <section class="max-w-2xl w-full mx-auto glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
+    <section class="max-w-2xl w-full min-w-0 mx-auto glass-panel vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
         <div class="inline-flex items-center flex-wrap gap-2 px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/35 text-sky-300 font-mono-num text-[11px] font-bold tracking-wider uppercase mb-2.5">
           <span class="w-1.5 h-1.5 rounded-full ${world ? 'bg-amber-400' : 'bg-fuchsia-400'} animate-pulse"></span>
           <span>${world ? `Daily Flight #${today.number}` : `Daily Dive #${today.number}`}</span>
@@ -218,8 +218,9 @@ function renderUnlimitedView() {
   const deck = getThemeUnlimitedDeck();
   state.targetDepthMeters = world ? 0 : 900;
   return `
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
-    <div class="max-w-2xl mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center pop-in mb-6 sm:mb-8">
+    <div class="max-w-2xl w-full min-w-0 mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center pop-in mb-4 sm:mb-8">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
       </div>
@@ -241,6 +242,7 @@ function renderUnlimitedView() {
         Timer: <strong class="text-slate-200">${state.settings.timed ? '25s per prompt' : 'Relaxed (No Timer)'}</strong> · Change anytime in Settings
       </div>
     </div>
+    </div>
   `;
 }
 
@@ -254,7 +256,7 @@ function renderPacksView() {
   const visibleGroups = state.packFilter === 'All' ? baseGroups : [state.packFilter];
 
   return `
-    <div class="flex-1 min-h-0 overflow-y-auto pop-in space-y-4 pr-1">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area pop-in space-y-4 py-1 pb-4">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white">${world ? 'Grade 1–12 Subjects &amp; Packs' : 'Music Packs &amp; Modes'}</h1>
@@ -319,7 +321,7 @@ function renderArchiveView() {
   const archive = getActiveDailyArchive(7);
   const completedMap = getThemeCompleted();
   return `
-    <div class="pop-in">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area pop-in py-1 pb-4">
       <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white">${world ? 'Daily Flight Archive' : 'Daily Dive Archive'}</h1>
@@ -371,7 +373,7 @@ function renderPlaying() {
   const opp = mpRoom?.opponent || null;
 
   return `
-    <div class="flex-1 min-h-0 max-w-xl w-full mx-auto flex flex-col justify-between gap-2 sm:gap-3">
+    <div class="flex-1 min-h-0 max-w-xl w-full min-w-0 mx-auto flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overflow-x-hidden scroll-area">
       <div class="shrink-0 w-full">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
@@ -587,7 +589,7 @@ function renderRoundReveal() {
   const gems = promptObj.answers.filter(a => a[1] === 100).map(a => a[0]);
 
   return `
-    <div class="flex-1 min-h-0 max-w-xl w-full mx-auto flex flex-col justify-between gap-2 sm:gap-3">
+    <div class="flex-1 min-h-0 max-w-xl w-full min-w-0 mx-auto flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overflow-x-hidden scroll-area">
       <div class="shrink-0 w-full">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
@@ -661,7 +663,8 @@ function renderRecap() {
   const iconStrip = dive.results.map(r => `<span class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl border flex items-center justify-center shadow-md ${tiers[r.pts].css}">${getTierIcon(r.pts, 'w-4 h-4 sm:w-5 sm:h-5')}</span>`).join('');
 
   return `
-    <div class="flex-1 min-h-0 overflow-y-auto max-w-2xl w-full mx-auto space-y-3 pop-in pr-1">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
+    <div class="max-w-2xl w-full min-w-0 mx-auto space-y-3 pop-in">
       <!-- Top Status Pill -->
       <div class="flex items-start justify-center pt-1 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
@@ -737,8 +740,8 @@ function renderRecap() {
             const isExpanded = state.expandedPromptIdx === idx;
             const promptObj = dive.prompts[idx];
             return `
-              <div class="rounded-2xl bg-slate-900/65 border border-slate-800 overflow-hidden">
-                <button data-expand-idx="${idx}" type="button" class="expand-round-btn w-full px-4 py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition-colors">
+              <div class="rounded-2xl bg-slate-900/65 border border-slate-800 overflow-hidden min-w-0">
+                <button data-expand-idx="${idx}" type="button" class="expand-round-btn w-full min-w-0 px-3.5 sm:px-4 py-3 sm:py-3.5 flex items-center justify-between gap-3 text-left hover:bg-slate-800/40 transition-colors">
                   <div class="min-w-0 flex-1">
                     <div class="text-xs text-slate-400 truncate">${idx + 1}. ${r.prompt}</div>
                     <div class="text-sm sm:text-base font-bold text-white mt-0.5 flex items-center gap-2 flex-wrap">
@@ -816,9 +819,9 @@ function renderMultiplayerView() {
 
   if (!room) {
     return `
-      <div class="flex-1 min-h-0 overflow-y-auto py-1">
+      <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
       <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
-      <div class="max-w-2xl mx-auto space-y-4 pop-in">
+      <div class="max-w-2xl w-full min-w-0 mx-auto space-y-4 pop-in">
         <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/30">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -907,9 +910,9 @@ function renderMultiplayerView() {
   const alreadyShowingSameRoom = Boolean(document.getElementById('mpLobbyCodeText')?.textContent === room.code);
 
   return `
-    <div class="flex-1 min-h-0 overflow-y-auto py-1">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
     <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
-    <div class="max-w-xl mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-8">
+    <div class="max-w-xl w-full min-w-0 mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-4">
       <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
         <div>
           <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">1v1 Vinylion Lobby</div>
@@ -988,8 +991,8 @@ function renderMultiplayerWaiting() {
   const last = dive.results[dive.results.length - 1];
 
   return `
-    <div class="flex-1 min-h-0 overflow-y-auto py-1">
-    <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-4 mb-6">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
+    <div class="max-w-xl w-full min-w-0 mx-auto flex flex-col justify-between min-h-full gap-3 sm:gap-4">
       <div class="w-full">
         ${renderDepthGauge(totalPts, dive.index, totalRounds)}
       </div>
@@ -1061,7 +1064,7 @@ function renderMultiplayerRecap() {
     const strip = p.results.map(r => `<span class="w-7 h-7 rounded-lg border flex items-center justify-center ${TIERS[r?.pts || 0].css}">${getTierIcon(r?.pts || 0, 'w-3.5 h-3.5')}</span>`).join('');
     const isWinner = (isYou && diff > 0) || (!isYou && diff < 0);
     return `
-      <div class="rounded-2xl p-4 bg-slate-900/80 border ${isWinner ? 'border-amber-400/60 ring-1 ring-amber-400/30' : isYou ? 'border-sky-400/35' : 'border-fuchsia-400/30'} text-left space-y-2.5">
+      <div class="rounded-2xl p-4 bg-slate-900/80 border ${isWinner ? 'border-amber-400/60 ring-1 ring-amber-400/30' : isYou ? 'border-sky-400/35' : 'border-fuchsia-400/30'} text-left space-y-2.5 min-w-0">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-mono-num font-bold uppercase tracking-wider ${isYou ? 'text-sky-300' : 'text-fuchsia-300'}">${isYou ? 'You' : 'Opponent'}</span>
           ${isWinner ? '<span class="text-[10px] font-mono-num font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40">WINNER</span>' : ''}
@@ -1089,19 +1092,19 @@ function renderMultiplayerRecap() {
   };
 
   return `
-    <div class="flex-1 min-h-0 overflow-y-auto py-1 pr-1">
-    <div class="max-w-3xl mx-auto space-y-5 pop-in mb-8">
-      <div class="h-36 sm:h-56 flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
+    <div class="max-w-3xl w-full min-w-0 mx-auto space-y-4 sm:space-y-5 pop-in">
+      <div class="h-24 sm:h-44 flex items-start justify-center pt-1 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
           <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
           <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `CAUGHT: ${dive.caughtFish.rarity.toUpperCase()}!` : '1V1 COMPLETE'}</span>
         </div>
       </div>
 
-      <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.82)] space-y-5">
-        <div>
-          <div class="text-xs uppercase tracking-widest text-slate-400 font-semibold">${escapeHtml(dive.subtitle)}</div>
-          <h1 class="font-display text-2xl sm:text-4xl font-extrabold bg-gradient-to-r ${outcomeTone} bg-clip-text text-transparent mt-1.5">
+      <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-7 text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.82)] space-y-4 sm:space-y-5 min-w-0">
+        <div class="min-w-0">
+          <div class="text-[11px] sm:text-xs uppercase tracking-widest text-slate-400 font-semibold break-words">${escapeHtml(dive.subtitle)}</div>
+          <h1 class="font-display text-xl sm:text-3xl font-extrabold bg-gradient-to-r ${outcomeTone} bg-clip-text text-transparent mt-1.5 leading-tight break-words">
             ${outcomeTitle}
           </h1>
           <div class="text-xs sm:text-sm font-mono-num text-slate-300 mt-1">${marginText}</div>
@@ -1125,13 +1128,13 @@ function renderMultiplayerRecap() {
         </div>
       </section>
 
-      <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6">
+      <section class="glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-6 min-w-0">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-4">
           <h2 class="text-base font-bold text-white">Round-by-Round Answer Comparison</h2>
           <span class="text-xs text-slate-400">Tap any round to see all accepted answers</span>
         </div>
 
-        <div class="space-y-2.5">
+        <div class="space-y-2.5 min-w-0">
           ${dive.prompts.map((promptObj, idx) => {
             const yr = you.results[idx] || { pts: 0, matched: false };
             const or = opponent.results[idx] || { pts: 0, matched: false };
@@ -1139,23 +1142,23 @@ function renderMultiplayerRecap() {
             const oTier = TIERS[or.pts || 0];
             const isExpanded = state.expandedPromptIdx === idx;
             return `
-              <div class="rounded-2xl bg-slate-900/65 border border-slate-800 overflow-hidden">
-                <button data-expand-idx="${idx}" type="button" class="expand-round-btn w-full px-4 py-3.5 text-left hover:bg-slate-800/40 transition-colors space-y-2.5">
-                  <div class="flex items-center justify-between gap-2">
-                    <div class="text-xs text-slate-400 font-semibold truncate">${idx + 1}. ${escapeHtml(promptObj.prompt)}</div>
+              <div class="rounded-2xl bg-slate-900/65 border border-slate-800 overflow-hidden min-w-0">
+                <button data-expand-idx="${idx}" type="button" class="expand-round-btn w-full min-w-0 px-3.5 sm:px-4 py-3 sm:py-3.5 text-left hover:bg-slate-800/40 transition-colors space-y-2.5">
+                  <div class="flex items-center justify-between gap-2 min-w-0">
+                    <div class="text-xs text-slate-400 font-semibold truncate min-w-0 flex-1">${idx + 1}. ${escapeHtml(promptObj.prompt)}</div>
                     <svg class="w-4 h-4 text-slate-400 shrink-0 transition-transform ${isExpanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                   </div>
-                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    <div class="rounded-xl px-3 py-2 bg-slate-950/75 border ${yr.pts > or.pts ? 'border-emerald-400/45' : 'border-slate-800'} flex items-center justify-between gap-2">
-                      <div class="min-w-0">
-                        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold">${escapeHtml(you.name)}</div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 min-w-0">
+                    <div class="rounded-xl px-3 py-2 bg-slate-950/75 border ${yr.pts > or.pts ? 'border-emerald-400/45' : 'border-slate-800'} flex items-center justify-between gap-2 min-w-0">
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[10px] uppercase tracking-wider text-sky-300 font-bold truncate">${escapeHtml(you.name)}</div>
                         <div class="text-sm font-bold text-white truncate">${yr.matched ? escapeHtml(yr.canonical) : (yr.userInput ? `Miss ("${escapeHtml(yr.userInput)}")` : 'Skipped / Timeout')}</div>
                       </div>
                       <span class="px-2 py-0.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 shrink-0 ${yTier.css}">${getTierIcon(yr.pts, 'w-3.5 h-3.5')} ${yr.pts}</span>
                     </div>
-                    <div class="rounded-xl px-3 py-2 bg-slate-950/75 border ${or.pts > yr.pts ? 'border-emerald-400/45' : 'border-slate-800'} flex items-center justify-between gap-2">
-                      <div class="min-w-0">
-                        <div class="text-[10px] uppercase tracking-wider text-fuchsia-300 font-bold">${escapeHtml(opponent.name)}</div>
+                    <div class="rounded-xl px-3 py-2 bg-slate-950/75 border ${or.pts > yr.pts ? 'border-emerald-400/45' : 'border-slate-800'} flex items-center justify-between gap-2 min-w-0">
+                      <div class="min-w-0 flex-1">
+                        <div class="text-[10px] uppercase tracking-wider text-fuchsia-300 font-bold truncate">${escapeHtml(opponent.name)}</div>
                         <div class="text-sm font-bold text-white truncate">${or.matched ? escapeHtml(or.canonical) : (or.userInput ? `Miss ("${escapeHtml(or.userInput)}")` : 'Skipped / Timeout')}</div>
                       </div>
                       <span class="px-2 py-0.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 shrink-0 ${oTier.css}">${getTierIcon(or.pts, 'w-3.5 h-3.5')} ${or.pts}</span>
