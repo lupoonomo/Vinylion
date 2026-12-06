@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="256" height="256" fill="none">
+  <defs>
+    <!-- Bottom-left to top-right gradient matching sky-400 -> teal-400 -> amber-400 -->
+    <linearGradient id="atlassionBorder" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#2dd4bf" />
+      <stop offset="100%" stop-color="#fbbf24" />
+    </linearGradient>
+
+    <!-- Subtle outer badge glow -->
+    <filter id="badgeGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#f59e0b" flood-opacity="0.22" />
+    </filter>
+
+    <!-- Soft cyan glow on the paper plane -->
+    <filter id="planeGlow" x="-25%" y="-25%" width="150%" height="150%">
+      <feDropShadow dx="0" dy="0" stdDeviation="1.5" flood-color="#38bdf8" flood-opacity="0.55" />
+    </filter>
+  </defs>
+
+  <!-- Rounded-square badge with slate-950 fill and gradient border -->
+  <rect
+    x="5"
+    y="5"
+    width="54"
+    height="54"
+    rx="14"
+    fill="#020617"
+    stroke="url(#atlassionBorder)"
+    stroke-width="3.2"
+    filter="url(#badgeGlow)"
+  />
+
+  <!-- Paper plane icon -->
+  <g transform="translate(10.4 10.4) scale(1.35)" filter="url(#planeGlow)">
+    <path
+      d="M4 17L28 7L21 25L15 19L4 17Z"
+      fill="#f8fafc"
+      stroke="#38bdf8"
+      stroke-width="1.6"
+      stroke-linejoin="round"
+    />
+    <path
+      d="M28 7L15 19L14.5 25L18.5 20.5"
+      fill="#bae6fd"
+      stroke="#f59e0b"
+      stroke-width="1.3"
+      stroke-linejoin="round"
+    />
+  </g>
+</svg>
