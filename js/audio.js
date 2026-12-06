@@ -106,7 +106,7 @@ const SoundFX = (() => {
     osc.frequency.setValueAtTime(freq, startTime);
     osc.detune.setValueAtTime(driftCents, startTime);
 
-    const peak = isBass ? 0.017 : 0.032;
+    const peak = isBass ? 0.036 : 0.068;
     const release = isBass ? Math.max(0.45, durSec * 1.15) : Math.max(0.38, durSec * 0.95);
     gain.gain.setValueAtTime(0.0001, startTime);
     gain.gain.linearRampToValueAtTime(peak, startTime + 0.018);
@@ -126,7 +126,7 @@ const SoundFX = (() => {
       bell.detune.setValueAtTime(-driftCents, startTime);
       const bellDur = Math.min(0.45, release * 0.65);
       bellGain.gain.setValueAtTime(0.0001, startTime);
-      bellGain.gain.linearRampToValueAtTime(0.007, startTime + 0.01);
+      bellGain.gain.linearRampToValueAtTime(0.016, startTime + 0.01);
       bellGain.gain.exponentialRampToValueAtTime(0.0001, startTime + bellDur);
       bell.connect(bellGain);
       bellGain.connect(bus.input);
@@ -153,6 +153,19 @@ const SoundFX = (() => {
     }
   }
 
+  function getIdleMusicVolume() {
+    const raw = typeof state !== 'undefined' ? state.settings?.idleMusicVolume : 0.75;
+    const v = Number.isFinite(Number(raw)) ? Number(raw) : 0.75;
+    return Math.min(1, Math.max(0, v));
+  }
+
+  function setIdleMusicVolume(vol) {
+    const v = Math.min(1, Math.max(0, Number.isFinite(Number(vol)) ? Number(vol) : 0.75));
+    if (ctx && idleBus && idleBus.ctx === ctx && idlePlaying) {
+      idleBus.master.gain.setTargetAtTime(Math.max(0.0001, v), ctx.currentTime, 0.03);
+    }
+  }
+
   function startIdleMusic() {
     const c = ensureCtx();
     if (!c) return;
@@ -164,9 +177,10 @@ const SoundFX = (() => {
     }
     if (c.state !== 'running') return;
     const bus = ensureIdleBus(c);
+    const targetVol = Math.max(0.0001, getIdleMusicVolume());
     bus.master.gain.cancelScheduledValues(c.currentTime);
     bus.master.gain.setValueAtTime(Math.max(0.0001, bus.master.gain.value), c.currentTime);
-    bus.master.gain.linearRampToValueAtTime(1, c.currentTime + 0.25);
+    bus.master.gain.linearRampToValueAtTime(targetVol, c.currentTime + 0.25);
     if (idlePlaying) return;
     idlePlaying = true;
     idleNextTime = c.currentTime + 0.08;
@@ -260,7 +274,8 @@ const SoundFX = (() => {
         [392, 493.88, 587.33].forEach((f, i) => playTone(f, 0.28, 'sine', 0.07, i * 0.07));
       }
     },
-    syncIdleMusic
+    syncIdleMusic,
+    setIdleMusicVolume
   };
 })();
 

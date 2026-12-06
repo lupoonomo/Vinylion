@@ -1697,13 +1697,20 @@ function openSettingsModal() {
         </div>
         <input id="settingSound" type="checkbox" ${state.settings.sound ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
       </label>
-      <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
-        <div>
-          <div class="text-sm font-bold text-white">Nostalgic Idle Music</div>
-          <div class="text-xs text-slate-400">Soft Jingle Bells tune while idle (both themes)</div>
+      <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 space-y-3">
+        <label class="flex items-center justify-between cursor-pointer">
+          <div>
+            <div class="text-sm font-bold text-white">Nostalgic Idle Music</div>
+            <div class="text-xs text-slate-400">Soft Jingle Bells tune while idle (both themes)</div>
+          </div>
+          <input id="settingIdleMusic" type="checkbox" ${state.settings.idleMusic !== false ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
+        </label>
+        <div id="idleMusicVolumeRow" class="pt-2.5 border-t border-slate-800/80 flex items-center gap-3 ${state.settings.idleMusic !== false ? '' : 'opacity-45'}">
+          <span class="text-xs font-semibold text-slate-300 shrink-0">Music Volume</span>
+          <input id="settingIdleMusicVolume" type="range" min="0" max="100" step="5" value="${Math.round((Number.isFinite(Number(state.settings.idleMusicVolume)) ? Number(state.settings.idleMusicVolume) : 0.75) * 100)}" class="flex-1 accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" ${state.settings.idleMusic !== false ? '' : 'disabled'} />
+          <span id="idleMusicVolumeLabel" class="font-mono-num text-xs text-sky-300 w-9 text-right shrink-0">${Math.round((Number.isFinite(Number(state.settings.idleMusicVolume)) ? Number(state.settings.idleMusicVolume) : 0.75) * 100)}%</span>
         </div>
-        <input id="settingIdleMusic" type="checkbox" ${state.settings.idleMusic !== false ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
-      </label>
+      </div>
       <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
         <div>
           <div class="text-sm font-bold text-white">Reduced Motion</div>
@@ -1745,9 +1752,25 @@ function openSettingsModal() {
   document.getElementById('settingIdleMusic')?.addEventListener('change', e => {
     state.settings.idleMusic = e.target.checked;
     savePersisted();
+    const volRow = document.getElementById('idleMusicVolumeRow');
+    const volSlider = document.getElementById('settingIdleMusicVolume');
+    if (volRow) volRow.classList.toggle('opacity-45', !e.target.checked);
+    if (volSlider) volSlider.disabled = !e.target.checked;
     if (typeof SoundFX !== 'undefined' && SoundFX.syncIdleMusic) {
       SoundFX.syncIdleMusic();
     }
+  });
+  document.getElementById('settingIdleMusicVolume')?.addEventListener('input', e => {
+    const vol = Math.min(1, Math.max(0, Number(e.target.value) / 100));
+    state.settings.idleMusicVolume = vol;
+    const lbl = document.getElementById('idleMusicVolumeLabel');
+    if (lbl) lbl.textContent = `${Math.round(vol * 100)}%`;
+    if (typeof SoundFX !== 'undefined' && SoundFX.setIdleMusicVolume) {
+      SoundFX.setIdleMusicVolume(vol);
+    }
+  });
+  document.getElementById('settingIdleMusicVolume')?.addEventListener('change', () => {
+    savePersisted();
   });
   document.getElementById('settingMotion')?.addEventListener('change', e => {
     state.settings.reducedMotion = e.target.checked;
