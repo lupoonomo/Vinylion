@@ -1688,6 +1688,7 @@ function switchGameTheme(nextTheme, reopenSettings = false) {
   }
   clearActiveTimers();
   state.settings.theme = nextTheme;
+  if (typeof resetWorldSkyState === 'function') resetWorldSkyState();
   state.packFilter = 'All';
   state.mp.selectedPackId = nextTheme === 'world' ? 'gk-all' : 'all';
   resetDiverAnim();

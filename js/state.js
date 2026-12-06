@@ -63,7 +63,7 @@ function createInitialDiverAnim(overrides = {}) {
     lastBoostAt: 0,
     worldPanning: false,
     worldPanStart: 0,
-    worldPanDuration: 980
+    worldPanDuration: 1600
   }, overrides);
 }
 

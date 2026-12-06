@@ -25,13 +25,19 @@ const WORLD_LANDMARKS = [
   { distM: 9100, name: 'Rapa Nui Moai',       place: 'Easter Island', type: 'moai',       scale: 1.05 }
 ];
 
+function smoothstep01(edge0, edge1, x) {
+  if (edge1 === edge0) return x >= edge1 ? 1 : 0;
+  const u = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return u * u * (3 - 2 * u);
+}
+
 function getWorldSkyPalette(distM) {
   const stops = [
-    { d: 0,    top: [30, 104, 184], mid: [86, 178, 232], bot: [253, 230, 178] }, // Crisp morning sky
-    { d: 1820, top: [29, 78, 168],  mid: [72, 149, 219], bot: [253, 210, 148] }, // Golden afternoon
-    { d: 3640, top: [46, 36, 108],  mid: [185, 76, 118], bot: [251, 146, 60]  }, // Sunset dusk
-    { d: 5460, top: [15, 23, 66],   mid: [49, 46, 129],  bot: [124, 58, 142]  }, // Deep twilight
-    { d: 7280, top: [7, 11, 34],    mid: [17, 24, 64],   bot: [38, 42, 92]    }, // Starry night
+    { d: 0,    top: [7, 11, 34],    mid: [17, 24, 64],   bot: [38, 42, 92]    }, // Starry night
+    { d: 1820, top: [5, 10, 30],    mid: [14, 26, 68],   bot: [30, 52, 102]   }, // Midnight sapphire
+    { d: 3640, top: [10, 12, 42],   mid: [28, 26, 78],   bot: [58, 40, 96]    }, // Violet dusk horizon
+    { d: 5460, top: [6, 10, 32],    mid: [18, 28, 72],   bot: [34, 62, 104]   }, // Cosmic cobalt
+    { d: 7280, top: [5, 9, 28],     mid: [14, 22, 58],   bot: [26, 48, 88]    }, // Deep velvet night
     { d: 9100, top: [4, 7, 24],     mid: [12, 24, 58],   bot: [22, 54, 86]    }  // Aurora horizon
   ];
   for (let i = 0; i < stops.length - 1; i++) {
@@ -47,6 +53,270 @@ function getWorldSkyPalette(distM) {
   }
   const last = stops[stops.length - 1];
   return { top: last.top, mid: last.mid, bot: last.bot };
+}
+
+function getTransitionSkyPalette(introSky, nightSky, t) {
+  const k = Math.max(0, Math.min(1, t));
+  if (k <= 0.001) return introSky;
+  if (k >= 0.999) return nightSky;
+  const stops = [
+    { p: 0.00, pal: introSky },
+    { p: 0.34, pal: { top: [32, 48, 118], mid: [178, 82, 122], bot: [251, 146, 60] } },  // Golden sunset
+    { p: 0.68, pal: { top: [14, 20, 60],  mid: [48, 40, 118],  bot: [118, 52, 138] } }, // Violet twilight
+    { p: 1.00, pal: nightSky }
+  ];
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i], b = stops[i + 1];
+    if (k <= b.p) {
+      const local = (k - a.p) / (b.p - a.p);
+      const eased = local * local * (3 - 2 * local);
+      return {
+        top: lerpColor(a.pal.top, b.pal.top, eased),
+        mid: lerpColor(a.pal.mid, b.pal.mid, eased),
+        bot: lerpColor(a.pal.bot, b.pal.bot, eased)
+      };
+    }
+  }
+  return nightSky;
+}
+
+const worldSkyState = {
+  factor: null,
+  from: 0,
+  to: 0,
+  start: 0,
+  duration: 0,
+  animating: false
+};
+
+function resetWorldSkyState() {
+  worldSkyState.factor = null;
+  worldSkyState.animating = false;
+}
+
+function resolveWorldSkyFactor(da, now) {
+  const targetSky = (state.phase === 'home' && state.view === 'daily' && state.worldSkyIntro) ? 1 : 0;
+
+  if (state.phase === 'home' && state.view === 'daily' && da.worldPanning) {
+    const p = Math.min(1, (now - da.worldPanStart) / (da.worldPanDuration || 1600));
+    const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    const skyFactor = 1 - eased;
+    worldSkyState.factor = skyFactor;
+    worldSkyState.to = 0;
+    worldSkyState.animating = false;
+    return skyFactor;
+  }
+
+  if (worldSkyState.factor === null || state.settings.reducedMotion) {
+    worldSkyState.factor = targetSky;
+    worldSkyState.to = targetSky;
+    worldSkyState.animating = false;
+    return targetSky;
+  }
+
+  if (!worldSkyState.animating && Math.abs(worldSkyState.factor - targetSky) > 0.002) {
+    worldSkyState.from = worldSkyState.factor;
+    worldSkyState.to = targetSky;
+    worldSkyState.start = now;
+    worldSkyState.duration = targetSky === 0 ? 1150 : 800;
+    worldSkyState.animating = true;
+  } else if (worldSkyState.animating && worldSkyState.to !== targetSky) {
+    worldSkyState.from = worldSkyState.factor;
+    worldSkyState.to = targetSky;
+    worldSkyState.start = now;
+    worldSkyState.duration = targetSky === 0 ? 1150 : 800;
+  }
+
+  if (worldSkyState.animating) {
+    const p = Math.min(1, (now - worldSkyState.start) / worldSkyState.duration);
+    const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+    worldSkyState.factor = worldSkyState.from + (worldSkyState.to - worldSkyState.from) * eased;
+    if (p >= 1) {
+      worldSkyState.factor = worldSkyState.to;
+      worldSkyState.animating = false;
+    }
+  }
+
+  return worldSkyState.factor;
+}
+
+let celestialOffscreen = null;
+function drawWorldSunToMoon(c, dpr, w, h, streetY, skyFactor, animTs) {
+  const t = Math.max(0, Math.min(1, 1 - skyFactor));
+  const moveEase = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  const topClear = w < 768 ? 72 : 66;
+
+  const sunX = w * 0.82;
+  const sunY = Math.max(topClear + 14, h * 0.18);
+  const moonX = w * 0.81;
+  const moonY = Math.max(topClear + 10, Math.min(streetY - 46, streetY * 0.32));
+  const arcDip = Math.sin(t * Math.PI) * Math.min(26, h * 0.035);
+
+  const cx = sunX + (moonX - sunX) * moveEase;
+  const cy = sunY + (moonY - sunY) * moveEase + arcDip;
+  if (cy > streetY - 8) return;
+
+  const r = 21 + (16.5 - 21) * moveEase;
+  const sunAmt = Math.max(0, 1 - t / 0.62);
+  const moonAmt = smoothstep01(0.32, 0.95, t);
+  const moonMorph = smoothstep01(0.16, 0.92, t);
+
+  // Warm solar corona & sunset aura (crossfading smoothly out as twilight deepens)
+  if (sunAmt > 0.01) {
+    const warmEdge = lerpColor([251, 146, 60], [244, 114, 182], smoothstep01(0.18, 0.6, t));
+    const glowR = 88 * (0.65 + 0.35 * sunAmt);
+    const sunGlow = c.createRadialGradient(cx, cy, r * 0.3, cx, cy, glowR);
+    sunGlow.addColorStop(0, `rgba(254, 240, 138, ${(0.92 * sunAmt).toFixed(3)})`);
+    sunGlow.addColorStop(0.36, `rgba(${warmEdge[0]}, ${warmEdge[1]}, ${warmEdge[2]}, ${(0.44 * sunAmt).toFixed(3)})`);
+    sunGlow.addColorStop(1, `rgba(${warmEdge[0]}, ${warmEdge[1]}, ${warmEdge[2]}, 0)`);
+    c.fillStyle = sunGlow;
+    c.beginPath();
+    c.arc(cx, cy, glowR, 0, Math.PI * 2);
+    c.fill();
+
+    // Subtle rotating solar rays that retract during the sun-to-moon transition
+    if (!state.settings.reducedMotion && sunAmt > 0.08) {
+      c.save();
+      c.translate(cx, cy);
+      c.rotate(animTs * 0.00022);
+      const rayCount = 10;
+      const rayInner = r + 3;
+      const rayOuter = r + 14 * sunAmt;
+      for (let i = 0; i < rayCount; i++) {
+        const ang = (i / rayCount) * Math.PI * 2;
+        const pulse = 0.72 + 0.28 * Math.sin(animTs * 0.0025 + i * 1.3);
+        const len = rayInner + (rayOuter - rayInner) * pulse;
+        const grad = c.createLinearGradient(
+          Math.cos(ang) * rayInner, Math.sin(ang) * rayInner,
+          Math.cos(ang) * len, Math.sin(ang) * len
+        );
+        grad.addColorStop(0, `rgba(254, 243, 199, ${(0.42 * sunAmt).toFixed(3)})`);
+        grad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+        c.strokeStyle = grad;
+        c.lineWidth = 2.0;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(Math.cos(ang) * rayInner, Math.sin(ang) * rayInner);
+        c.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+        c.stroke();
+      }
+      c.restore();
+    }
+  }
+
+  // Cool silver-blue lunar halo fading in seamlessly
+  if (moonAmt > 0.01) {
+    const moonGlowR = 66 * (0.72 + 0.28 * moonAmt);
+    const moonGlow = c.createRadialGradient(cx, cy, r * 0.35, cx, cy, moonGlowR);
+    moonGlow.addColorStop(0, `rgba(226, 232, 240, ${(0.34 * moonAmt).toFixed(3)})`);
+    moonGlow.addColorStop(0.4, `rgba(148, 163, 184, ${(0.16 * moonAmt).toFixed(3)})`);
+    moonGlow.addColorStop(0.72, `rgba(56, 189, 248, ${(0.07 * moonAmt).toFixed(3)})`);
+    moonGlow.addColorStop(1, 'rgba(148, 163, 184, 0)');
+    c.fillStyle = moonGlow;
+    c.beginPath();
+    c.arc(cx, cy, moonGlowR, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Offscreen eclipse-to-crescent carve so stars & gradient sky show cleanly behind the dark limb
+  const size = 72;
+  const half = size / 2;
+  if (!celestialOffscreen) {
+    celestialOffscreen = document.createElement('canvas');
+  }
+  const targetPx = Math.round(size * dpr);
+  if (celestialOffscreen.width !== targetPx || celestialOffscreen.height !== targetPx) {
+    celestialOffscreen.width = targetPx;
+    celestialOffscreen.height = targetPx;
+  }
+
+  const oc = celestialOffscreen.getContext('2d');
+  oc.save();
+  oc.setTransform(dpr, 0, 0, dpr, 0, 0);
+  oc.clearRect(0, 0, size, size);
+
+  const midWarm = lerpColor([254, 249, 195], [253, 186, 116], smoothstep01(0.15, 0.45, t));
+  const coreCol = lerpColor(midWarm, [241, 245, 249], smoothstep01(0.45, 0.9, t));
+  const rimCol = lerpColor([253, 224, 71], [203, 213, 225], smoothstep01(0.35, 0.9, t));
+
+  const discGrad = oc.createRadialGradient(half - r * 0.28, half - r * 0.25, r * 0.15, half, half, r);
+  discGrad.addColorStop(0, `rgb(${coreCol[0]}, ${coreCol[1]}, ${coreCol[2]})`);
+  discGrad.addColorStop(1, `rgb(${rimCol[0]}, ${rimCol[1]}, ${rimCol[2]})`);
+  oc.fillStyle = discGrad;
+  oc.beginPath();
+  oc.arc(half, half, r, 0, Math.PI * 2);
+  oc.fill();
+
+  if (moonMorph > 0.02) {
+    // Subtle lunar craters/maria emerging on the lit crescent
+    oc.save();
+    oc.beginPath();
+    oc.arc(half, half, r, 0, Math.PI * 2);
+    oc.clip();
+    oc.fillStyle = `rgba(148, 163, 184, ${(0.18 * moonMorph).toFixed(3)})`;
+    const craters = [
+      [-0.36, -0.10, 0.18],
+      [-0.14,  0.38, 0.14],
+      [-0.50,  0.24, 0.10]
+    ];
+    for (const [ox, oy, cr] of craters) {
+      oc.beginPath();
+      oc.arc(half + r * ox, half + r * oy, r * cr, 0, Math.PI * 2);
+      oc.fill();
+    }
+    oc.restore();
+
+    // Eclipse shadow sweeps inward from top-right to sculpt the crescent moon
+    const sweepEase = 1 - Math.pow(1 - moonMorph, 2.15);
+    const sx = half + r * (2.15 + (0.38 - 2.15) * sweepEase);
+    const sy = half + r * (-1.08 + (-0.19 + 1.08) * sweepEase);
+    const shadowR = r * (0.95 - 0.07 * sweepEase);
+    const feather = r * 0.18 * (1 - sweepEase * 0.85);
+
+    oc.globalCompositeOperation = 'destination-out';
+    const cutGrad = oc.createRadialGradient(sx, sy, Math.max(0, shadowR - feather), sx, sy, shadowR + feather);
+    cutGrad.addColorStop(0, 'rgba(0, 0, 0, 1)');
+    cutGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    oc.fillStyle = cutGrad;
+    oc.beginPath();
+    oc.arc(sx, sy, shadowR + feather, 0, Math.PI * 2);
+    oc.fill();
+    oc.globalCompositeOperation = 'source-over';
+  }
+  oc.restore();
+
+  c.drawImage(celestialOffscreen, cx - half, cy - half, size, size);
+
+  // Delicate earthshine rim + twinkling companion star once crescent forms
+  if (moonMorph > 0.4) {
+    const rimAlpha = 0.08 * smoothstep01(0.4, 1, moonMorph);
+    c.save();
+    c.strokeStyle = `rgba(203, 213, 225, ${rimAlpha.toFixed(3)})`;
+    c.lineWidth = 0.9;
+    c.beginPath();
+    c.arc(cx, cy, r - 0.5, -Math.PI * 0.42, Math.PI * 0.35);
+    c.stroke();
+    c.restore();
+  }
+
+  if (moonMorph > 0.78) {
+    const starFade = smoothstep01(0.78, 1, moonMorph);
+    const twinkle = state.settings.reducedMotion ? 1 : (0.65 + 0.35 * Math.sin(animTs * 0.004));
+    const spX = cx + r * 0.96;
+    const spY = cy - r * 0.72;
+    const arm = 3.8 * starFade * twinkle;
+    c.save();
+    c.strokeStyle = `rgba(248, 250, 252, ${(0.82 * starFade * twinkle).toFixed(3)})`;
+    c.lineWidth = 1.1;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(spX - arm, spY);
+    c.lineTo(spX + arm, spY);
+    c.moveTo(spX, spY - arm);
+    c.lineTo(spX, spY + arm);
+    c.stroke();
+    c.restore();
+  }
 }
 
 // --- Landmark-Relevant World Biomes (Smoothly Transitioning Behind the Skyline) ---
@@ -3985,21 +4255,13 @@ function drawWorldStreet(ts) {
 
   const distM = Math.max(0, da.displayDepth);
   const distRatio = Math.min(1, distM / maxMeters);
-  const nightFactor = Math.max(0, Math.min(1, (distRatio - 0.35) / 0.45));
   const isBoosting = da.activePlunge && da.lastPts > 0;
   const boostAmt = Math.min(1, da.boostEnergy || 0);
 
-  // Camera POV: starts pointing at the sky ('Welcome to Atlasion'), then pans down to the boulevard
-  let skyFactor = 0;
-  if (state.phase === 'home' && state.view === 'daily') {
-    if (da.worldPanning) {
-      const p = Math.min(1, (now - da.worldPanStart) / (da.worldPanDuration || 980));
-      const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-      skyFactor = 1 - eased;
-    } else if (state.worldSkyIntro) {
-      skyFactor = 1;
-    }
-  }
+  // Camera POV: starts pointing at the daylight sky ('Welcome to Atlasion'), then pans down to night street & buildings
+  const skyFactor = resolveWorldSkyFactor(da, now);
+  const transitionT = Math.max(0, Math.min(1, 1 - skyFactor));
+  const nightFactor = smoothstep01(0.12, 0.92, transitionT);
 
   // Street horizon positioned cleanly inside the open scenic window above UI cards
   const targetStreetY = (state.phase === 'home' && !da.worldPanning)
@@ -4009,27 +4271,9 @@ function drawWorldStreet(ts) {
   const pxPerMeter = 0.55;
   const planeAnchorX = w * 0.48;
 
-  // 1. Dynamic Sky Gradient (Welcome-to-Atlassion upper sky blends smoothly into main Daily/Unlimited boulevard sky)
+  // 1. Dynamic Sky Gradient (Daylight -> Golden Sunset -> Violet Dusk -> Starry Night)
   const mainSky = getWorldSkyPalette(distM);
-  const sky = skyFactor > 0.005
-    ? {
-        top: [
-          Math.round(mainSky.top[0] + (INTRO_SKY_PALETTE.top[0] - mainSky.top[0]) * skyFactor),
-          Math.round(mainSky.top[1] + (INTRO_SKY_PALETTE.top[1] - mainSky.top[1]) * skyFactor),
-          Math.round(mainSky.top[2] + (INTRO_SKY_PALETTE.top[2] - mainSky.top[2]) * skyFactor)
-        ],
-        mid: [
-          Math.round(mainSky.mid[0] + (INTRO_SKY_PALETTE.mid[0] - mainSky.mid[0]) * skyFactor),
-          Math.round(mainSky.mid[1] + (INTRO_SKY_PALETTE.mid[1] - mainSky.mid[1]) * skyFactor),
-          Math.round(mainSky.mid[2] + (INTRO_SKY_PALETTE.mid[2] - mainSky.mid[2]) * skyFactor)
-        ],
-        bot: [
-          Math.round(mainSky.bot[0] + (INTRO_SKY_PALETTE.bot[0] - mainSky.bot[0]) * skyFactor),
-          Math.round(mainSky.bot[1] + (INTRO_SKY_PALETTE.bot[1] - mainSky.bot[1]) * skyFactor),
-          Math.round(mainSky.bot[2] + (INTRO_SKY_PALETTE.bot[2] - mainSky.bot[2]) * skyFactor)
-        ]
-      }
-    : mainSky;
+  const sky = getTransitionSkyPalette(INTRO_SKY_PALETTE, mainSky, transitionT);
   const skyGrad = c.createLinearGradient(0, 0, 0, streetY);
   skyGrad.addColorStop(0, `rgb(${sky.top[0]}, ${sky.top[1]}, ${sky.top[2]})`);
   skyGrad.addColorStop(0.55, `rgb(${sky.mid[0]}, ${sky.mid[1]}, ${sky.mid[2]})`);
@@ -4037,20 +4281,39 @@ function drawWorldStreet(ts) {
   c.fillStyle = skyGrad;
   c.fillRect(0, 0, w, streetY + 4);
 
-  // 2. Stars & Aurora (emerge past 2,800m)
-  if (nightFactor > 0.05) {
+  // Warm sunset horizon rim glow during the day-to-night transition
+  const sunsetHorizonAmt = Math.sin(Math.min(1, Math.max(0, (transitionT - 0.08) / 0.78)) * Math.PI);
+  if (sunsetHorizonAmt > 0.02 && streetY > 40) {
+    const glowTop = Math.max(0, streetY - Math.max(120, h * 0.24));
+    const hGlow = c.createLinearGradient(0, glowTop, 0, streetY + 4);
+    hGlow.addColorStop(0, 'rgba(251, 146, 60, 0)');
+    hGlow.addColorStop(0.55, `rgba(244, 114, 182, ${(0.15 * sunsetHorizonAmt).toFixed(3)})`);
+    hGlow.addColorStop(1, `rgba(251, 146, 60, ${(0.36 * sunsetHorizonAmt).toFixed(3)})`);
+    c.fillStyle = hGlow;
+    c.fillRect(0, glowTop, w, streetY + 4 - glowTop);
+  }
+
+  // 2. Stars (staggered emergence through twilight) & Aurora (high-distance night flights)
+  if (nightFactor > 0.08) {
     c.save();
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 56; i++) {
+      const appearAt = 0.10 + ((i * 37) % 100) * 0.0064;
+      const reveal = smoothstep01(appearAt, appearAt + 0.24, nightFactor);
+      if (reveal <= 0.01) continue;
       const sx = ((i * 97 + 23) % 100) * 0.01 * w;
-      const sy = ((i * 43 + 7) % 72) * 0.01 * streetY;
-      const tw = (0.35 + 0.50 * (0.5 + 0.5 * Math.sin(animTs * 0.003 + i * 1.7))) * nightFactor;
-      c.fillStyle = `rgba(248, 250, 252, ${tw})`;
+      const sy = ((i * 43 + 7) % 74) * 0.01 * streetY;
+      const tw = (0.35 + 0.55 * (0.5 + 0.5 * Math.sin(animTs * 0.003 + i * 1.7))) * reveal;
+      c.fillStyle = i % 7 === 0
+        ? `rgba(186, 230, 253, ${tw.toFixed(3)})`
+        : i % 11 === 0
+          ? `rgba(254, 243, 199, ${tw.toFixed(3)})`
+          : `rgba(248, 250, 252, ${tw.toFixed(3)})`;
       c.beginPath();
-      c.arc(sx, sy, i % 4 === 0 ? 1.8 : 1.0, 0, Math.PI * 2);
+      c.arc(sx, sy, i % 5 === 0 ? 1.8 : (i % 3 === 0 ? 1.3 : 0.95), 0, Math.PI * 2);
       c.fill();
     }
-    if (distRatio > 0.68) {
-      const aurAlpha = Math.min(0.45, (distRatio - 0.68) * 1.5);
+    if (distRatio > 0.68 && nightFactor > 0.5) {
+      const aurAlpha = Math.min(0.45, (distRatio - 0.68) * 1.5) * nightFactor;
       const aur = c.createLinearGradient(0, 0, w, streetY * 0.55);
       aur.addColorStop(0, `rgba(45, 212, 191, ${aurAlpha * 0.5})`);
       aur.addColorStop(0.5, `rgba(167, 139, 250, ${aurAlpha})`);
@@ -4071,34 +4334,8 @@ function drawWorldStreet(ts) {
     c.restore();
   }
 
-  // 3. Sun / Setting Sun / Crescent Moon
-  const sunX = w * 0.82;
-  const sunY = Math.min(streetY - 12, streetY * (0.28 + distRatio * 0.65));
-  if (nightFactor < 0.7) {
-    const sunAlpha = Math.max(0, 1 - nightFactor * 1.4);
-    const sunGlow = c.createRadialGradient(sunX, sunY, 6, sunX, sunY, 85);
-    sunGlow.addColorStop(0, `rgba(254, 240, 138, ${0.95 * sunAlpha})`);
-    sunGlow.addColorStop(0.35, `rgba(251, 146, 60, ${0.42 * sunAlpha})`);
-    sunGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
-    c.fillStyle = sunGlow;
-    c.beginPath();
-    c.arc(sunX, sunY, 85, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = `rgba(254, 249, 195, ${sunAlpha})`;
-    c.beginPath();
-    c.arc(sunX, sunY, 20, 0, Math.PI * 2);
-    c.fill();
-  } else {
-    const moonAlpha = Math.min(1, (nightFactor - 0.5) * 2);
-    c.fillStyle = `rgba(241, 245, 249, ${moonAlpha * 0.92})`;
-    c.beginPath();
-    c.arc(w * 0.8, streetY * 0.28, 16, 0, Math.PI * 2);
-    c.fill();
-    c.fillStyle = `rgb(${sky.top[0]}, ${sky.top[1]}, ${sky.top[2]})`;
-    c.beginPath();
-    c.arc(w * 0.8 + 6, streetY * 0.28 - 3, 14, 0, Math.PI * 2);
-    c.fill();
-  }
+  // 3. Seamless Sun-to-Moon Celestial Morph
+  drawWorldSunToMoon(c, dpr, w, h, streetY, skyFactor, animTs);
 
   // 3b. Separate "Welcome to Atlasion" Upper-Sky Biplane (glides smoothly upward out of frame
   //     when panning down to the Daily Flights / Unlimited main sky)
@@ -4107,7 +4344,11 @@ function drawWorldStreet(ts) {
   // 4. Drifting Clouds & Gentle Daytime Birds
   const cloudDrift = animTs * 0.009;
   const mainCloudSpan = w + 200;
-  c.fillStyle = `rgba(255, 255, 255, ${0.42 - nightFactor * 0.28})`;
+  const nightCloudCol = lerpColor([255, 255, 255], [186, 206, 232], nightFactor);
+  const cloudCol = sunsetHorizonAmt > 0.05
+    ? lerpColor(nightCloudCol, [253, 186, 150], sunsetHorizonAmt * 0.42)
+    : nightCloudCol;
+  c.fillStyle = `rgba(${cloudCol[0]}, ${cloudCol[1]}, ${cloudCol[2]}, ${(0.42 - nightFactor * 0.27).toFixed(3)})`;
   for (let i = 0; i < 4; i++) {
     const cx = (((w * (0.12 + i * 0.28) + cloudDrift - distM * 0.08) % mainCloudSpan) + mainCloudSpan) % mainCloudSpan - 100;
     const cy = streetY * (0.22 + (i % 2) * 0.16);
@@ -4121,7 +4362,7 @@ function drawWorldStreet(ts) {
   if (skyFactor > 0.03) {
     const introCloudSpan = w + 220;
     const introCloudPanY = -(1 - skyFactor) * (h * 0.45);
-    c.fillStyle = `rgba(255, 255, 255, ${(0.34 * skyFactor).toFixed(3)})`;
+    c.fillStyle = `rgba(${cloudCol[0]}, ${cloudCol[1]}, ${cloudCol[2]}, ${(0.34 * skyFactor).toFixed(3)})`;
     for (let i = 0; i < 4; i++) {
       const cx = (((w * (0.08 + i * 0.27) + cloudDrift * 1.15) % introCloudSpan) + introCloudSpan) % introCloudSpan - 110;
       const cy = streetY * (0.48 + (i % 2) * 0.14) + introCloudPanY;
@@ -4135,7 +4376,7 @@ function drawWorldStreet(ts) {
   if (nightFactor < 0.55 && !state.settings.reducedMotion) {
     const birdSpan = w + 140;
     c.save();
-    c.strokeStyle = `rgba(15, 23, 42, ${0.32 * (1 - nightFactor * 1.6)})`;
+    c.strokeStyle = `rgba(15, 23, 42, ${(0.32 * Math.max(0, 1 - nightFactor / 0.55)).toFixed(3)})`;
     c.lineWidth = 1.4;
     c.lineCap = 'round';
     for (let b = 0; b < 3; b++) {

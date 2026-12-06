@@ -156,7 +156,7 @@ function triggerWorldSkyPan() {
 
   state.diverAnim.worldPanning = true;
   state.diverAnim.worldPanStart = performance.now();
-  state.diverAnim.worldPanDuration = 980;
+  state.diverAnim.worldPanDuration = 1600;
   worldPanTimer = setTimeout(() => {
     worldPanTimer = null;
     state.diverAnim.worldPanning = false;
