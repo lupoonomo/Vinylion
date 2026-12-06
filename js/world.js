@@ -3438,9 +3438,13 @@ function drawWorldStreet(ts) {
     c.fill();
   }
 
-  // 3b. Ambient High-Altitude Sky Airplane (distinct vintage biplane in Atlasion vs airliner in Vinylion)
-  if (typeof updateAndDrawSkyAirplane === 'function') {
+  // 3b. Pre-Flight Sky Plane (only shown in the sky before clicking Start Daily Flight,
+  //     not in the daily flight main sky area)
+  const inPreFlightSky = state.phase === 'home' && state.view === 'daily' && (state.worldSkyIntro || da.worldPanning);
+  if (inPreFlightSky && typeof updateAndDrawSkyAirplane === 'function') {
     updateAndDrawSkyAirplane(c, w, Math.min(h, streetY), now, drawWorldBiplaneSprite);
+  } else if (typeof skyAirplane !== 'undefined' && skyAirplane.active) {
+    skyAirplane.active = false;
   }
 
   // 4. Drifting Clouds & Gentle Daytime Birds
