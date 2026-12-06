@@ -1638,8 +1638,28 @@ function switchGameTheme(nextTheme, reopenSettings = false) {
   );
 }
 
+function getVolumeMoodLabel(pct) {
+  if (pct <= 0) return 'Muted';
+  if (pct <= 25) return 'Whisper';
+  if (pct <= 55) return 'Cozy';
+  if (pct <= 85) return 'Festive';
+  return 'Jingle Max!';
+}
+
 function openSettingsModal() {
   const world = isWorldTheme();
+  const idleOn = state.settings.idleMusic !== false;
+  const volPct = Math.round((Number.isFinite(Number(state.settings.idleMusicVolume)) ? Number(state.settings.idleMusicVolume) : 0.75) * 100);
+  const eqHeights = [34, 52, 42, 68, 50, 82, 60, 92, 70, 98, 66, 86, 56, 74, 48, 62];
+  const eqBarsHtml = eqHeights.map((hPct, i) => {
+    const threshold = Math.round(((i + 0.5) / eqHeights.length) * 100);
+    const lit = volPct >= threshold && volPct > 0;
+    const dancing = lit && idleOn && state.settings.sound;
+    const litGrad = world
+      ? 'linear-gradient(to top, #0ea5e9, #2dd4bf 55%, #fbbf24)'
+      : 'linear-gradient(to top, #38bdf8, #818cf8 55%, #f472b6)';
+    return `<span class="vol-eq-bar flex-1 rounded-full ${lit ? 'is-lit' : ''} ${dancing ? 'is-dancing' : ''}" data-threshold="${threshold}" style="height:${hPct}%; animation-delay:${(i * 0.08).toFixed(2)}s; ${lit ? `background:${litGrad}; box-shadow: 0 0 8px ${world ? 'rgba(251,191,36,0.35)' : 'rgba(129,140,248,0.4)'};` : 'background:rgba(51,65,85,0.65);'}"></span>`;
+  }).join('');
   openModal(`
     <h2 class="text-xl font-extrabold text-white">Settings</h2>
     <div class="mt-4 space-y-3">
@@ -1703,12 +1723,29 @@ function openSettingsModal() {
             <div class="text-sm font-bold text-white">Nostalgic Idle Music</div>
             <div class="text-xs text-slate-400">Soft Jingle Bells tune while idle (both themes)</div>
           </div>
-          <input id="settingIdleMusic" type="checkbox" ${state.settings.idleMusic !== false ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
+          <input id="settingIdleMusic" type="checkbox" ${idleOn ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
         </label>
-        <div id="idleMusicVolumeRow" class="pt-2.5 border-t border-slate-800/80 flex items-center gap-3 ${state.settings.idleMusic !== false ? '' : 'opacity-45'}">
-          <span class="text-xs font-semibold text-slate-300 shrink-0">Music Volume</span>
-          <input id="settingIdleMusicVolume" type="range" min="0" max="100" step="5" value="${Math.round((Number.isFinite(Number(state.settings.idleMusicVolume)) ? Number(state.settings.idleMusicVolume) : 0.75) * 100)}" class="flex-1 accent-sky-400 cursor-pointer h-1.5 bg-slate-800 rounded-lg" ${state.settings.idleMusic !== false ? '' : 'disabled'} />
-          <span id="idleMusicVolumeLabel" class="font-mono-num text-xs text-sky-300 w-9 text-right shrink-0">${Math.round((Number.isFinite(Number(state.settings.idleMusicVolume)) ? Number(state.settings.idleMusicVolume) : 0.75) * 100)}%</span>
+        <div id="idleMusicVolumeRow" class="pt-3 border-t border-slate-800/80 space-y-2 transition-opacity ${idleOn ? '' : 'opacity-45 pointer-events-none'}">
+          <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <button id="idleMusicMuteQuickBtn" type="button" title="Quick Mute / Unmute Music" class="w-7 h-7 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-700/70 flex items-center justify-center text-sky-300 transition-transform active:scale-90">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2z"/>
+                </svg>
+              </button>
+              <span class="text-xs font-semibold text-slate-300">Music Box Level</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span id="idleMusicMoodBadge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${world ? 'bg-amber-500/15 text-amber-300 border border-amber-400/30' : 'bg-sky-500/15 text-sky-300 border border-sky-400/30'}">${getVolumeMoodLabel(volPct)}</span>
+              <span id="idleMusicVolumeLabel" class="font-mono-num text-xs font-bold text-white w-9 text-right">${volPct}%</span>
+            </div>
+          </div>
+          <div id="idleMusicVolumeTrack" role="slider" tabindex="${idleOn ? '0' : '-1'}" aria-label="Music Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${volPct}" class="vol-track relative h-9 px-2.5 rounded-xl bg-slate-950/85 border border-slate-800 flex items-end gap-1 py-1.5 cursor-pointer select-none touch-none focus:outline-none focus:ring-2 ${world ? 'focus:ring-amber-400/50' : 'focus:ring-sky-400/50'}">
+            ${eqBarsHtml}
+            <div id="idleMusicVolumeKnob" class="vol-knob absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 ${world ? 'border-amber-300 bg-slate-950' : 'border-sky-300 bg-slate-950'} shadow-lg flex items-center justify-center pointer-events-none" style="left: ${volPct}%;">
+              <span class="w-2.5 h-2.5 rounded-full ${world ? 'bg-gradient-to-tr from-sky-400 to-amber-400' : 'bg-gradient-to-tr from-sky-400 to-fuchsia-400'}"></span>
+            </div>
+          </div>
         </div>
       </div>
       <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
@@ -1749,29 +1786,103 @@ function openSettingsModal() {
       SoundFX.syncIdleMusic();
     }
   });
+  let lastNonZeroMusicPct = volPct > 0 ? volPct : 75;
+  function applyIdleMusicVolumePct(nextPct, persist = false) {
+    const pct = Math.max(0, Math.min(100, Math.round(nextPct / 5) * 5));
+    if (pct > 0) lastNonZeroMusicPct = pct;
+    const vol = pct / 100;
+    state.settings.idleMusicVolume = vol;
+
+    const lbl = document.getElementById('idleMusicVolumeLabel');
+    const mood = document.getElementById('idleMusicMoodBadge');
+    const knob = document.getElementById('idleMusicVolumeKnob');
+    const track = document.getElementById('idleMusicVolumeTrack');
+    if (lbl) lbl.textContent = `${pct}%`;
+    if (mood) mood.textContent = getVolumeMoodLabel(pct);
+    if (knob) knob.style.left = `${pct}%`;
+    if (track) {
+      track.setAttribute('aria-valuenow', String(pct));
+      const bars = track.querySelectorAll('.vol-eq-bar');
+      const isActive = state.settings.idleMusic !== false && state.settings.sound;
+      const litGrad = world
+        ? 'linear-gradient(to top, #0ea5e9, #2dd4bf 55%, #fbbf24)'
+        : 'linear-gradient(to top, #38bdf8, #818cf8 55%, #f472b6)';
+      bars.forEach(bar => {
+        const threshold = Number(bar.dataset.threshold || 0);
+        const lit = pct >= threshold && pct > 0;
+        bar.classList.toggle('is-lit', lit);
+        bar.classList.toggle('is-dancing', lit && isActive);
+        bar.style.background = lit ? litGrad : 'rgba(51,65,85,0.65)';
+        bar.style.boxShadow = lit ? `0 0 8px ${world ? 'rgba(251,191,36,0.35)' : 'rgba(129,140,248,0.4)'}` : 'none';
+      });
+    }
+    if (typeof SoundFX !== 'undefined' && SoundFX.setIdleMusicVolume) {
+      SoundFX.setIdleMusicVolume(vol);
+    }
+    if (persist) savePersisted();
+  }
+
   document.getElementById('settingIdleMusic')?.addEventListener('change', e => {
     state.settings.idleMusic = e.target.checked;
     savePersisted();
     const volRow = document.getElementById('idleMusicVolumeRow');
-    const volSlider = document.getElementById('settingIdleMusicVolume');
-    if (volRow) volRow.classList.toggle('opacity-45', !e.target.checked);
-    if (volSlider) volSlider.disabled = !e.target.checked;
+    const track = document.getElementById('idleMusicVolumeTrack');
+    if (volRow) {
+      volRow.classList.toggle('opacity-45', !e.target.checked);
+      volRow.classList.toggle('pointer-events-none', !e.target.checked);
+    }
+    if (track) track.tabIndex = e.target.checked ? 0 : -1;
     if (typeof SoundFX !== 'undefined' && SoundFX.syncIdleMusic) {
       SoundFX.syncIdleMusic();
     }
+    applyIdleMusicVolumePct(Math.round((state.settings.idleMusicVolume ?? 0.75) * 100), false);
   });
-  document.getElementById('settingIdleMusicVolume')?.addEventListener('input', e => {
-    const vol = Math.min(1, Math.max(0, Number(e.target.value) / 100));
-    state.settings.idleMusicVolume = vol;
-    const lbl = document.getElementById('idleMusicVolumeLabel');
-    if (lbl) lbl.textContent = `${Math.round(vol * 100)}%`;
-    if (typeof SoundFX !== 'undefined' && SoundFX.setIdleMusicVolume) {
-      SoundFX.setIdleMusicVolume(vol);
-    }
+
+  document.getElementById('idleMusicMuteQuickBtn')?.addEventListener('click', () => {
+    const curPct = Math.round((state.settings.idleMusicVolume ?? 0.75) * 100);
+    applyIdleMusicVolumePct(curPct > 0 ? 0 : lastNonZeroMusicPct, true);
   });
-  document.getElementById('settingIdleMusicVolume')?.addEventListener('change', () => {
-    savePersisted();
-  });
+
+  const volTrack = document.getElementById('idleMusicVolumeTrack');
+  if (volTrack) {
+    const pctFromPointer = clientX => {
+      const rect = volTrack.getBoundingClientRect();
+      if (!rect.width) return 75;
+      return Math.max(0, Math.min(100, ((clientX - rect.left) / rect.width) * 100));
+    };
+    let dragging = false;
+    volTrack.addEventListener('pointerdown', e => {
+      dragging = true;
+      volTrack.classList.add('is-dragging');
+      volTrack.setPointerCapture(e.pointerId);
+      applyIdleMusicVolumePct(pctFromPointer(e.clientX), false);
+    });
+    volTrack.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      applyIdleMusicVolumePct(pctFromPointer(e.clientX), false);
+    });
+    const endDrag = e => {
+      if (!dragging) return;
+      dragging = false;
+      volTrack.classList.remove('is-dragging');
+      if (volTrack.hasPointerCapture(e.pointerId)) {
+        volTrack.releasePointerCapture(e.pointerId);
+      }
+      savePersisted();
+    };
+    volTrack.addEventListener('pointerup', endDrag);
+    volTrack.addEventListener('pointercancel', endDrag);
+    volTrack.addEventListener('keydown', e => {
+      const curPct = Math.round((state.settings.idleMusicVolume ?? 0.75) * 100);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        applyIdleMusicVolumePct(curPct + 5, true);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        applyIdleMusicVolumePct(curPct - 5, true);
+      }
+    });
+  }
   document.getElementById('settingMotion')?.addEventListener('change', e => {
     state.settings.reducedMotion = e.target.checked;
     savePersisted();

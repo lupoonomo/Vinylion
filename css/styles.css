@@ -887,3 +887,43 @@ body.theme-world .btn-neon:hover {
     0 0 28px rgba(245, 158, 11, 0.38),
     inset 0 1px 1px rgba(255, 255, 255, 0.55);
 }
+
+/* Interactive Nostalgic Music Volume Control */
+@keyframes volBarDance {
+  0%, 100% {
+    transform: scaleY(0.55);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.vol-eq-bar {
+  transform-origin: bottom;
+  transition: background 0.18s ease, opacity 0.18s ease, box-shadow 0.18s ease;
+}
+
+.vol-eq-bar.is-lit.is-dancing {
+  animation: volBarDance 1.05s ease-in-out infinite;
+}
+
+.reduced-motion .vol-eq-bar.is-lit.is-dancing {
+  animation: none !important;
+}
+
+.vol-knob {
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+}
+
+.vol-track:hover .vol-knob,
+.vol-track.is-dragging .vol-knob {
+  transform: translate(-50%, -50%) scale(1.16);
+}
+
+.vol-track.is-dragging .vol-knob {
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.75), 0 0 0 4px rgba(56, 189, 248, 0.2);
+}
+
+body.theme-world .vol-track.is-dragging .vol-knob {
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.75), 0 0 0 4px rgba(245, 158, 11, 0.2);
+}
