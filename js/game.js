@@ -364,9 +364,18 @@ function finalizeRoundResult(matched, cleanedRaw, timedOut = false) {
   triggerOutcomeEffect(pts);
 
   if (dive.mode === 'multiplayer') {
-    state.phase = 'mp_waiting';
-    render();
-    submitMultiplayerRoundResult(dive.index, roundResult);
+    state.mp.submittingRound = dive.index;
+    const inputEl = document.getElementById('guessInput');
+    const submitBtn = document.getElementById('submitGuessBtn');
+    const skipBtn = document.getElementById('skipRoundBtn');
+    if (inputEl) inputEl.disabled = true;
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Locking in...';
+    }
+    if (skipBtn) skipBtn.disabled = true;
+    document.querySelectorAll('.confirm-suggest-btn').forEach(b => { b.disabled = true; });
+    submitMultiplayerRoundResult(dive.index, roundResult, prevMeters);
     return;
   }
 
@@ -407,6 +416,7 @@ function triggerWrongAttemptFeedback(badText) {
 function submitGuess(rawInput, timedOut = false, forceSkip = false) {
   if (state.phase !== 'playing' || !state.activeDive) return;
   const dive = state.activeDive;
+  if (dive.mode === 'multiplayer' && state.mp.submittingRound === dive.index) return;
   const promptObj = dive.prompts[dive.index];
   const cleanedRaw = (rawInput || '').trim();
 
@@ -781,19 +791,20 @@ function updateMultiplayerOpponentBadge(room) {
   if (!badge || !room || !room.opponent) return;
   const opp = room.opponent;
   if (!opp.connected) {
-    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-300 border border-amber-400/35';
+    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-amber-500/15 text-amber-300 border border-amber-400/35';
     badge.textContent = `${opp.name} reconnecting...`;
   } else if (opp.submittedCurrentRound) {
-    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
+    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
     badge.textContent = `${opp.name} locked in ✓`;
   } else {
-    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30';
+    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-sky-500/15 text-sky-300 border border-sky-400/30';
     badge.textContent = `${opp.name} is thinking...`;
   }
 }
 
 function startMultiplayerDiveInstance(room) {
   clearActiveTimers();
+  state.mp.submittingRound = null;
   const prompts = (room.promptIds || []).map(id => PROMPTS.find(p => p.id === id)).filter(Boolean);
   state.activeDive = {
     id: `mp-${room.code}-${Date.now()}`,
@@ -880,8 +891,21 @@ function syncMultiplayerRoom(room) {
     }
     const dive = state.activeDive;
     if (room.you?.submittedCurrentRound) {
-      const alreadyWaiting = state.phase === 'mp_waiting' && prevSig === nextSig && document.getElementById('mpWaitLeaveBtn');
-      if (alreadyWaiting) return;
+      const alreadyWaiting = state.phase === 'mp_waiting' && dive && dive.index === room.currentRound && document.getElementById('mpWaitLeaveBtn');
+      if (alreadyWaiting) {
+        const waitOppEl = document.getElementById('mpWaitOppStatus');
+        if (waitOppEl) {
+          const opp = room.opponent;
+          if (opp && !opp.connected) {
+            waitOppEl.textContent = `${opp.name} appears disconnected — waiting for them to reconnect...`;
+            waitOppEl.classList.remove('hidden');
+          } else {
+            waitOppEl.textContent = '';
+            waitOppEl.classList.add('hidden');
+          }
+        }
+        return;
+      }
       clearTimer();
       state.pendingConfirmation = null;
       state.phase = 'mp_waiting';
@@ -1015,15 +1039,23 @@ async function startMultiplayerMatch() {
   return runMpRoomAction('/api/mp/start', { packId: state.mp.selectedPackId }, 'Could not start match.');
 }
 
-async function submitMultiplayerRoundResult(roundIndex, roundResult) {
+async function submitMultiplayerRoundResult(roundIndex, roundResult, prevMeters = 0) {
   if (!state.mp.code || !state.mp.playerId) return;
+  const payload = {
+    code: state.mp.code,
+    playerId: state.mp.playerId,
+    roundIndex,
+    result: roundResult
+  };
   try {
-    const data = await mpApi('/api/mp/submit', {
-      code: state.mp.code,
-      playerId: state.mp.playerId,
-      roundIndex,
-      result: roundResult
-    });
+    let data;
+    try {
+      data = await mpApi('/api/mp/submit', payload);
+    } catch {
+      await new Promise(r => setTimeout(r, 350));
+      data = await mpApi('/api/mp/submit', payload);
+    }
+    state.mp.submittingRound = null;
     if (data.room) {
       if (state.activeDive && Array.isArray(data.room.you?.results)) {
         state.activeDive.results = data.room.you.results.slice();
@@ -1032,7 +1064,13 @@ async function submitMultiplayerRoundResult(roundIndex, roundResult) {
       syncMultiplayerRoom(data.room);
     }
   } catch (err) {
-    showToast(err.message || 'Connection issue submitting answer.', 'warn');
+    state.mp.submittingRound = null;
+    if (state.activeDive && state.activeDive.mode === 'multiplayer' && state.activeDive.results.length > roundIndex) {
+      state.activeDive.results.pop();
+      state.targetDepthMeters = prevMeters;
+    }
+    if (state.phase === 'playing') render();
+    showToast(err.message || 'Connection issue submitting answer — please try again.', 'warn');
   }
 }
 
@@ -1051,6 +1089,7 @@ async function leaveMultiplayerLobby(silent = false) {
   state.mp.room = null;
   state.mp.error = '';
   state.mp.loading = false;
+  state.mp.submittingRound = null;
   if (state.activeDive?.mode === 'multiplayer') {
     state.activeDive = null;
     state.phase = 'home';

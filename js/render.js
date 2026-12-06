@@ -385,7 +385,7 @@ function renderPlaying() {
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${promptObj.pack}</span>
             ${isMp && opp ? `
-              <span id="mpOpponentBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+              <span id="mpOpponentBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${
                 !opp.connected
                   ? 'bg-amber-500/15 text-amber-300 border border-amber-400/35'
                   : opp.submittedCurrentRound
@@ -758,6 +758,7 @@ function renderRecap() {
         </div>
       </section>
     </div>
+    </div>
   `;
 }
 
@@ -906,6 +907,7 @@ function renderMultiplayerView() {
   const alreadyShowingSameRoom = Boolean(document.getElementById('mpLobbyCodeText')?.textContent === room.code);
 
   return `
+    <div class="flex-1 min-h-0 overflow-y-auto py-1">
     <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
     <div class="max-w-xl mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-8">
       <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
@@ -971,6 +973,7 @@ function renderMultiplayerView() {
         </div>
       </section>
     </div>
+    </div>
   `;
 }
 
@@ -985,6 +988,7 @@ function renderMultiplayerWaiting() {
   const last = dive.results[dive.results.length - 1];
 
   return `
+    <div class="flex-1 min-h-0 overflow-y-auto py-1">
     <div class="max-w-xl mx-auto flex flex-col justify-between min-h-[calc(100dvh-11rem)] sm:min-h-[calc(100dvh-13.5rem)] gap-4 mb-6">
       <div class="w-full">
         ${renderDepthGauge(totalPts, dive.index, totalRounds)}
@@ -1011,9 +1015,9 @@ function renderMultiplayerWaiting() {
         <div class="rounded-2xl bg-slate-900/75 border border-slate-800 px-4 py-3 text-xs sm:text-sm text-slate-300">
           Your pick: <strong class="text-white">${last?.matched ? escapeHtml(last.canonical) : (last?.userInput ? `Miss ("${escapeHtml(last.userInput)}")` : 'Skipped / Timeout')}</strong>
         </div>
-        ${opp && !opp.connected ? `
-          <div class="text-xs font-semibold text-amber-300">${escapeHtml(opp.name)} appears disconnected — waiting for them to reconnect...</div>
-        ` : ''}
+        <div id="mpWaitOppStatus" class="text-xs font-semibold text-amber-300 ${opp && !opp.connected ? '' : 'hidden'}">
+          ${opp && !opp.connected ? `${escapeHtml(opp.name)} appears disconnected — waiting for them to reconnect...` : ''}
+        </div>
 
         <div class="pt-1 flex justify-center">
           <button id="mpWaitLeaveBtn" type="button" class="text-xs font-semibold text-slate-400 hover:text-rose-300 transition-colors">
@@ -1021,6 +1025,7 @@ function renderMultiplayerWaiting() {
           </button>
         </div>
       </section>
+    </div>
     </div>
   `;
 }
@@ -1084,6 +1089,7 @@ function renderMultiplayerRecap() {
   };
 
   return `
+    <div class="flex-1 min-h-0 overflow-y-auto py-1 pr-1">
     <div class="max-w-3xl mx-auto space-y-5 pop-in mb-8">
       <div class="h-36 sm:h-56 flex items-start justify-center pt-1 sm:pt-2 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
@@ -1162,6 +1168,7 @@ function renderMultiplayerRecap() {
           }).join('')}
         </div>
       </section>
+    </div>
     </div>
   `;
 }
