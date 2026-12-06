@@ -4021,7 +4021,7 @@ function drawWorldStreet(ts) {
       }
     }
 
-    // 8. Snowy Asphalt Street, Curb Snowdrifts & Dashed Center Line
+    // 8. Asphalt Street & Dashed Center Line
     const roadTop = streetY + 10;
     if (roadTop < h) {
       const roadGrad = c.createLinearGradient(0, roadTop, 0, h);
@@ -4030,38 +4030,6 @@ function drawWorldStreet(ts) {
       roadGrad.addColorStop(1, '#020617');
       c.fillStyle = roadGrad;
       c.fillRect(0, roadTop, w, h - roadTop);
-
-      // Frosted snow shoulder & scrolling snow patches on the road
-      const snowPatchAlpha = nightFactor > 0.5 ? 0.18 : 0.28;
-      const snowEdgeColor = nightFactor > 0.5 ? 'rgba(203, 213, 225, 0.72)' : 'rgba(248, 250, 252, 0.88)';
-      const driftPeriod = 90;
-      const driftOffset = ((scrollPx % driftPeriod) + driftPeriod) % driftPeriod;
-      c.fillStyle = snowEdgeColor;
-      c.beginPath();
-      c.moveTo(0, roadTop);
-      for (let x = -driftOffset - driftPeriod; x <= w + driftPeriod; x += driftPeriod) {
-        c.quadraticCurveTo(x + driftPeriod * 0.25, roadTop + 7.5, x + driftPeriod * 0.5, roadTop + 4);
-        c.quadraticCurveTo(x + driftPeriod * 0.75, roadTop + 1.5, x + driftPeriod, roadTop + 5.5);
-      }
-      c.lineTo(w, roadTop);
-      c.closePath();
-      c.fill();
-
-      // Tire-worn snow bands & scrolling snow patches across the road
-      c.fillStyle = `rgba(241, 245, 249, ${snowPatchAlpha * 0.55})`;
-      c.fillRect(0, roadTop + 4, w, 9);
-      c.fillRect(0, roadTop + 37, w, 12);
-
-      const patchPeriod = 140;
-      const patchOffset = ((scrollPx % patchPeriod) + patchPeriod) % patchPeriod;
-      c.fillStyle = `rgba(248, 250, 252, ${snowPatchAlpha})`;
-      for (let x = -patchOffset - patchPeriod; x < w + patchPeriod; x += patchPeriod) {
-        c.beginPath();
-        c.ellipse(x + 28, roadTop + 15, 24, 3.2, 0, 0, Math.PI * 2);
-        c.ellipse(x + 92, roadTop + 36, 30, 3.8, 0, 0, Math.PI * 2);
-        c.ellipse(x + 58, roadTop + 54, 22, 3.0, 0, 0, Math.PI * 2);
-        c.fill();
-      }
 
       // Dashed yellow/white road lane lines scrolling horizontally
       const laneY = roadTop + 26;
