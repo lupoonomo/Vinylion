@@ -901,7 +901,74 @@ function initDiveCreatures() {
     glow: Math.random() < 0.3
   }));
 
+  state.diverAnim.skySnow = Array.from({ length: 70 }, () => randomSkySnowflake({}, true));
+
   state.diverAnim.plungeBubbles = [];
+}
+
+function randomSkySnowflake(flake = {}, initial = false) {
+  flake.x = Math.random();
+  flake.y = initial ? Math.random() : -0.04 - Math.random() * 0.08;
+  flake.r = 1.0 + Math.pow(Math.random(), 1.4) * 2.1;
+  flake.speedY = 0.018 + Math.random() * 0.026; // px per ms
+  flake.driftX = -0.000004 + (Math.random() - 0.5) * 0.000014;
+  flake.swayAmp = 4 + Math.random() * 10;
+  flake.swaySpeed = 0.0012 + Math.random() * 0.0018;
+  flake.phase = Math.random() * Math.PI * 2;
+  flake.alpha = 0.38 + Math.random() * 0.48;
+  return flake;
+}
+
+function updateAndDrawSkySnow(c, w, waterlineY, dt, animTs) {
+  const skySnow = state.diverAnim.skySnow;
+  if (!skySnow || state.settings.reducedMotion || waterlineY <= 2) return;
+
+  const skyH = Math.max(120, waterlineY);
+  c.save();
+
+  // Clip strictly above the animated ocean surface wave
+  c.beginPath();
+  c.moveTo(0, 0);
+  c.lineTo(w, 0);
+  for (let x = w; x >= -18; x -= 18) {
+    const px = Math.max(0, Math.min(w, x));
+    const wy = waterlineY + Math.sin(px * 0.02 + animTs * 0.0034) * 5 + Math.cos(px * 0.011 - animTs * 0.002) * 2.5;
+    c.lineTo(px, wy);
+  }
+  c.closePath();
+  c.clip();
+
+  for (const sn of skySnow) {
+    sn.y += (sn.speedY * dt) / skyH;
+    sn.x += sn.driftX * dt;
+    if (sn.x < -0.04) sn.x = 1.04;
+    if (sn.x > 1.04) sn.x = -0.04;
+    if (sn.y > 1.03) {
+      randomSkySnowflake(sn, false);
+    }
+
+    const sx = sn.x * w + Math.sin(animTs * sn.swaySpeed + sn.phase) * sn.swayAmp;
+    const sy = sn.y * skyH;
+    if (sy < -8 || sy > waterlineY + 8) continue;
+
+    const waterFade = Math.min(1, Math.max(0, (waterlineY - sy) / 14));
+    const alpha = sn.alpha * waterFade;
+    if (alpha <= 0.01) continue;
+
+    if (sn.r > 2.0) {
+      c.fillStyle = `rgba(224, 242, 254, ${(alpha * 0.28).toFixed(3)})`;
+      c.beginPath();
+      c.arc(sx, sy, sn.r * 2.0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    c.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(3)})`;
+    c.beginPath();
+    c.arc(sx, sy, sn.r, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  c.restore();
 }
 
 function triggerOutcomeEffect(pts) {
@@ -2016,6 +2083,8 @@ function drawOcean(ts) {
         c.stroke();
       }
     }
+
+    updateAndDrawSkySnow(c, w, waterlineY, dt, animTs);
     c.restore();
   }
 
