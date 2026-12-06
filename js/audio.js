@@ -199,12 +199,12 @@ const SoundFX = (() => {
 
   function stopIdleScheduler() {
     if (idleWorker) {
-      try { idleWorker.postMessage('stop'); } catch (e) {}
-      try { idleWorker.terminate(); } catch (e) {}
+      try { idleWorker.postMessage('stop'); } catch (e) { }
+      try { idleWorker.terminate(); } catch (e) { }
       idleWorker = null;
     }
     if (idleWorkerUrl) {
-      try { URL.revokeObjectURL(idleWorkerUrl); } catch (e) {}
+      try { URL.revokeObjectURL(idleWorkerUrl); } catch (e) { }
       idleWorkerUrl = null;
     }
     if (idleTimer) {
@@ -233,7 +233,7 @@ const SoundFX = (() => {
       window.dispatchEvent(new CustomEvent('vinylion:idle-track-change', {
         detail: { id: track.id, title: track.title, shortTitle: track.shortTitle }
       }));
-    } catch (e) {}
+    } catch (e) { }
   }
 
   function ensureIdleBus(c) {
@@ -333,7 +333,7 @@ const SoundFX = (() => {
       oldBus.master.gain.setValueAtTime(Math.max(0.0001, oldBus.master.gain.value), t);
       oldBus.master.gain.exponentialRampToValueAtTime(0.0001, t + fadeSec);
       setTimeout(() => {
-        try { oldBus.master.disconnect(); } catch (e) {}
+        try { oldBus.master.disconnect(); } catch (e) { }
       }, Math.round(fadeSec * 1000) + 60);
       idleBus = null;
     }
@@ -394,7 +394,7 @@ const SoundFX = (() => {
     if (c.state === 'suspended') {
       c.resume().then(() => {
         if (shouldPlayIdleMusic()) startIdleMusic();
-      }).catch(() => {});
+      }).catch(() => { });
       return;
     }
     if (c.state !== 'running') return;
@@ -432,7 +432,7 @@ const SoundFX = (() => {
     if (ctx && ctx.state === 'suspended') {
       ctx.resume().then(() => {
         if (shouldPlayIdleMusic()) startIdleMusic();
-      }).catch(() => {});
+      }).catch(() => { });
       return;
     }
     if (idlePlaying) {
@@ -455,7 +455,7 @@ const SoundFX = (() => {
     const c = ensureCtx();
     if (!c) return;
     if (c.state === 'suspended') {
-      c.resume().then(() => syncIdleMusic()).catch(() => {});
+      c.resume().then(() => syncIdleMusic()).catch(() => { });
     } else {
       syncIdleMusic();
     }
