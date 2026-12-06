@@ -85,8 +85,7 @@ function updateNavStyles() {
     const nav = btn.dataset.nav;
     const isMobile = Boolean(btn.closest('#mobileNavBar'));
     if (nav === 'multiplayer') {
-      btn.classList.toggle('hidden', world);
-      if (world) return;
+      btn.classList.remove('hidden');
     }
     if (nav === 'daily') btn.textContent = world ? (isMobile ? 'Daily' : 'Daily Flight') : (isMobile ? 'Daily' : 'Daily Dive');
     else if (nav === 'packs') btn.textContent = world ? 'Subjects' : 'Packs';
@@ -173,6 +172,20 @@ function renderHomeDaily() {
           <span>Throw Today's Plane</span>
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6"/></svg>
         </button>
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2">
+          <button type="button" data-world-mode="unlimited" class="world-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950/65 hover:bg-slate-900/85 text-sky-200 border border-sky-400/30 backdrop-blur-sm transition-all">
+            Unlimited
+          </button>
+          <button type="button" data-world-mode="packs" class="world-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950/65 hover:bg-slate-900/85 text-teal-200 border border-teal-400/30 backdrop-blur-sm transition-all">
+            Subjects
+          </button>
+          <button type="button" data-world-mode="multiplayer" class="world-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950/65 hover:bg-slate-900/85 text-amber-200 border border-amber-400/30 backdrop-blur-sm transition-all">
+            1v1 Battle
+          </button>
+          <button type="button" data-world-mode="archive" class="world-mode-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-950/65 hover:bg-slate-900/85 text-slate-200 border border-slate-500/40 backdrop-blur-sm transition-all">
+            Archive
+          </button>
+        </div>
       </div>
     `;
   }
@@ -881,9 +894,14 @@ function renderAnswerExplorer(promptObj, userCanonical, oppCanonical = null) {
 }
 
 function renderMultiplayerView() {
-  state.targetDepthMeters = 600;
+  const world = isWorldTheme();
+  state.targetDepthMeters = world ? 0 : 600;
   const room = state.mp.room;
-  const packs = PACKS;
+  const packs = getActivePacks();
+  const prompts = getActivePrompts();
+  const allPackValue = world ? 'gk-all' : 'all';
+  const defaultPackId = state.mp.selectedPackId;
+  const isAllSelected = !defaultPackId || defaultPackId === 'all' || defaultPackId === 'gk-all';
 
   if (!room) {
     return `
@@ -894,23 +912,23 @@ function renderMultiplayerView() {
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-300 font-mono-num text-[11px] font-bold uppercase tracking-wider">
-                Vinylion Only · 1v1 Versus
+                ${world ? 'Atlassion · 1v1 Versus' : 'Vinylion · 1v1 Versus'}
               </span>
-              <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-2">Multiplayer Dive Lobby</h1>
+              <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-2">${world ? 'Multiplayer Flight Lobby' : 'Multiplayer Dive Lobby'}</h1>
               <p class="text-xs sm:text-sm text-slate-300 mt-1">
-                Play 7 matching prompts from <strong class="text-white">Unlimited &amp; Packs</strong> (never Dailies). Answers stay secret until both divers finish all 7 rounds!
+                Play 7 matching prompts from <strong class="text-white">${world ? 'Unlimited &amp; Subjects' : 'Unlimited &amp; Packs'}</strong> (never Dailies). Answers stay secret until both ${world ? 'explorers' : 'divers'} finish all 7 rounds!
               </p>
             </div>
           </div>
 
           <div class="mt-4">
-            <label for="mpNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">Your Diver Name</label>
+            <label for="mpNameInput" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">${world ? 'Your Explorer Name' : 'Your Diver Name'}</label>
             <input
               id="mpNameInput"
               type="text"
               maxlength="20"
               value="${escapeHtml(state.mp.playerName)}"
-              placeholder="e.g., Captain Crate"
+              placeholder="${world ? 'e.g., Captain Atlas' : 'e.g., Captain Crate'}"
               class="sonar-input w-full px-4 py-2.5 rounded-xl bg-slate-950/85 border border-sky-400/25 focus:border-sky-300 focus:outline-none text-white placeholder-slate-500 text-sm font-semibold"
             />
           </div>
@@ -928,10 +946,10 @@ function renderMultiplayerView() {
                 <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Host a Match</div>
                 <h2 class="text-lg font-extrabold text-white">Create 4-Digit Lobby</h2>
                 <div>
-                  <label for="mpPackSelect" class="block text-[11px] text-slate-400 font-semibold mb-1">Question Pool (Unlimited / Packs)</label>
+                  <label for="mpPackSelect" class="block text-[11px] text-slate-400 font-semibold mb-1">${world ? 'Question Pool (Unlimited / Subjects)' : 'Question Pool (Unlimited / Packs)'}</label>
                   <select id="mpPackSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-xs sm:text-sm text-white font-semibold focus:border-sky-400 focus:outline-none">
-                    <option value="all" ${state.mp.selectedPackId === 'all' ? 'selected' : ''}>Unlimited Mix (All ${PROMPTS.length} Prompts)</option>
-                    ${packs.map(pk => `<option value="${escapeHtml(pk.id)}" ${state.mp.selectedPackId === pk.id ? 'selected' : ''}>${escapeHtml(pk.title)} (${pk.group})</option>`).join('')}
+                    <option value="${allPackValue}" ${isAllSelected ? 'selected' : ''}>Unlimited Mix (All ${prompts.length} Prompts)</option>
+                    ${packs.map(pk => `<option value="${escapeHtml(pk.id)}" ${defaultPackId === pk.id ? 'selected' : ''}>${escapeHtml(pk.title)} (${pk.group})</option>`).join('')}
                   </select>
                 </div>
               </div>
@@ -983,7 +1001,7 @@ function renderMultiplayerView() {
     <div class="max-w-xl w-full min-w-0 mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-4">
       <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
         <div>
-          <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">1v1 Vinylion Lobby</div>
+          <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">${world ? '1v1 Atlasion Lobby' : '1v1 Vinylion Lobby'}</div>
           <div class="mt-2 inline-flex items-center gap-3 px-5 py-3 rounded-2xl bg-slate-950/90 border border-sky-400/40 shadow-inner">
             <span id="mpLobbyCodeText" class="font-mono-num text-3xl sm:text-4xl font-extrabold tracking-[0.28em] text-white">${escapeHtml(room.code)}</span>
             <button id="mpCopyCodeBtn" type="button" class="px-3 py-1.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-bold text-sky-200 transition-colors">
@@ -1000,7 +1018,7 @@ function renderMultiplayerView() {
           </div>
           ${isHost ? `
             <select id="mpLobbyPackSelect" class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-xs sm:text-sm text-white font-semibold focus:border-sky-400 focus:outline-none">
-              <option value="all" ${room.packId === 'all' ? 'selected' : ''}>Unlimited Mix (All ${PROMPTS.length} Prompts)</option>
+              <option value="${allPackValue}" ${room.packId === 'all' || room.packId === 'gk-all' ? 'selected' : ''}>Unlimited Mix (All ${prompts.length} Prompts)</option>
               ${packs.map(pk => `<option value="${escapeHtml(pk.id)}" ${room.packId === pk.id ? 'selected' : ''}>${escapeHtml(pk.title)} (${pk.group})</option>`).join('')}
             </select>
           ` : `
@@ -1023,7 +1041,7 @@ function renderMultiplayerView() {
               </div>
             ` : `
               <div class="text-sm font-semibold text-slate-400 mt-1 animate-pulse">Waiting for player...</div>
-              <div class="text-[11px] text-slate-500 mt-1">1 / 2 divers in lobby</div>
+              <div class="text-[11px] text-slate-500 mt-1">1 / 2 ${world ? 'explorers' : 'divers'} in lobby</div>
             `}
           </div>
         </div>
@@ -1031,7 +1049,7 @@ function renderMultiplayerView() {
         <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
           ${isHost ? `
             <button id="mpStartMatchBtn" type="button" ${canStart ? '' : 'disabled'} class="btn-neon flex-1 py-3.5 rounded-2xl font-display font-extrabold text-base text-white disabled:opacity-45 disabled:cursor-not-allowed">
-              ${canStart ? 'Start 1v1 Dive →' : 'Waiting for Opponent...'}
+              ${canStart ? (world ? 'Start 1v1 Flight →' : 'Start 1v1 Dive →') : 'Waiting for Opponent...'}
             </button>
           ` : `
             <div class="flex-1 py-3.5 px-4 rounded-2xl bg-slate-900/85 border border-sky-400/30 text-sm font-bold text-sky-200">
@@ -1102,6 +1120,8 @@ function renderMultiplayerWaiting() {
 }
 
 function renderMultiplayerRecap() {
+  const world = isWorldTheme();
+  const tiers = getActiveTiers();
   const dive = state.activeDive;
   const mp = dive?.mpResult;
   const room = state.mp.room;
@@ -1109,7 +1129,11 @@ function renderMultiplayerRecap() {
 
   const { you, opponent } = mp;
   const diff = you.score - opponent.score;
-  const outcomeTitle = diff > 0 ? 'Victory! You Out-Dove Your Rival' : diff < 0 ? `${escapeHtml(opponent.name)} Takes the Dive` : 'Dead Heat Tie!';
+  const outcomeTitle = diff > 0
+    ? (world ? 'Victory! You Out-Flew Your Rival' : 'Victory! You Out-Dove Your Rival')
+    : diff < 0
+      ? `${escapeHtml(opponent.name)} Takes the ${world ? 'Flight' : 'Dive'}`
+      : 'Dead Heat Tie!';
   const outcomeTone = diff > 0
     ? 'from-emerald-400 via-sky-300 to-amber-300'
     : diff < 0
@@ -1128,8 +1152,8 @@ function renderMultiplayerRecap() {
       : 'Play Rematch';
 
   const renderPlayerCard = (p, isYou) => {
-    const rank = getRankInfo(p.score);
-    const strip = p.results.map(r => `<span class="w-7 h-7 rounded-lg border flex items-center justify-center ${TIERS[r?.pts || 0].css}">${getTierIcon(r?.pts || 0, 'w-3.5 h-3.5')}</span>`).join('');
+    const rank = getActiveRankInfo(p.score);
+    const strip = p.results.map(r => `<span class="w-7 h-7 rounded-lg border flex items-center justify-center ${tiers[r?.pts || 0].css}">${getTierIcon(r?.pts || 0, 'w-3.5 h-3.5')}</span>`).join('');
     const isWinner = (isYou && diff > 0) || (!isYou && diff < 0);
     return `
       <div class="rounded-2xl p-4 bg-slate-900/80 border ${isWinner ? 'border-amber-400/60 ring-1 ring-amber-400/30' : isYou ? 'border-sky-400/35' : 'border-fuchsia-400/30'} text-left space-y-2.5 min-w-0">
@@ -1148,9 +1172,9 @@ function renderMultiplayerRecap() {
         <div class="flex items-center gap-1 flex-wrap pt-0.5">${strip}</div>
         ${p.caughtFish ? `
           <div class="mt-2 pt-2 border-t border-slate-800 flex items-center gap-2.5">
-            <span class="w-9 h-9 rounded-xl bg-slate-950/90 border border-slate-700/70 flex items-center justify-center p-1 shrink-0">${getCatchSVG(p.caughtFish, 'w-7 h-7')}</span>
+            <span class="w-9 h-9 rounded-xl bg-slate-950/90 border border-slate-700/70 flex items-center justify-center p-1 shrink-0">${getActiveCatchSVG(p.caughtFish, 'w-7 h-7')}</span>
             <div class="min-w-0">
-              <div class="text-[10px] font-mono-num uppercase tracking-wider" style="color:${p.caughtFish.color}">${p.caughtFish.rarity} Catch</div>
+              <div class="text-[10px] font-mono-num uppercase tracking-wider" style="color:${p.caughtFish.color}">${p.caughtFish.rarity} ${world ? 'Souvenir' : 'Catch'}</div>
               <div class="text-xs font-bold text-white truncate">${p.caughtFish.name}</div>
             </div>
           </div>
@@ -1251,9 +1275,6 @@ function escapeHtml(str) {
 }
 
 function render() {
-  if (isWorldTheme() && state.view === 'multiplayer') {
-    state.view = 'daily';
-  }
   updateNavStyles();
   if (typeof SoundFX !== 'undefined' && SoundFX.syncIdleMusic) {
     SoundFX.syncIdleMusic();
@@ -1285,6 +1306,9 @@ function render() {
     if (state.view === 'daily') {
       root.innerHTML = renderHomeDaily();
       document.getElementById('throwTodaysPlaneBtn')?.addEventListener('click', triggerWorldSkyPan);
+      document.querySelectorAll('.world-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => enterView(btn.dataset.worldMode));
+      });
       document.querySelectorAll('.xmas-ornament').forEach(orn => {
         orn.addEventListener('click', () => {
           orn.classList.remove('is-jingling');
@@ -1659,12 +1683,13 @@ function openStatsModal() {
 
 function switchGameTheme(nextTheme, reopenSettings = false) {
   if (state.settings.theme === nextTheme) return;
-  if (nextTheme === 'world' && (state.view === 'multiplayer' || state.mp.room)) {
+  if (state.mp.room) {
     leaveMultiplayerLobby(true);
   }
   clearActiveTimers();
   state.settings.theme = nextTheme;
   state.packFilter = 'All';
+  state.mp.selectedPackId = nextTheme === 'world' ? 'gk-all' : 'all';
   resetDiverAnim();
   savePersisted();
   enterDailyView();

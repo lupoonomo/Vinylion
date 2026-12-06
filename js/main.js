@@ -70,7 +70,7 @@ window.onload = () => {
   animFrameId = requestAnimationFrame(drawOcean);
   setInterval(tickDailyResetClock, 1000);
   const startView = new URLSearchParams(window.location.search).get('view');
-  enterView(startView === 'multiplayer' && !isWorldTheme() ? 'multiplayer' : 'daily');
+  enterView(startView === 'multiplayer' ? 'multiplayer' : 'daily');
   if (typeof tryRejoinMultiplayerSession === 'function') {
     tryRejoinMultiplayerSession();
   }

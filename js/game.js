@@ -101,7 +101,6 @@ function clearActiveTimers() {
 
 function enterView(targetView) {
   if (targetView === 'multiplayer') {
-    if (isWorldTheme()) return;
     clearActiveTimers();
     state.view = 'multiplayer';
     state.worldSkyIntro = false;
@@ -805,10 +804,12 @@ function updateMultiplayerOpponentBadge(room) {
 function startMultiplayerDiveInstance(room) {
   clearActiveTimers();
   state.mp.submittingRound = null;
-  const prompts = (room.promptIds || []).map(id => PROMPTS.find(p => p.id === id)).filter(Boolean);
+  const mpTheme = room.theme || state.settings.theme;
+  const world = isWorldTheme(mpTheme);
+  const prompts = (room.promptIds || []).map(id => getPromptById(id, mpTheme)).filter(Boolean);
   state.activeDive = {
     id: `mp-${room.code}-${Date.now()}`,
-    title: '1v1 Vinylion Battle',
+    title: world ? '1v1 Atlasion Battle' : '1v1 Vinylion Battle',
     subtitle: `${room.packTitle || 'Unlimited Mix'} · Room ${room.code}`,
     mode: 'multiplayer',
     prompts,
@@ -829,19 +830,21 @@ function startMultiplayerDiveInstance(room) {
 
 function finishMultiplayerDive(room) {
   clearTimer();
+  const mpTheme = room.theme || state.settings.theme;
+  const world = isWorldTheme(mpTheme);
   const you = room.you || { results: [], score: 0, meters: 0, name: 'You' };
   const opp = room.opponent || { results: [], score: 0, meters: 0, name: 'Opponent' };
-  const prompts = (room.promptIds || []).map(id => PROMPTS.find(p => p.id === id)).filter(Boolean);
+  const prompts = (room.promptIds || []).map(id => getPromptById(id, mpTheme)).filter(Boolean);
   const yourMeters = getResultsMeters(you.results || []);
   const oppMeters = getResultsMeters(opp.results || []);
   const yourPts = (you.results || []).reduce((s, r) => s + (r?.pts || 0), 0);
   const oppPts = (opp.results || []).reduce((s, r) => s + (r?.pts || 0), 0);
-  const caughtFish = pickCatchForDepth(yourMeters);
-  const oppCatch = pickCatchForDepth(oppMeters);
+  const caughtFish = pickActiveCatch(yourMeters, mpTheme);
+  const oppCatch = pickActiveCatch(oppMeters, mpTheme);
 
   state.activeDive = {
     id: state.activeDive?.id || `mp-${room.code}`,
-    title: '1v1 Vinylion Battle',
+    title: world ? '1v1 Atlasion Battle' : '1v1 Vinylion Battle',
     subtitle: `${room.packTitle || 'Unlimited Mix'} · Room ${room.code}`,
     mode: 'multiplayer',
     prompts,
@@ -863,7 +866,12 @@ function finishMultiplayerDive(room) {
 }
 
 function syncMultiplayerRoom(room) {
-  if (!room || isWorldTheme()) return;
+  if (!room) return;
+  if (room.theme && room.theme !== state.settings.theme) {
+    state.settings.theme = room.theme;
+    state.packFilter = 'All';
+    savePersisted();
+  }
   const prevRoom = state.mp.room;
   const prevSig = getMultiplayerRoomSignature(prevRoom);
   const nextSig = getMultiplayerRoomSignature(room);
@@ -961,10 +969,6 @@ function activateMultiplayerSession(data, navigateToMp = false) {
 }
 
 async function runMpLobbyEntry({ name, packId, btnId, busyText, fallbackError, endpoint, payload }) {
-  if (isWorldTheme()) {
-    showToast('Multiplayer is only available in Vinylion!', 'warn');
-    return;
-  }
   state.mp.loading = true;
   state.mp.error = '';
   state.mp.playerName = (name || '').trim().slice(0, 20);
@@ -1001,9 +1005,10 @@ async function runMpRoomAction(path, extraBody, fallbackError) {
 }
 
 async function createMultiplayerLobby(name, packId = 'all') {
+  const resolvedPackId = isWorldTheme() && (!packId || packId === 'all') ? 'gk-all' : (packId || 'all');
   return runMpLobbyEntry({
     name,
-    packId,
+    packId: resolvedPackId,
     btnId: 'mpCreateBtn',
     busyText: 'Creating...',
     fallbackError: 'Could not create lobby.',
@@ -1101,7 +1106,7 @@ async function leaveMultiplayerLobby(silent = false) {
 }
 
 async function tryRejoinMultiplayerSession() {
-  if (isWorldTheme() || state.mp.room) return false;
+  if (state.mp.room) return false;
   const session = loadMpSession();
   if (!session) return false;
   try {
