@@ -994,6 +994,64 @@ function drawSilhouetteHouse(c, sh, x, baseY, color) {
     }
   }
 
+  // Subtle snow cap on silhouette roof
+  c.strokeStyle = 'rgba(241, 245, 249, 0.72)';
+  c.fillStyle = 'rgba(241, 245, 249, 0.72)';
+  c.lineWidth = 3.2;
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  switch (sh.shape) {
+    case 'stepped':
+      c.fillRect(-14, -42, 4, 2.5);
+      c.fillRect(-10, -48, 4, 2.5);
+      c.fillRect(-6, -54, 12, 3);
+      c.fillRect(6, -48, 4, 2.5);
+      c.fillRect(10, -42, 4, 2.5);
+      break;
+    case 'mansard':
+      c.beginPath();
+      c.moveTo(-21, -44); c.lineTo(-16, -56); c.lineTo(16, -56); c.lineTo(21, -44);
+      c.stroke();
+      break;
+    case 'dome':
+      c.fillRect(-20, -30, 16, 2.5);
+      c.beginPath();
+      c.arc(6, -28, 10, Math.PI * 1.12, -Math.PI * 0.12);
+      c.stroke();
+      break;
+    case 'pagoda':
+      c.beginPath();
+      c.moveTo(-28, -25);
+      c.quadraticCurveTo(-15, -28, 0, -44);
+      c.quadraticCurveTo(15, -28, 28, -25);
+      c.stroke();
+      break;
+    case 'aframe':
+      c.beginPath();
+      c.moveTo(-23, -15); c.lineTo(0, -48); c.lineTo(23, -15);
+      c.stroke();
+      break;
+    case 'windtower':
+      c.fillRect(-21, -30, 12, 2.5);
+      c.fillRect(-11, -58, 22, 2.8);
+      c.fillRect(9, -30, 12, 2.5);
+      break;
+    case 'turret':
+      c.beginPath();
+      c.moveTo(-21, -34); c.lineTo(-5, -52); c.lineTo(9, -34);
+      c.stroke();
+      c.beginPath();
+      c.moveTo(6, -46); c.lineTo(13, -60); c.lineTo(20, -46);
+      c.stroke();
+      break;
+    case 'gable':
+    default:
+      c.beginPath();
+      c.moveTo(-24, -27); c.lineTo(0, -46); c.lineTo(24, -27);
+      c.stroke();
+      break;
+  }
+
   c.restore();
 }
 
@@ -2259,7 +2317,139 @@ function drawWorldHouse(c, house, x, baseY, nightFactor, ts) {
     }
   }
 
+  drawHouseRoofSnow(c, house, nightFactor);
+
   c.restore();
+}
+
+function drawHouseRoofSnow(c, house, nightFactor) {
+  const { type, flip } = house;
+  const snowTop = nightFactor > 0.55 ? '#e2e8f0' : '#f8fafc';
+  const snowShadow = nightFactor > 0.55 ? '#94a3b8' : '#cbd5e1';
+
+  const drawSnowRidge = (drawPath, width = 4.2) => {
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.strokeStyle = snowShadow;
+    c.lineWidth = width + 1.4;
+    c.beginPath();
+    drawPath();
+    c.stroke();
+
+    c.strokeStyle = snowTop;
+    c.lineWidth = width;
+    c.beginPath();
+    drawPath();
+    c.stroke();
+  };
+
+  const drawFlatDrift = (x, y, w, h = 3.6) => {
+    c.fillStyle = snowShadow;
+    c.beginPath();
+    c.roundRect(x, y - h + 0.8, w, h, 1.8);
+    c.fill();
+    c.fillStyle = snowTop;
+    c.beginPath();
+    c.roundRect(x, y - h, w, h - 0.8, 1.8);
+    c.fill();
+  };
+
+  switch (type) {
+    case 'tudor':
+      drawSnowRidge(() => { c.moveTo(-24, -27.5); c.lineTo(0, -45.5); c.lineTo(24, -27.5); }, 4.4);
+      break;
+    case 'haussmann':
+      drawSnowRidge(() => { c.moveTo(-20, -46.5); c.lineTo(-15, -58.5); c.lineTo(15, -58.5); c.lineTo(20, -46.5); }, 3.8);
+      break;
+    case 'brownstone':
+      drawFlatDrift(-18.5, -54, 37, 4.2);
+      break;
+    case 'victorian':
+      drawSnowRidge(() => { c.moveTo(-21, -36.5); c.lineTo(0, -54.5); c.lineTo(21, -36.5); }, 4.2);
+      break;
+    case 'dutch':
+      drawFlatDrift(-13, -41, 3.5, 2.6);
+      drawFlatDrift(9.5, -41, 3.5, 2.6);
+      drawFlatDrift(-10, -47, 4, 2.6);
+      drawFlatDrift(6, -47, 4, 2.6);
+      drawFlatDrift(-6.5, -51, 3.5, 2.4);
+      drawFlatDrift(3, -51, 3.5, 2.4);
+      drawFlatDrift(-3.5, -56, 7, 2.8);
+      break;
+    case 'tuscan':
+      drawSnowRidge(() => { c.moveTo(-24, -32.5); c.lineTo(0, -43.5); c.lineTo(24, -32.5); }, 4.2);
+      break;
+    case 'cycladic':
+      drawFlatDrift(-19.5, -25.5, 24.5, 3.4);
+      drawFlatDrift(2, -31, 17, 3.0);
+      drawSnowRidge(() => { c.arc(10.5, -30.5, 7.6, Math.PI * 1.12, -Math.PI * 0.12); }, 3.2);
+      break;
+    case 'nordic':
+      drawSnowRidge(() => { c.moveTo(-22, -25.5); c.lineTo(0, -44.5); c.lineTo(22, -25.5); }, 4.4);
+      break;
+    case 'chalet':
+      drawSnowRidge(() => { c.moveTo(-26, -30.5); c.lineTo(0, -46.5); c.lineTo(26, -30.5); }, 4.8);
+      break;
+    case 'izba':
+      drawSnowRidge(() => { c.moveTo(-22, -26.5); c.lineTo(0, -45.5); c.lineTo(22, -26.5); }, 4.4);
+      break;
+    case 'egyptian':
+      drawSnowRidge(() => { c.arc(6 * flip, -26.5, 10.2, Math.PI * 1.12, -Math.PI * 0.12); }, 3.4);
+      drawFlatDrift(-21, -26, 12, 3.0);
+      break;
+    case 'moroccan':
+      drawFlatDrift(-22.5, -43.5, 10, 3.2);
+      drawFlatDrift(12.5, -43.5, 10, 3.2);
+      drawFlatDrift(-13, -34, 26, 3.2);
+      break;
+    case 'windcatcher':
+      drawFlatDrift(-11.5, -55.5, 23, 3.6);
+      drawFlatDrift(-21.5, -28, 12.5, 3.2);
+      drawFlatDrift(9, -28, 12.5, 3.2);
+      break;
+    case 'haveli':
+      drawFlatDrift(-20, -38, 40, 3.0);
+      drawSnowRidge(() => { c.arc(-12, -46.5, 5.6, Math.PI * 1.12, -Math.PI * 0.12); }, 3.0);
+      drawSnowRidge(() => { c.arc(12, -46.5, 5.6, Math.PI * 1.12, -Math.PI * 0.12); }, 3.0);
+      break;
+    case 'brazilian':
+      drawFlatDrift(-22.5, -39, 24.5, 3.6);
+      drawSnowRidge(() => { c.moveTo(0, -44.5); c.lineTo(11, -51.5); c.lineTo(22, -44.5); }, 3.8);
+      break;
+    case 'mexican':
+      drawSnowRidge(() => { c.moveTo(-24, -28.5); c.lineTo(-20, -35.5); c.lineTo(20, -35.5); c.lineTo(24, -28.5); }, 3.8);
+      break;
+    case 'andean':
+      drawSnowRidge(() => { c.moveTo(-23, -30.5); c.lineTo(0, -42.5); c.lineTo(23, -30.5); }, 4.2);
+      break;
+    case 'siheyuan':
+      drawSnowRidge(() => {
+        c.moveTo(-28, -25.5);
+        c.quadraticCurveTo(-16, -28.5, 0, -44.5);
+        c.quadraticCurveTo(16, -28.5, 28, -25.5);
+      }, 4.2);
+      break;
+    case 'yurt':
+      drawSnowRidge(() => { c.moveTo(-20, -15.5); c.quadraticCurveTo(0, -32.5, 20, -15.5); }, 4.0);
+      break;
+    case 'stilt':
+      drawSnowRidge(() => { c.moveTo(-23, -31.5); c.lineTo(0, -49.5); c.lineTo(23, -31.5); }, 4.2);
+      break;
+    case 'machiya':
+      drawSnowRidge(() => { c.moveTo(-24, -33.5); c.lineTo(-18, -42.5); c.lineTo(18, -42.5); c.lineTo(24, -33.5); }, 3.8);
+      drawFlatDrift(-23.5, -22, 47, 2.8);
+      break;
+    case 'queenslander':
+      drawSnowRidge(() => { c.moveTo(-25, -26.5); c.lineTo(-13, -40.5); c.lineTo(13, -40.5); c.lineTo(25, -26.5); }, 4.0);
+      break;
+    case 'ndebele':
+      drawSnowRidge(() => { c.moveTo(-23, -23.5); c.lineTo(0, -39.5); c.lineTo(23, -23.5); }, 4.2);
+      break;
+    case 'polynesian':
+    default:
+      drawSnowRidge(() => { c.moveTo(-22, -11.5); c.lineTo(0, -39.5); c.lineTo(22, -11.5); }, 4.2);
+      break;
+  }
 }
 
 const ROAD_CAR_MIN_INTERVAL_MS = 30000;
@@ -2712,6 +2902,9 @@ function drawRoadCar(c, car, wheelY, scale, nightFactor, ts) {
   c.fillRect(taillightX - 1.5, -7.2, 4, 2.2);
   c.fillRect(headlightX - 2.5, -7.2, 4, 2.2);
 
+  // Snow accumulation on vehicle roof, hood & trunk/bed
+  drawCarSnow(c, model, nightFactor);
+
   c.restore(); // End bounce
 
   // Wheel wells & spinning wheels
@@ -2725,6 +2918,76 @@ function drawRoadCar(c, car, wheelY, scale, nightFactor, ts) {
   drawCarWheel(c, wheelX, -wheelR, wheelR, wheelPhase);
 
   c.restore();
+}
+
+function drawCarSnow(c, model, nightFactor) {
+  const snowTop = nightFactor > 0.5 ? '#e2e8f0' : '#f8fafc';
+  const snowShade = nightFactor > 0.5 ? '#94a3b8' : '#cbd5e1';
+
+  const drawSnowStrip = (x1, y1, x2, y2, thickness = 3.0) => {
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    c.strokeStyle = snowShade;
+    c.lineWidth = thickness + 1.1;
+    c.beginPath();
+    c.moveTo(x1, y1 + 0.5);
+    c.lineTo(x2, y2 + 0.5);
+    c.stroke();
+
+    c.strokeStyle = snowTop;
+    c.lineWidth = thickness;
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(x2, y2);
+    c.stroke();
+  };
+
+  switch (model) {
+    case 'suv':
+      drawSnowStrip(-33, -31.2, 12.5, -31.2, 3.4);
+      drawSnowStrip(24, -17.3, 36.5, -15.7, 2.6);
+      break;
+    case 'sports':
+      drawSnowStrip(-40.5, -20.2, -29.5, -19.2, 2.4);
+      drawSnowStrip(-12, -22.2, 7.5, -22.2, 2.8);
+      drawSnowStrip(21, -14, 37.5, -11, 2.4);
+      break;
+    case 'pickup':
+      // Snow pile inside pickup cargo bed
+      c.fillStyle = snowShade;
+      c.beginPath();
+      c.moveTo(-39.5, -17);
+      c.quadraticCurveTo(-25, -23.5, -10.5, -17);
+      c.closePath();
+      c.fill();
+      c.fillStyle = snowTop;
+      c.beginPath();
+      c.moveTo(-39, -17);
+      c.quadraticCurveTo(-25, -22.5, -11, -17);
+      c.closePath();
+      c.fill();
+      drawSnowStrip(-6, -29.2, 13, -29.2, 3.2);
+      drawSnowStrip(24, -16.8, 37.5, -15.3, 2.6);
+      break;
+    case 'van':
+      drawSnowStrip(-33, -28.8, 25.5, -28.8, 3.4);
+      break;
+    case 'convertible':
+      drawSnowStrip(-37, -15.5, -17, -15.5, 2.6);
+      drawSnowStrip(4.5, -23, 8, -23, 2.2);
+      drawSnowStrip(16, -15.4, 35.5, -13.4, 2.6);
+      break;
+    case 'hatchback':
+      drawSnowStrip(-30.5, -26.5, 8.5, -26.5, 3.2);
+      drawSnowStrip(20, -15.3, 32.5, -13.8, 2.4);
+      break;
+    case 'sedan':
+    default:
+      drawSnowStrip(-36.5, -15.5, -25, -15.8, 2.5);
+      drawSnowStrip(-12.5, -26.2, 9.5, -26.2, 3.2);
+      drawSnowStrip(21.5, -15.3, 35.5, -13.8, 2.5);
+      break;
+  }
 }
 
 function updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts) {
@@ -3353,6 +3616,61 @@ function drawPaperPlane(c, x, y, tilt, bank, boostAmount, ts, da) {
   c.restore();
 }
 
+function randomWorldSnowflake(flake = {}, initial = false) {
+  flake.x = Math.random();
+  flake.y = initial ? Math.random() : -0.04 - Math.random() * 0.08;
+  flake.r = 0.9 + Math.pow(Math.random(), 1.35) * 2.2;
+  flake.speedY = 0.022 + Math.random() * 0.032; // px per ms
+  flake.driftX = -0.000008 + (Math.random() - 0.5) * 0.000016;
+  flake.swayAmp = 5 + Math.random() * 12;
+  flake.swaySpeed = 0.0012 + Math.random() * 0.002;
+  flake.phase = Math.random() * Math.PI * 2;
+  flake.alpha = 0.45 + Math.random() * 0.48;
+  return flake;
+}
+
+function updateAndDrawWorldSkySnow(c, da, w, h, streetY, dt, animTs) {
+  if (!da.worldSnow) {
+    da.worldSnow = Array.from({ length: 110 }, () => randomWorldSnowflake({}, true));
+  }
+  const reduced = state.settings.reducedMotion;
+  const fallH = Math.max(220, Math.min(h, streetY + 115));
+
+  c.save();
+  for (const sn of da.worldSnow) {
+    if (!reduced) {
+      sn.y += (sn.speedY * dt) / fallH;
+      sn.x += sn.driftX * dt;
+      if (sn.x < -0.04) sn.x = 1.04;
+      if (sn.x > 1.04) sn.x = -0.04;
+      if (sn.y > 1.03) {
+        randomWorldSnowflake(sn, false);
+      }
+    }
+
+    const sx = sn.x * w + Math.sin(animTs * sn.swaySpeed + sn.phase) * sn.swayAmp;
+    const sy = sn.y * fallH;
+    if (sy < -8 || sy > fallH + 6) continue;
+
+    const bottomFade = Math.min(1, Math.max(0, (fallH - sy) / 28));
+    const alpha = sn.alpha * bottomFade;
+    if (alpha <= 0.01) continue;
+
+    if (sn.r > 2.0) {
+      c.fillStyle = `rgba(224, 242, 254, ${(alpha * 0.3).toFixed(3)})`;
+      c.beginPath();
+      c.arc(sx, sy, sn.r * 2.0, 0, Math.PI * 2);
+      c.fill();
+    }
+
+    c.fillStyle = `rgba(248, 250, 252, ${alpha.toFixed(3)})`;
+    c.beginPath();
+    c.arc(sx, sy, sn.r, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
 let lastWorldTs = 0;
 function drawWorldStreet(ts) {
   const dt = lastWorldTs && ts ? Math.min(50, Math.max(0, ts - lastWorldTs)) : 16;
@@ -3638,10 +3956,10 @@ function drawWorldStreet(ts) {
   }
 
   if (streetY - 60 < h) {
-    // 7. Sidewalk, Curb, Trees & Streetlamps
-    c.fillStyle = nightFactor > 0.5 ? '#334155' : '#cbd5e1';
+    // 7. Snow-Covered Sidewalk, Frosty Curb, Trees & Streetlamps
+    c.fillStyle = nightFactor > 0.5 ? '#94a3b8' : '#f1f5f9';
     c.fillRect(0, streetY - 10, w, 18);
-    c.fillStyle = nightFactor > 0.5 ? '#1e293b' : '#94a3b8';
+    c.fillStyle = nightFactor > 0.5 ? '#64748b' : '#cbd5e1';
     c.fillRect(0, streetY + 6, w, 4);
 
     // Repeating street trees & lamp posts scrolling horizontally
@@ -3654,13 +3972,20 @@ function drawWorldStreet(ts) {
       if (px < -40 || px > w + 40) continue;
 
       if (idx % 2 === 0) {
-        // Streetlamp
+        // Streetlamp + snow cap on lamp arm
         c.strokeStyle = '#1e293b';
         c.lineWidth = 3;
         c.beginPath();
         c.moveTo(px, streetY - 6);
         c.lineTo(px, streetY - 46);
         c.lineTo(px + 8, streetY - 46);
+        c.stroke();
+        c.strokeStyle = nightFactor > 0.5 ? '#cbd5e1' : '#f8fafc';
+        c.lineWidth = 2;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(px - 1, streetY - 47.5);
+        c.lineTo(px + 9, streetY - 47.5);
         c.stroke();
         const lampOn = nightFactor > 0.25;
         if (lampOn) {
@@ -3677,7 +4002,7 @@ function drawWorldStreet(ts) {
         c.arc(px + 8, streetY - 44, 3.2, 0, Math.PI * 2);
         c.fill();
       } else {
-        // Boulevard Tree
+        // Boulevard Tree with snow-dusted canopy
         c.fillStyle = '#78350f';
         c.fillRect(px - 2.5, streetY - 26, 5, 20);
         c.fillStyle = nightFactor > 0.5 ? '#065f46' : '#16a34a';
@@ -3686,18 +4011,57 @@ function drawWorldStreet(ts) {
         c.arc(px - 8, streetY - 26, 9, 0, Math.PI * 2);
         c.arc(px + 8, streetY - 26, 9, 0, Math.PI * 2);
         c.fill();
+        // Snow cap on tree crown
+        c.fillStyle = nightFactor > 0.5 ? '#cbd5e1' : '#f8fafc';
+        c.beginPath();
+        c.arc(px, streetY - 33, 12.2, Math.PI * 1.12, -Math.PI * 0.12);
+        c.arc(px - 8, streetY - 27, 8.2, Math.PI * 1.15, -Math.PI * 0.25);
+        c.arc(px + 8, streetY - 27, 8.2, Math.PI * 1.25, -Math.PI * 0.15);
+        c.fill();
       }
     }
 
-    // 8. Asphalt Street & Dashed Center Line + Lower Pavement Gradient
+    // 8. Snowy Asphalt Street, Curb Snowdrifts & Dashed Center Line
     const roadTop = streetY + 10;
     if (roadTop < h) {
       const roadGrad = c.createLinearGradient(0, roadTop, 0, h);
-      roadGrad.addColorStop(0, nightFactor > 0.5 ? '#1e293b' : '#334155');
-      roadGrad.addColorStop(0.28, '#0f172a');
+      roadGrad.addColorStop(0, nightFactor > 0.5 ? '#334155' : '#475569');
+      roadGrad.addColorStop(0.28, nightFactor > 0.5 ? '#0f172a' : '#1e293b');
       roadGrad.addColorStop(1, '#020617');
       c.fillStyle = roadGrad;
       c.fillRect(0, roadTop, w, h - roadTop);
+
+      // Frosted snow shoulder & scrolling snow patches on the road
+      const snowPatchAlpha = nightFactor > 0.5 ? 0.18 : 0.28;
+      const snowEdgeColor = nightFactor > 0.5 ? 'rgba(203, 213, 225, 0.72)' : 'rgba(248, 250, 252, 0.88)';
+      const driftPeriod = 90;
+      const driftOffset = ((scrollPx % driftPeriod) + driftPeriod) % driftPeriod;
+      c.fillStyle = snowEdgeColor;
+      c.beginPath();
+      c.moveTo(0, roadTop);
+      for (let x = -driftOffset - driftPeriod; x <= w + driftPeriod; x += driftPeriod) {
+        c.quadraticCurveTo(x + driftPeriod * 0.25, roadTop + 7.5, x + driftPeriod * 0.5, roadTop + 4);
+        c.quadraticCurveTo(x + driftPeriod * 0.75, roadTop + 1.5, x + driftPeriod, roadTop + 5.5);
+      }
+      c.lineTo(w, roadTop);
+      c.closePath();
+      c.fill();
+
+      // Tire-worn snow bands & scrolling snow patches across the road
+      c.fillStyle = `rgba(241, 245, 249, ${snowPatchAlpha * 0.55})`;
+      c.fillRect(0, roadTop + 4, w, 9);
+      c.fillRect(0, roadTop + 37, w, 12);
+
+      const patchPeriod = 140;
+      const patchOffset = ((scrollPx % patchPeriod) + patchPeriod) % patchPeriod;
+      c.fillStyle = `rgba(248, 250, 252, ${snowPatchAlpha})`;
+      for (let x = -patchOffset - patchPeriod; x < w + patchPeriod; x += patchPeriod) {
+        c.beginPath();
+        c.ellipse(x + 28, roadTop + 15, 24, 3.2, 0, 0, Math.PI * 2);
+        c.ellipse(x + 92, roadTop + 36, 30, 3.8, 0, 0, Math.PI * 2);
+        c.ellipse(x + 58, roadTop + 54, 22, 3.0, 0, 0, Math.PI * 2);
+        c.fill();
+      }
 
       // Dashed yellow/white road lane lines scrolling horizontally
       const laneY = roadTop + 26;
@@ -3746,6 +4110,9 @@ function drawWorldStreet(ts) {
       updateAndDrawRoadCar(c, da, w, roadTop, distM, pxPerMeter, nightFactor, now, ts);
     }
   }
+
+  // 10b. Falling Snow in the Sky & Over the Boulevard
+  updateAndDrawWorldSkySnow(c, da, w, h, streetY, dt, animTs);
 
   if (state.phase !== 'home') {
     const reduced = state.settings.reducedMotion;
