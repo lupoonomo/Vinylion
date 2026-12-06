@@ -1215,6 +1215,9 @@ function render() {
     state.view = 'daily';
   }
   updateNavStyles();
+  if (typeof SoundFX !== 'undefined' && SoundFX.syncIdleMusic) {
+    SoundFX.syncIdleMusic();
+  }
   const root = document.getElementById('appRoot');
 
   if (state.phase === 'playing') {
@@ -1696,6 +1699,13 @@ function openSettingsModal() {
       </label>
       <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
         <div>
+          <div class="text-sm font-bold text-white">Nostalgic Idle Music</div>
+          <div class="text-xs text-slate-400">Soft Jingle Bells tune while idle (both themes)</div>
+        </div>
+        <input id="settingIdleMusic" type="checkbox" ${state.settings.idleMusic !== false ? 'checked' : ''} class="w-5 h-5 accent-sky-400 rounded cursor-pointer" />
+      </label>
+      <label class="flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 cursor-pointer">
+        <div>
           <div class="text-sm font-bold text-white">Reduced Motion</div>
           <div class="text-xs text-slate-400">Pause floating particles &amp; spinning animations</div>
         </div>
@@ -1728,6 +1738,16 @@ function openSettingsModal() {
     state.settings.sound = e.target.checked;
     savePersisted();
     updateNavStyles();
+    if (typeof SoundFX !== 'undefined' && SoundFX.syncIdleMusic) {
+      SoundFX.syncIdleMusic();
+    }
+  });
+  document.getElementById('settingIdleMusic')?.addEventListener('change', e => {
+    state.settings.idleMusic = e.target.checked;
+    savePersisted();
+    if (typeof SoundFX !== 'undefined' && SoundFX.syncIdleMusic) {
+      SoundFX.syncIdleMusic();
+    }
   });
   document.getElementById('settingMotion')?.addEventListener('change', e => {
     state.settings.reducedMotion = e.target.checked;

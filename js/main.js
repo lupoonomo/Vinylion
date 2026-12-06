@@ -15,6 +15,9 @@ document.getElementById('soundToggleBtn').addEventListener('click', () => {
   state.settings.sound = !state.settings.sound;
   savePersisted();
   updateNavStyles();
+  if (typeof SoundFX !== 'undefined' && SoundFX.syncIdleMusic) {
+    SoundFX.syncIdleMusic();
+  }
   showToast(state.settings.sound ? 'Sound On' : 'Sound Muted', 'info');
 });
 
