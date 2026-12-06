@@ -3000,6 +3000,89 @@ function drawWorldBiplaneSprite(c, now, opts = {}) {
   }
 }
 
+const INTRO_SKY_PALETTE = {
+  top: [12, 58, 110],
+  mid: [37, 125, 200],
+  bot: [165, 224, 252]
+};
+
+const INTRO_PLANE_MIN_INTERVAL_MS = 14000;
+const INTRO_PLANE_MAX_INTERVAL_MS = 24000;
+const INTRO_PLANE_MIN_FLIGHT_MS = 13500;
+const INTRO_PLANE_MAX_FLIGHT_MS = 16500;
+
+function nextIntroPlaneDelayMs() {
+  return INTRO_PLANE_MIN_INTERVAL_MS + Math.random() * (INTRO_PLANE_MAX_INTERVAL_MS - INTRO_PLANE_MIN_INTERVAL_MS);
+}
+
+const worldIntroPlane = {
+  active: false,
+  startTime: 0,
+  duration: INTRO_PLANE_MIN_FLIGHT_MS,
+  dir: 1,
+  yRatio: 0.35,
+  nextAt: performance.now() + 900
+};
+
+/**
+ * Update and draw the vintage biplane in the separate "Welcome to Atlasion" upper sky.
+ * As skyFactor pans from 1 -> 0 into the main Daily Flights / Unlimited sky, the plane
+ * glides smoothly upward off-screen with the upper sky instead of popping out.
+ */
+function updateAndDrawWorldIntroPlane(c, w, h, skyFactor, now) {
+  if (state.settings.reducedMotion || skyFactor <= 0.005) {
+    if (worldIntroPlane.active && skyFactor <= 0.005) {
+      worldIntroPlane.active = false;
+      worldIntroPlane.nextAt = now + 900;
+    }
+    return;
+  }
+
+  if (!worldIntroPlane.active) {
+    // Only spawn new flights while settled in the Welcome sky (not mid-exit pan)
+    if (skyFactor > 0.85 && now >= worldIntroPlane.nextAt && h > 160) {
+      worldIntroPlane.active = true;
+      worldIntroPlane.startTime = now;
+      worldIntroPlane.duration = INTRO_PLANE_MIN_FLIGHT_MS + Math.random() * (INTRO_PLANE_MAX_FLIGHT_MS - INTRO_PLANE_MIN_FLIGHT_MS);
+      worldIntroPlane.dir = Math.random() < 0.5 ? 1 : -1;
+      worldIntroPlane.yRatio = 0.25 + Math.random() * 0.45;
+      worldIntroPlane.nextAt = now + nextIntroPlaneDelayMs();
+    } else {
+      return;
+    }
+  }
+
+  const progress = (now - worldIntroPlane.startTime) / worldIntroPlane.duration;
+  if (progress >= 1) {
+    worldIntroPlane.active = false;
+    if (now >= worldIntroPlane.nextAt) {
+      worldIntroPlane.nextAt = now + nextIntroPlaneDelayMs();
+    }
+    return;
+  }
+
+  const margin = 170;
+  const ax = worldIntroPlane.dir === 1
+    ? -margin + progress * (w + margin * 2)
+    : w + margin - progress * (w + margin * 2);
+  const topSafe = w < 768 ? 92 : 68;
+  const botSafe = Math.max(topSafe + 40, h * 0.48);
+  const baseAy = topSafe + (botSafe - topSafe) * worldIntroPlane.yRatio;
+  // Pan upward out of frame smoothly as the camera tilts down to the main boulevard sky
+  const panShiftY = -(1 - skyFactor) * (h * 0.85);
+  const ay = baseAy + panShiftY;
+  if (ay < -40) return;
+
+  const panAlpha = Math.min(1, skyFactor * 1.25);
+
+  c.save();
+  c.globalAlpha = panAlpha;
+  c.translate(ax, ay);
+  c.scale(worldIntroPlane.dir, 1);
+  drawWorldBiplaneSprite(c, now, { trailAlpha: panAlpha });
+  c.restore();
+}
+
 function updateAndDrawTakeoffAirplane(c, w, h, streetY, worldOriginX, houseOriginX, pxPerMeter, now) {
   if (state.settings.reducedMotion) {
     if (takeoffAirplane.active) {
@@ -3366,8 +3449,27 @@ function drawWorldStreet(ts) {
   const pxPerMeter = 0.55;
   const planeAnchorX = w * 0.48;
 
-  // 1. Dynamic Sky Gradient (Morning -> Sunset -> Starry Aurora Night)
-  const sky = getWorldSkyPalette(distM);
+  // 1. Dynamic Sky Gradient (Welcome-to-Atlassion upper sky blends smoothly into main Daily/Unlimited boulevard sky)
+  const mainSky = getWorldSkyPalette(distM);
+  const sky = skyFactor > 0.005
+    ? {
+        top: [
+          Math.round(mainSky.top[0] + (INTRO_SKY_PALETTE.top[0] - mainSky.top[0]) * skyFactor),
+          Math.round(mainSky.top[1] + (INTRO_SKY_PALETTE.top[1] - mainSky.top[1]) * skyFactor),
+          Math.round(mainSky.top[2] + (INTRO_SKY_PALETTE.top[2] - mainSky.top[2]) * skyFactor)
+        ],
+        mid: [
+          Math.round(mainSky.mid[0] + (INTRO_SKY_PALETTE.mid[0] - mainSky.mid[0]) * skyFactor),
+          Math.round(mainSky.mid[1] + (INTRO_SKY_PALETTE.mid[1] - mainSky.mid[1]) * skyFactor),
+          Math.round(mainSky.mid[2] + (INTRO_SKY_PALETTE.mid[2] - mainSky.mid[2]) * skyFactor)
+        ],
+        bot: [
+          Math.round(mainSky.bot[0] + (INTRO_SKY_PALETTE.bot[0] - mainSky.bot[0]) * skyFactor),
+          Math.round(mainSky.bot[1] + (INTRO_SKY_PALETTE.bot[1] - mainSky.bot[1]) * skyFactor),
+          Math.round(mainSky.bot[2] + (INTRO_SKY_PALETTE.bot[2] - mainSky.bot[2]) * skyFactor)
+        ]
+      }
+    : mainSky;
   const skyGrad = c.createLinearGradient(0, 0, 0, streetY);
   skyGrad.addColorStop(0, `rgb(${sky.top[0]}, ${sky.top[1]}, ${sky.top[2]})`);
   skyGrad.addColorStop(0.55, `rgb(${sky.mid[0]}, ${sky.mid[1]}, ${sky.mid[2]})`);
@@ -3438,14 +3540,9 @@ function drawWorldStreet(ts) {
     c.fill();
   }
 
-  // 3b. Pre-Flight Sky Plane (only shown in the sky before clicking Start Daily Flight,
-  //     not in the daily flight main sky area)
-  const inPreFlightSky = state.phase === 'home' && state.view === 'daily' && (state.worldSkyIntro || da.worldPanning);
-  if (inPreFlightSky && typeof updateAndDrawSkyAirplane === 'function') {
-    updateAndDrawSkyAirplane(c, w, Math.min(h, streetY), now, drawWorldBiplaneSprite);
-  } else if (typeof skyAirplane !== 'undefined' && skyAirplane.active) {
-    skyAirplane.active = false;
-  }
+  // 3b. Separate "Welcome to Atlasion" Upper-Sky Biplane (glides smoothly upward out of frame
+  //     when panning down to the Daily Flights / Unlimited main sky)
+  updateAndDrawWorldIntroPlane(c, w, h, skyFactor, now);
 
   // 4. Drifting Clouds & Gentle Daytime Birds
   const cloudDrift = animTs * 0.009;
@@ -3460,13 +3557,14 @@ function drawWorldStreet(ts) {
     c.ellipse(cx - 22, cy - 4, 24, 9, 0, 0, Math.PI * 2);
     c.fill();
   }
-  // Extra atmospheric clouds across the lower/mid sky during the sky POV intro
+  // Extra atmospheric clouds across the lower/mid sky during the "Welcome to Atlasion" sky POV
   if (skyFactor > 0.03) {
     const introCloudSpan = w + 220;
+    const introCloudPanY = -(1 - skyFactor) * (h * 0.45);
     c.fillStyle = `rgba(255, 255, 255, ${(0.34 * skyFactor).toFixed(3)})`;
     for (let i = 0; i < 4; i++) {
       const cx = (((w * (0.08 + i * 0.27) + cloudDrift * 1.15) % introCloudSpan) + introCloudSpan) % introCloudSpan - 110;
-      const cy = streetY * (0.48 + (i % 2) * 0.14);
+      const cy = streetY * (0.48 + (i % 2) * 0.14) + introCloudPanY;
       c.beginPath();
       c.ellipse(cx, cy, 56, 15, 0, 0, Math.PI * 2);
       c.ellipse(cx + 26, cy - 7, 34, 12, 0, 0, Math.PI * 2);
