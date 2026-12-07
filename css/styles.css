@@ -1044,6 +1044,20 @@ body.theme-world .vol-track.is-dragging .vol-knob {
   animation: none !important;
 }
 
+@keyframes howtoPop {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+.howto-pop {
+  animation: howtoPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reduced-motion .howto-pop {
+  animation: none !important;
+}
+
 .glass-panel.xmas-frost {
   box-shadow:
     0 24px 60px rgba(2, 6, 23, 0.65),

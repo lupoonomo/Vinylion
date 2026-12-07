@@ -1569,43 +1569,211 @@ function openSouvenirRevealModal(caught, opts = {}) {
   }
 }
 
+function getHowToConfig(world) {
+  if (world) {
+    return {
+      title: 'How to Play ATLASION',
+      badge: state.settings.timed ? '7 Prompts · 25s Each' : '7 Prompts · Relaxed Mode',
+      accentText: 'text-amber-300',
+      accentBorder: 'border-amber-400/30',
+      accentBg: 'bg-amber-500/10',
+      hook: 'Answer Grade 1–12 trivia prompts—<strong>think rare</strong> to fly your paper plane farther!',
+      steps: [
+        { num: '1', title: 'Read Clue', sub: 'K–12 world trivia' },
+        { num: '2', title: 'Think Rare', sub: 'Skip Grade 1 picks' },
+        { num: '3', title: 'Soar Far', sub: 'Reach World Wonders' }
+      ],
+      samplePrompt: '"Periodic Table Element"',
+      samples: [
+        { label: 'Oxygen', pts: 10, reaction: 'Grade 1 classic — glides just down the block!' },
+        { label: 'Einsteinium', pts: 15, reaction: 'Trap! Everyone guesses the "smart" element!' },
+        { label: 'Bismuth', pts: 100, reaction: 'Valedictorian — rockets across continents!' }
+      ],
+      tierHints: {
+        100: 'Olympiad gem',
+        85: 'AP / honors pick',
+        60: 'Smart deep cut',
+        30: 'Solid classroom pick',
+        15: 'Trap! Everyone tries it',
+        10: 'Obvious everyday pick'
+      },
+      tip: 'Typos &amp; alternate names count automatically. Switch between Atlasion &amp; Vinylion anytime via the top-left icon!',
+      cta: 'Ready to Fly!'
+    };
+  }
+  return {
+    title: 'How to Play VINYLION',
+    badge: state.settings.timed ? '7 Prompts · 25s Each' : '7 Prompts · Relaxed Mode',
+    accentText: 'text-sky-300',
+    accentBorder: 'border-sky-400/30',
+    accentBg: 'bg-sky-500/10',
+    hook: 'Name a song, artist, album, or music term—<strong>skip the obvious hit</strong> to dive deeper!',
+    steps: [
+      { num: '1', title: 'Read Prompt', sub: 'Any music category' },
+      { num: '2', title: 'Go Obscure', sub: 'Skip radio hits' },
+      { num: '3', title: 'Dive Deep', sub: 'Catch rare sea life' }
+    ],
+    samplePrompt: '"80s Pop Icon"',
+    samples: [
+      { label: 'Madonna', pts: 10, reaction: 'Mainstream hit — barely leaves the surface!' },
+      { label: 'Rick Astley', pts: 15, reaction: 'Trap! Everyone tries the sneaky meme pick!' },
+      { label: 'Talk Talk', pts: 100, reaction: 'Hidden gem — plunges straight into the abyss!' }
+    ],
+    tierHints: {
+      100: 'Rarest hidden gem',
+      85: 'True crate-digger',
+      60: 'Cool deep cut',
+      30: 'Well-known favorite',
+      15: 'Trap! Everyone tries it',
+      10: 'Obvious radio hit'
+    },
+    tip: 'Typos &amp; alternate titles count automatically. Tap any prompt after your dive to explore all answers!',
+    cta: 'Let\'s Dive!'
+  };
+}
+
 function openHowToModal() {
   const world = isWorldTheme();
-  if (world) {
-    openModal(`
-      <h2 class="text-xl font-extrabold text-white">How to Play ATLASION</h2>
-      <p class="text-sm text-slate-300 mt-2 leading-relaxed">
-        Every flight gives you <strong>7 Grade 1–12 general knowledge prompts</strong> with <strong>25 seconds</strong> per prompt. Type any valid answer—the rarer and deeper your knowledge, the farther your paper plane flies down the World Wonders boulevard!
-      </p>
-      <ul class="mt-4 space-y-2 text-sm text-slate-300">
-        <li class="flex items-center gap-2">${getTierIcon(10, 'w-4 h-4')}<span><strong>Grade 1 Basics (10 pts):</strong> Obvious everyday picks glide +150m down the street.</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(15, 'w-4 h-4')}<span><strong>Tricky Pick (15 pts):</strong> The sneaky "clever" answer everyone tries (+250m!).</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(60, 'w-4 h-4')}<span><strong>Honor Roll (30 pts, +450m) &amp; Dean's List (60 pts, +800m):</strong> Strong middle-to-high-school knowledge glides further.</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(85, 'w-4 h-4')}<span><strong>Honors Scholar (85 pts):</strong> Advanced high-school mastery &amp; deep trivia (+1,100m!).</span></li>
-        <li class="flex items-center gap-2">${getTierIcon(100, 'w-4 h-4')}<span><strong>Valedictorian (100 pts):</strong> AP &amp; Olympiad brilliance (+1,300m flight!).</span></li>
-      </ul>
-      <p class="mt-4 text-xs text-slate-400">
-        Minor spelling typos &amp; alternate names are automatically recognized. You can switch between <strong>General Knowledge · World Flight</strong> and <strong>Music · Ocean Dive</strong> anytime in Settings!
-      </p>
-    `);
-    return;
-  }
+  const cfg = getHowToConfig(world);
+  const tiers = getActiveTiers();
+  const tierOrder = [100, 85, 60, 30, 15, 10];
+  let selectedSampleIdx = 0;
+
+  const renderSampleFeedback = idx => {
+    const s = cfg.samples[idx] || cfg.samples[0];
+    const t = tiers[s.pts];
+    return `
+      <div class="howto-pop flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl border ${t.css}">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="w-6 h-6 rounded-lg bg-slate-950/60 flex items-center justify-center shrink-0">
+            ${getTierIcon(s.pts, 'w-4 h-4')}
+          </span>
+          <div class="min-w-0 text-left">
+            <div class="text-xs font-extrabold leading-tight truncate">${escapeHtml(t.name)}</div>
+            <div class="text-[11px] opacity-90 leading-tight truncate">${escapeHtml(s.reaction)}</div>
+          </div>
+        </div>
+        <div class="font-mono-num text-[11px] font-extrabold shrink-0 text-right leading-tight">
+          <div>+${s.pts} pts</div>
+          <div>+${t.meters.toLocaleString()}m</div>
+        </div>
+      </div>
+    `;
+  };
+
   openModal(`
-    <h2 class="text-xl font-extrabold text-white">How to Play VINYLION</h2>
-    <p class="text-sm text-slate-300 mt-2 leading-relaxed">
-      Every dive gives you <strong>7 music prompts</strong> with <strong>25 seconds</strong> per prompt. Type any valid song, artist, instrument, genre, album, or term—but don't go for the obvious answer!
+    <div class="pr-8">
+      <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${cfg.accentBg} border ${cfg.accentBorder} ${cfg.accentText} font-mono-num text-[10px] font-bold uppercase tracking-wider mb-1.5">
+        <span>${cfg.badge}</span>
+      </div>
+      <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">${cfg.title}</h2>
+      <p class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">${cfg.hook}</p>
+    </div>
+
+    <!-- 3-Step Visual Loop -->
+    <div class="mt-3.5 grid grid-cols-3 gap-2">
+      ${cfg.steps.map(st => `
+        <div class="rounded-xl bg-slate-900/75 border border-slate-800/90 px-2.5 py-2 text-center">
+          <div class="inline-flex items-center justify-center w-5 h-5 rounded-full ${cfg.accentBg} border ${cfg.accentBorder} ${cfg.accentText} font-mono-num text-[10px] font-extrabold mb-1">${st.num}</div>
+          <div class="text-xs font-bold text-white leading-tight">${st.title}</div>
+          <div class="text-[10px] text-slate-400 leading-tight mt-0.5">${st.sub}</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- Interactive Quick Example -->
+    <div class="mt-3.5 rounded-2xl bg-slate-900/75 border border-slate-800 p-3">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <span class="text-[11px] font-bold text-slate-300">Try a Pick · <span class="text-white">${cfg.samplePrompt}</span></span>
+        <span class="text-[10px] font-semibold ${cfg.accentText} uppercase tracking-wider">Tap to test</span>
+      </div>
+      <div id="howtoSampleChips" class="grid grid-cols-3 gap-1.5">
+        ${cfg.samples.map((s, idx) => `
+          <button type="button" data-sample-idx="${idx}" class="howto-sample-btn px-2 py-1.5 rounded-xl border text-xs font-bold transition-all truncate ${
+            idx === selectedSampleIdx
+              ? `bg-slate-800 text-white ${cfg.accentBorder} shadow-sm`
+              : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:text-white hover:border-slate-600'
+          }">
+            ${escapeHtml(s.label)}
+          </button>
+        `).join('')}
+      </div>
+      <div id="howtoSampleResult" class="mt-2">
+        ${renderSampleFeedback(selectedSampleIdx)}
+      </div>
+    </div>
+
+    <!-- Scoring Ladder -->
+    <div class="mt-3.5">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[10px] uppercase tracking-wider text-slate-400 font-bold">Rarity Ladder (Tap to hear chime)</span>
+        <span class="text-[10px] text-slate-500 font-mono-num">Max ${getMaxMeters().toLocaleString()}m</span>
+      </div>
+      <div id="howtoTierGrid" class="grid grid-cols-2 gap-1.5">
+        ${tierOrder.map(pts => {
+          const t = tiers[pts];
+          return `
+            <button type="button" data-tier-pts="${pts}" class="howto-tier-btn flex items-center gap-2 px-2.5 py-2 rounded-xl bg-slate-900/75 hover:bg-slate-800/85 border border-slate-800 hover:border-slate-600 text-left transition-all group">
+              <span class="w-7 h-7 rounded-lg ${t.css} border flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                ${getTierIcon(pts, 'w-4 h-4')}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-bold text-white leading-tight truncate">${escapeHtml(t.name)}</div>
+                <div class="text-[10px] text-slate-400 leading-tight truncate">${cfg.tierHints[pts]}</div>
+              </div>
+              <div class="font-mono-num text-[10px] font-bold text-right shrink-0 leading-tight">
+                <div class="text-slate-200">${pts}p</div>
+                <div class="${cfg.accentText}">+${t.meters.toLocaleString()}m</div>
+              </div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
+    <p class="mt-3 text-[11px] text-slate-400 leading-relaxed text-center">
+      ${cfg.tip}
     </p>
-    <ul class="mt-4 space-y-2 text-sm text-slate-300">
-      <li class="flex items-center gap-2">${getTierIcon(10, 'w-4 h-4')}<span><strong>Top 40 (10 pts):</strong> Famous mainstream picks (+${TIERS[10].meters.toLocaleString()}m).</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(15, 'w-4 h-4')}<span><strong>Too Clever (15 pts):</strong> The sneaky "obscure" answer everyone tries (+${TIERS[15].meters.toLocaleString()}m!).</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(60, 'w-4 h-4')}<span><strong>Chart Climber (30 pts, +${TIERS[30].meters.toLocaleString()}m) &amp; B-Side (60 pts, +${TIERS[60].meters.toLocaleString()}m):</strong> Deeper picks sink you further.</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(85, 'w-4 h-4')}<span><strong>Deep Cut (85 pts):</strong> True crate-digger knowledge (+${TIERS[85].meters.toLocaleString()}m!).</span></li>
-      <li class="flex items-center gap-2">${getTierIcon(100, 'w-4 h-4')}<span><strong>One in a Vinylion (100 pts):</strong> The rarest, most satisfying hidden gems (+${TIERS[100].meters.toLocaleString()}m!).</span></li>
-    </ul>
-    <p class="mt-4 text-xs text-slate-400">
-      Minor spelling typos, missing punctuation, and alternate titles are automatically recognized. After your dive, tap any prompt to explore every accepted answer!
-    </p>
+
+    <button id="howtoPlayNowBtn" type="button" class="mt-3 w-full py-2.5 rounded-xl font-display font-extrabold text-sm text-slate-950 btn-neon tracking-wide">
+      ${cfg.cta}
+    </button>
   `);
+
+  document.querySelectorAll('#howtoSampleChips .howto-sample-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.dataset.sampleIdx);
+      if (!Number.isFinite(idx) || !cfg.samples[idx]) return;
+      selectedSampleIdx = idx;
+      document.querySelectorAll('#howtoSampleChips .howto-sample-btn').forEach((b, i) => {
+        const active = i === idx;
+        b.className = `howto-sample-btn px-2 py-1.5 rounded-xl border text-xs font-bold transition-all truncate ${
+          active
+            ? `bg-slate-800 text-white ${cfg.accentBorder} shadow-sm howto-pop`
+            : 'bg-slate-950/70 border-slate-800 text-slate-300 hover:text-white hover:border-slate-600'
+        }`;
+      });
+      const resultEl = document.getElementById('howtoSampleResult');
+      if (resultEl) resultEl.innerHTML = renderSampleFeedback(idx);
+      if (typeof SoundFX !== 'undefined' && typeof SoundFX.tier === 'function') {
+        SoundFX.tier(cfg.samples[idx].pts);
+      }
+    });
+  });
+
+  document.querySelectorAll('#howtoTierGrid .howto-tier-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pts = Number(btn.dataset.tierPts);
+      btn.classList.remove('howto-pop');
+      void btn.offsetWidth;
+      btn.classList.add('howto-pop');
+      if (typeof SoundFX !== 'undefined' && typeof SoundFX.tier === 'function') {
+        SoundFX.tier(pts);
+      }
+    });
+  });
+
+  document.getElementById('howtoPlayNowBtn')?.addEventListener('click', () => closeModal());
 }
 
 function openStatsModal() {
