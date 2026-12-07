@@ -1618,9 +1618,9 @@ function openStatsModal() {
     : 0;
   const totalAns = Object.values(themeStats.tierCounts).reduce((a, b) => a + b, 0) || 1;
   openModal(`
-    <div class="flex items-center justify-between gap-2 flex-wrap">
+    <div class="flex items-center justify-between gap-2 flex-wrap pr-11">
       <h2 class="text-xl font-extrabold text-white">${world ? 'Your Flight Stats' : 'Your Diving Stats'}</h2>
-      ${state.user?.username ? `<span class="text-xs font-mono-num font-bold px-2.5 py-1 rounded-full bg-slate-900/85 border border-sky-400/30 text-sky-300">@${escapeHtml(state.user.username)}</span>` : ''}
+      ${state.user?.username ? `<span class="text-xs font-mono-num font-bold px-2.5 py-1 rounded-full bg-slate-900/85 border border-sky-400/30 text-sky-300 max-w-full truncate">@${escapeHtml(state.user.username)}</span>` : ''}
     </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 text-center">
       <div class="rounded-xl bg-slate-900/70 p-3 border border-slate-800">
