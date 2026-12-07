@@ -1956,6 +1956,7 @@ function drawOcean(ts) {
   let plungeVel = 0;
   if (state.phase === 'home') {
     // Gentle surface view on Home / Packs / Archive tabs
+    da.activePlunge = false;
     da.displayDepth += (0 - da.displayDepth) * 0.08;
   } else if ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) {
     if (da.reelActive) {
@@ -2333,31 +2334,7 @@ function drawOcean(ts) {
     c.restore();
   }
 
-  // 9. Plunge Speed Streaks & Dense Bubble Wake
-  if (isPlunging && !state.settings.reducedMotion) {
-    const intensity = da.lastPts >= 100 ? 28 : da.lastPts >= 85 ? 20 : da.lastPts >= 60 ? 14 : 8;
-    const spanY = h * 0.85 + 80;
-    c.save();
-    for (let i = 0; i < intensity; i++) {
-      const frac = ((animTs * 0.55 + i * 57) % spanY) / spanY;
-      const sx = (diverX - 160) + ((i * 73) % 320);
-      const sy = (drawDiverY + 110) - frac * spanY;
-      const edgeFade = Math.sin(frac * Math.PI);
-      c.globalAlpha = edgeFade;
-      c.strokeStyle = da.lastPts >= 100
-        ? 'rgba(232, 121, 249, 0.55)'
-        : da.lastPts >= 85
-          ? 'rgba(251, 146, 60, 0.5)'
-          : 'rgba(186, 230, 253, 0.44)';
-      c.lineWidth = da.lastPts >= 85 ? 2.2 : 1.4;
-      c.beginPath();
-      c.moveTo(sx, sy);
-      c.lineTo(sx, sy - (22 + plungeVel * 1.8));
-      c.stroke();
-    }
-    c.restore();
-  }
-
+  // 9. Dense Plunge Bubble Wake
   if (da.plungeBubbles && da.plungeBubbles.length > 0 && !state.settings.reducedMotion) {
     c.save();
     for (let i = da.plungeBubbles.length - 1; i >= 0; i--) {
