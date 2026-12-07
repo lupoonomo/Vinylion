@@ -24,7 +24,7 @@ let modalLocked = false;
 function openModal(html, opts = {}) {
   modalLocked = Boolean(opts.locked);
   const closeBtn = document.getElementById('modalCloseBtn');
-  if (closeBtn) closeBtn.classList.toggle('hidden', modalLocked);
+  if (closeBtn) closeBtn.classList.toggle('hidden', modalLocked || Boolean(opts.hideClose));
   document.getElementById('modalContent').innerHTML = html;
   const overlay = document.getElementById('modalOverlay');
   overlay.classList.remove('hidden');

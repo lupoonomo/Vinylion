@@ -136,7 +136,7 @@ function openUsernameModal(opts = {}) {
         </div>
       </form>
     </div>
-  `, { locked: required });
+  `, { locked: required, hideClose: true });
 
   const inputEl = document.getElementById('usernameInput');
   const statusEl = document.getElementById('usernameStatus');
