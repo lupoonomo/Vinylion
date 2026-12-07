@@ -1083,12 +1083,14 @@ function triggerDivePlunge(fromMeters, toMeters, pts) {
   da.fromDepth = fromMeters;
   da.toDepth = toMeters;
   da.plungeStart = performance.now();
-  da.plungeDuration = pts >= 100 ? (world ? 1580 : 1450) : pts >= 85 ? 1450 : pts >= 60 ? 1220 : pts > 0 ? 960 : 680;
+  da.plungeDuration = world
+    ? (pts >= 100 ? 1580 : pts >= 85 ? 1450 : pts >= 60 ? 1220 : pts > 0 ? 960 : 680)
+    : (pts >= 100 ? 1850 : pts >= 85 ? 1700 : pts >= 60 ? 1450 : pts > 0 ? 1050 : 720);
   da.activePlunge = true;
   da.lastPts = pts;
   da.failRecoil = pts === 0 ? 1 : 0;
   da.lastBoostAt = performance.now();
-  da.boostEnergy = pts > 0 ? 1 : 0;
+  da.boostEnergy = pts > 0 ? Math.min(1.35, 0.55 + pts / 90) : 0;
   if (world && fromMeters < 15 && toMeters > 0) {
     da.planeThrowAt = performance.now();
   }
@@ -1096,32 +1098,41 @@ function triggerDivePlunge(fromMeters, toMeters, pts) {
     da.displayDepth = toMeters;
     da.activePlunge = false;
     da.boostEnergy = 0;
+    if (!world && toMeters > fromMeters) {
+      const nextBucket = Math.floor(Math.max(0, toMeters) / 500);
+      if (nextBucket > (da.lastMilestone500 || 0)) {
+        da.lastMilestone500 = nextBucket;
+        if (typeof SoundFX !== 'undefined' && typeof SoundFX.depthMilestone === 'function') {
+          SoundFX.depthMilestone(nextBucket * 500);
+        }
+      }
+    }
   } else {
     if (fromMeters < 40 && toMeters > 0) {
       if (!da.splashDrops) da.splashDrops = [];
-      for (let i = 0; i < 32; i++) {
+      for (let i = 0; i < 44; i++) {
         da.splashDrops.push({
-          ox: (Math.random() - 0.5) * 44,
+          ox: (Math.random() - 0.5) * 64,
           oy: 0,
-          vx: (Math.random() - 0.5) * 5.2,
-          vy: -(3.2 + Math.random() * 5.4),
-          r: 2 + Math.random() * 3.4,
+          vx: (Math.random() - 0.5) * 7.4,
+          vy: -(4.2 + Math.random() * 7.2),
+          r: 2.2 + Math.random() * 4.0,
           life: 1,
-          decay: 0.02 + Math.random() * 0.013
+          decay: 0.017 + Math.random() * 0.012
         });
       }
     }
-    const burstCount = pts === 0 ? 22 : pts >= 100 ? 68 : pts >= 85 ? 52 : pts >= 60 ? 40 : 28;
+    const burstCount = pts === 0 ? 24 : pts >= 100 ? 105 : pts >= 85 ? 82 : pts >= 60 ? 64 : 44;
     if (!da.plungeBubbles) da.plungeBubbles = [];
     for (let i = 0; i < burstCount; i++) {
       da.plungeBubbles.push({
-        ox: (Math.random() - 0.5) * 56,
-        oy: (Math.random() - 0.5) * 28,
-        vx: (Math.random() - 0.5) * 2.0,
-        vy: -(1.8 + Math.random() * (pts >= 85 ? 6.2 : 3.8)),
-        r: 1.8 + Math.random() * 5.4,
+        ox: (Math.random() - 0.5) * 84,
+        oy: (Math.random() - 0.5) * 34,
+        vx: (Math.random() - 0.5) * 2.8,
+        vy: -(2.8 + Math.random() * (pts >= 85 ? 9.5 : 5.6)),
+        r: 1.8 + Math.random() * 6.0,
         life: 1,
-        decay: 0.009 + Math.random() * 0.011,
+        decay: 0.008 + Math.random() * 0.01,
         tint: pts === 0 ? '251, 113, 133' : pts === 100 ? '232, 121, 249' : pts >= 85 ? '253, 186, 116' : '186, 230, 253'
       });
     }
@@ -1954,11 +1965,15 @@ function drawOcean(ts) {
   const maxMeters = typeof getMaxMeters === 'function' ? getMaxMeters('music') : 14000;
   const da = state.diverAnim;
   let plungeVel = 0;
+  let plungeProgress = 0;
+  let plungeIntensity = 0;
   if (state.phase === 'home') {
     // Gentle surface view on Home / Packs / Archive tabs
     da.activePlunge = false;
     da.displayDepth += (0 - da.displayDepth) * 0.08;
+    da.boostEnergy = Math.max(0, (da.boostEnergy || 0) * 0.88);
   } else if ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) {
+    da.boostEnergy = Math.max(0, (da.boostEnergy || 0) * 0.9);
     if (da.reelActive) {
       const elapsed = performance.now() - da.reelStart;
       const dur = 1450 + Math.min(650, Math.round(da.fromDepth * 0.045));
@@ -1977,12 +1992,26 @@ function drawOcean(ts) {
   } else if (da.activePlunge) {
     const elapsed = performance.now() - da.plungeStart;
     const p = Math.min(1, elapsed / da.plungeDuration);
-    const eased = 1 - Math.pow(1 - p, 4);
+    plungeProgress = p;
+    // Exaggerated dive curve: brief 7% snap anticipation, then explosive surge & deep glide
+    let eased;
+    if (p < 0.07) {
+      const k = p / 0.07;
+      eased = 0.025 * k * k;
+    } else {
+      const k = (p - 0.07) / 0.93;
+      eased = 0.025 + 0.975 * (1 - Math.pow(1 - k, 3.6));
+    }
     const prev = da.displayDepth;
-    da.displayDepth = da.fromDepth + (da.toDepth - da.fromDepth) * eased;
+    da.displayDepth = da.fromDepth + (da.toDepth - da.fromDepth) * Math.min(1, Math.max(0, eased));
     plungeVel = Math.max(0, (da.displayDepth - prev));
     if (da.lastPts === 0) {
       da.failRecoil = Math.sin(p * Math.PI * 3) * (1 - p);
+      da.boostEnergy = 0;
+    } else {
+      const tierScale = Math.min(1.4, 0.5 + (da.lastPts || 30) / 85);
+      plungeIntensity = Math.sin(Math.pow(p, 0.65) * Math.PI) * tierScale;
+      da.boostEnergy = Math.max(plungeIntensity, (da.boostEnergy || 0) * 0.92);
     }
     if (p >= 1) {
       da.displayDepth = da.toDepth;
@@ -1991,6 +2020,39 @@ function drawOcean(ts) {
     }
   } else {
     da.displayDepth += (state.targetDepthMeters - da.displayDepth) * 0.08;
+    da.boostEnergy = Math.max(0, (da.boostEnergy || 0) * 0.9);
+  }
+
+  // Trigger unique underwater sonar sound & pulse ring every 500m during active descent
+  const isDivingPhase = state.phase === 'playing' || state.phase === 'round_reveal' || state.phase === 'mp_waiting';
+  if (isDivingPhase && !da.reelActive) {
+    const curBucket = Math.floor(Math.max(0, da.displayDepth) / 500);
+    const prevBucket = da.lastMilestone500 || 0;
+    if (curBucket > prevBucket) {
+      const steps = Math.min(4, curBucket - prevBucket);
+      for (let s = 1; s <= steps; s++) {
+        const milestoneM = (prevBucket + s) * 500;
+        const delaySec = (s - 1) * 0.065;
+        if (typeof SoundFX !== 'undefined' && typeof SoundFX.depthMilestone === 'function') {
+          SoundFX.depthMilestone(milestoneM, delaySec);
+        }
+      }
+      da.lastMilestone500 = curBucket;
+      if (!state.settings.reducedMotion) {
+        da.milestoneFlash = 1;
+        if (!da.milestoneRings) da.milestoneRings = [];
+        da.milestoneRings.push({
+          r: 18,
+          maxR: 165,
+          alpha: 0.92,
+          isMajor: (curBucket * 500) % 1000 === 0,
+          label: `${(curBucket * 500).toLocaleString()}m`
+        });
+      }
+    }
+  }
+  if (da.milestoneFlash > 0) {
+    da.milestoneFlash = Math.max(0, da.milestoneFlash - dt * 0.003);
   }
 
   const odo = document.getElementById('liveDepthOdometer');
@@ -2010,7 +2072,18 @@ function drawOcean(ts) {
   const depthM = Math.max(0, da.displayDepth);
   const depthRatio = Math.min(1, depthM / maxMeters);
   const isPlunging = da.activePlunge && da.lastPts > 0;
-  const scrollBoost = isPlunging ? Math.min(18, 1 + plungeVel * 0.18) : 1;
+  const boostAmt = Math.min(1.35, da.boostEnergy || 0);
+  const scrollBoost = isPlunging ? Math.min(34, 1 + plungeVel * 0.34 + boostAmt * 5.5) : Math.max(1, 1 + boostAmt * 4);
+
+  const camShakeAmp = (!state.settings.reducedMotion && boostAmt > 0.08 && isPlunging)
+    ? Math.min(6.5, boostAmt * 4.2)
+    : 0;
+  const camShakeX = camShakeAmp ? Math.sin(animTs * 0.085) * camShakeAmp * 0.72 : 0;
+  const camShakeY = camShakeAmp ? Math.cos(animTs * 0.115) * camShakeAmp : 0;
+
+  if (camShakeAmp) {
+    c.translate(camShakeX, camShakeY);
+  }
 
   const pxPerMeter = 0.28;
   // Set the 0m waterline at 35% of viewport height (35% sky, 65% ocean)
@@ -2027,7 +2100,7 @@ function drawOcean(ts) {
     skyGrad.addColorStop(0.84, '#3670a6');
     skyGrad.addColorStop(1, '#7dd3fc');
     c.fillStyle = skyGrad;
-    c.fillRect(0, 0, w, skyH);
+    c.fillRect(-20, -20, w + 40, skyH + 20);
 
     c.save();
     for (let i = 0; i < 28; i++) {
@@ -2117,7 +2190,7 @@ function drawOcean(ts) {
   bg.addColorStop(0, `rgb(${pal.top[0]}, ${pal.top[1]}, ${pal.top[2]})`);
   bg.addColorStop(1, `rgb(${pal.bot[0]}, ${pal.bot[1]}, ${pal.bot[2]})`);
   c.fillStyle = bg;
-  c.fillRect(0, waterTopY - 12, w, h - waterTopY + 12);
+  c.fillRect(-20, waterTopY - 20, w + 40, h - waterTopY + 40);
 
   // 2. Volumetric Sunbeams descending from the waterline
   const sunbeamLimit = maxMeters * 0.32;
@@ -2247,19 +2320,59 @@ function drawOcean(ts) {
     c.restore();
   }
 
-  // 7. Deep-Sea Darkness Vignette
-  const diverX = w * 0.50 + (da.failRecoil ? da.failRecoil * 16 : 0);
-  const idleBob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.004) * 5;
-  const drawDiverY = diverY + idleBob + (da.failRecoil ? -Math.abs(da.failRecoil) * 12 : 0);
+  // 7. Hook Plunge Kinematics & Vertical Hydro Speed-Lines
+  const tierScale = Math.min(1.4, 0.5 + (da.lastPts || 30) / 85);
+  let plungeDropY = 0;
+  let plungeJitterX = 0;
+  if (!state.settings.reducedMotion && isPlunging) {
+    if (plungeProgress < 0.07) {
+      plungeDropY = -Math.sin((plungeProgress / 0.07) * Math.PI) * 14 * tierScale;
+    } else {
+      const k = (plungeProgress - 0.07) / 0.93;
+      const maxDrop = Math.min(h * 0.13, 82);
+      plungeDropY = Math.sin(Math.pow(k, 0.72) * Math.PI) * maxDrop * Math.min(1.2, 0.65 + tierScale * 0.4);
+    }
+    plungeJitterX = Math.sin(animTs * 0.095) * 3.4 * Math.min(1, boostAmt);
+  } else if (!state.settings.reducedMotion && boostAmt > 0.02 && state.phase !== 'home') {
+    plungeDropY = boostAmt * 18;
+  }
 
-  if (depthRatio > 0.2) {
-    const vigStrength = Math.min(0.86, (depthRatio - 0.2) * 1.15);
-    const vig = c.createRadialGradient(diverX, drawDiverY, 40, diverX, drawDiverY, Math.max(w, h) * 0.72);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(0.5, `rgba(1, 4, 14, ${vigStrength * 0.55})`);
-    vig.addColorStop(1, `rgba(0, 1, 6, ${vigStrength})`);
-    c.fillStyle = vig;
-    c.fillRect(0, 0, w, h);
+  const diverX = w * 0.50 + (da.failRecoil ? da.failRecoil * 16 : 0) + plungeJitterX;
+  const idleBob = state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.004) * 5;
+  const surfaceBlend = Math.max(0, Math.min(1, 1 - depthM / 25));
+  const drawDiverY = diverY + idleBob + surfaceBlend * 20 + plungeDropY + (da.failRecoil ? -Math.abs(da.failRecoil) * 12 : 0);
+
+  if (!state.settings.reducedMotion && boostAmt > 0.05 && state.phase !== 'home') {
+    c.save();
+    const streakRgb = da.lastPts === 100
+      ? '232, 121, 249'
+      : da.lastPts >= 85
+        ? '251, 146, 60'
+        : da.lastPts >= 60
+          ? '45, 212, 191'
+          : '186, 230, 253';
+    const lineCount = 30;
+    for (let i = 0; i < lineCount; i++) {
+      const nearCenter = i % 3 === 0;
+      const lx = nearCenter
+        ? diverX + (Math.sin(i * 7.3) * 0.5) * 260
+        : ((i * 97 + 43) % 100) * 0.01 * w;
+      const speedPx = (0.7 + (i % 5) * 0.25) * (1 + boostAmt * 2.2);
+      const rawFrac = ((animTs * 0.0011 * speedPx + i * 0.137) % 1);
+      const ly = h * (1.08 - rawFrac * 1.18);
+      const streakLen = 36 + boostAmt * 95 + (i % 4) * 18;
+      const edgeAlpha = Math.sin(rawFrac * Math.PI) * Math.min(0.65, boostAmt * 0.45);
+      c.strokeStyle = i % 2 === 0
+        ? `rgba(${streakRgb}, ${edgeAlpha.toFixed(3)})`
+        : `rgba(224, 242, 254, ${(edgeAlpha * 0.78).toFixed(3)})`;
+      c.lineWidth = nearCenter ? 2.1 : 1.3;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(lx, ly);
+      c.lineTo(lx, ly + streakLen);
+      c.stroke();
+    }
+    c.restore();
   }
 
   c.restore(); // End underwater clip
@@ -2580,7 +2693,11 @@ function drawOcean(ts) {
       c.arc(17.5, -21.8, 2.3, 0, Math.PI * 2);
       c.fill();
 
-      const bend = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish) ? 14 : isPlunging ? 10 : 4;
+      const bend = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish)
+        ? 15
+        : isPlunging
+          ? 16 + Math.min(10, boostAmt * 9)
+          : 4 + Math.min(8, boostAmt * 6);
       drawCandyCaneRod(c, () => {
         c.moveTo(15, -21);
         c.quadraticCurveTo(36, -42 - (bend * 0.2), 48, -32 + bend);
@@ -2610,74 +2727,172 @@ function drawOcean(ts) {
     rodTipY = -8;
   }
 
-  // 10B & 10C. Fishing Line, Hook, Lure & Caught Fish (shown during active play, reveal & recap)
+  // 10B & 10C. Fishing Hook Vignette, Line, Hydro Wake, Hook, Lure & Caught Fish
   if (state.phase !== 'home') {
     const isShowingCatchAtBoat = (state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish && !da.reelActive;
     const hookX = isShowingCatchAtBoat ? rodTipX : diverX;
     const hookY = isShowingCatchAtBoat
       ? Math.min(waterlineY - 4, rodTipY + 40 + (state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.005) * 3.5))
-      : (depthM < 10 ? waterlineY + 22 + idleBob * 0.4 : drawDiverY);
+      : drawDiverY;
 
-    // Rising bubble wake behind hook
-    if (!state.settings.reducedMotion && hookY > waterlineY) {
-      da.hookWakeOffset = (da.hookWakeOffset || 0) + dt * (isPlunging ? 0.16 : 0.05);
+    // Dramatic Fishing-Hook Spotlight Vignette (always frames the hook, squeezes tighter on plunge & depth)
+    const maxDim = Math.max(w, h);
+    const plungeVigBoost = state.settings.reducedMotion ? 0 : Math.min(1, boostAmt) * 0.36;
+    const depthVig = Math.min(0.52, depthRatio * 0.58);
+    const baseVig = 0.36;
+    const vigStrength = Math.min(0.94, baseVig + depthVig + plungeVigBoost);
+    const innerR = Math.max(30, 66 - (state.settings.reducedMotion ? 0 : Math.min(1, boostAmt) * 28) - depthRatio * 14);
+    const outerR = Math.max(220, maxDim * (0.58 - (state.settings.reducedMotion ? 0 : Math.min(1, boostAmt) * 0.21) - depthRatio * 0.08));
+
+    const vig = c.createRadialGradient(hookX, hookY, innerR, hookX, hookY, outerR);
+    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+    vig.addColorStop(0.32, `rgba(2, 8, 24, ${(vigStrength * 0.26).toFixed(3)})`);
+    vig.addColorStop(0.68, `rgba(1, 4, 16, ${(vigStrength * 0.68).toFixed(3)})`);
+    vig.addColorStop(1, `rgba(0, 1, 7, ${vigStrength.toFixed(3)})`);
+    c.fillStyle = vig;
+    c.fillRect(-20, -20, w + 40, h + 40);
+
+    // Subtle inner spotlight rim around the hook so it pops vividly out of the vignette
+    const spotRgb = da.lastPts === 0 && da.activePlunge
+      ? '244, 63, 94'
+      : da.lastPts === 100
+        ? '232, 121, 249'
+        : da.lastPts >= 85
+          ? '251, 146, 60'
+          : da.lastPts >= 60
+            ? '45, 212, 191'
+            : '56, 189, 248';
+    const spotHalo = c.createRadialGradient(hookX, hookY, 8, hookX, hookY, innerR * 1.9);
+    spotHalo.addColorStop(0, `rgba(${spotRgb}, ${(0.16 + boostAmt * 0.16).toFixed(3)})`);
+    spotHalo.addColorStop(0.55, `rgba(${spotRgb}, ${(0.05 + boostAmt * 0.06).toFixed(3)})`);
+    spotHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    c.fillStyle = spotHalo;
+    c.beginPath();
+    c.arc(hookX, hookY, innerR * 1.9, 0, Math.PI * 2);
+    c.fill();
+
+    // 500m Sonar Milestone Rings radiating from the hook
+    if (da.milestoneRings && da.milestoneRings.length > 0 && !state.settings.reducedMotion) {
       c.save();
-      const wakeCount = isPlunging ? 20 : 8;
+      for (let i = da.milestoneRings.length - 1; i >= 0; i--) {
+        const mr = da.milestoneRings[i];
+        mr.r += (mr.maxR - mr.r) * 0.09 + 2.4;
+        mr.alpha *= 0.945;
+        if (mr.alpha < 0.02 || mr.r >= mr.maxR) {
+          da.milestoneRings.splice(i, 1);
+          continue;
+        }
+        const ringColor = mr.isMajor ? '253, 224, 71' : '56, 189, 248';
+        c.beginPath();
+        c.arc(hookX, hookY, mr.r, 0, Math.PI * 2);
+        c.strokeStyle = `rgba(${ringColor}, ${mr.alpha.toFixed(3)})`;
+        c.lineWidth = mr.isMajor ? 2.6 : 1.8;
+        c.stroke();
+
+        if (mr.label) {
+          c.font = '700 11px "Space Mono", monospace';
+          c.textAlign = 'center';
+          c.fillStyle = `rgba(${ringColor}, ${Math.min(1, mr.alpha * 1.15).toFixed(3)})`;
+          c.fillText(mr.label, hookX, hookY - mr.r - 6);
+        }
+      }
+      c.restore();
+    }
+
+    // Rising bubble wake behind hook (amplified during plunge)
+    if (!state.settings.reducedMotion && hookY > waterlineY) {
+      da.hookWakeOffset = (da.hookWakeOffset || 0) + dt * (isPlunging ? 0.28 + boostAmt * 0.14 : 0.05);
+      c.save();
+      const wakeCount = isPlunging ? 32 : 8;
+      const wakeSpan = isPlunging ? 185 : 115;
       for (let i = 0; i < wakeCount; i++) {
-        const phase = ((da.hookWakeOffset + i * (115 / wakeCount)) % 115);
-        const bx = hookX + Math.sin(animTs * 0.007 + i * 1.6) * (isPlunging ? 24 : 11);
+        const phase = ((da.hookWakeOffset + i * (wakeSpan / wakeCount)) % wakeSpan);
+        const bx = hookX + Math.sin(animTs * 0.009 + i * 1.6) * (isPlunging ? 30 : 11);
         const by = hookY - 14 - phase;
         if (by < waterlineY) continue;
-        const br = Math.max(1.2, 4.8 - phase * 0.032);
-        const a = Math.min(phase / 18, 1) * (1 - phase / 115);
+        const br = Math.max(1.2, (isPlunging ? 5.6 : 4.8) - phase * 0.025);
+        const a = Math.min(phase / 18, 1) * (1 - phase / wakeSpan);
         c.beginPath();
         c.arc(bx, by, br, 0, Math.PI * 2);
-        c.fillStyle = da.lastPts === 0 && da.activePlunge ? `rgba(251, 113, 133, ${a * 0.35})` : `rgba(186, 230, 253, ${a * 0.3})`;
+        c.fillStyle = da.lastPts === 0 && da.activePlunge ? `rgba(251, 113, 133, ${a * 0.35})` : `rgba(186, 230, 253, ${a * 0.34})`;
         c.fill();
-        c.strokeStyle = da.lastPts === 0 && da.activePlunge ? `rgba(251, 113, 133, ${a * 0.78})` : `rgba(224, 242, 254, ${a * 0.75})`;
+        c.strokeStyle = da.lastPts === 0 && da.activePlunge ? `rgba(251, 113, 133, ${a * 0.8})` : `rgba(224, 242, 254, ${a * 0.82})`;
         c.lineWidth = 1;
         c.stroke();
       }
       c.restore();
     }
 
-    // Taut Fishing Line
+    // Taut Fishing Line (with tension glow & vibration when plunging)
     c.save();
-    c.strokeStyle = depthRatio > 0.5 ? 'rgba(186, 230, 253, 0.7)' : 'rgba(241, 245, 249, 0.84)';
-    c.lineWidth = 1.6;
+    c.strokeStyle = isPlunging
+      ? `rgba(${spotRgb}, 0.9)`
+      : (depthRatio > 0.5 ? 'rgba(186, 230, 253, 0.72)' : 'rgba(241, 245, 249, 0.86)');
+    c.lineWidth = isPlunging ? 2.1 : 1.6;
     c.beginPath();
     c.moveTo(rodTipX, rodTipY);
-    const midX = (rodTipX + hookX) * 0.5 + (isPlunging ? 0 : Math.sin(animTs * 0.003) * 3.5);
+    const midX = (rodTipX + hookX) * 0.5 + (isPlunging ? Math.sin(animTs * 0.05) * 2.2 : Math.sin(animTs * 0.003) * 3.5);
     const midY = (rodTipY + hookY) * 0.5;
     c.quadraticCurveTo(midX, midY, hookX, hookY - 15);
     c.stroke();
     c.restore();
 
+    // Hydrodynamic Cavitation Bow-Wave Cone around Hook during Plunge
+    if (!state.settings.reducedMotion && boostAmt > 0.08 && !isShowingCatchAtBoat) {
+      c.save();
+      c.translate(hookX, hookY);
+      const coneScale = 0.8 + Math.min(0.6, boostAmt * 0.5);
+      const coneAlpha = Math.min(0.75, boostAmt * 0.65);
+      c.strokeStyle = `rgba(224, 242, 254, ${(coneAlpha * 0.78).toFixed(3)})`;
+      c.lineWidth = 2.2;
+      c.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(0, 26 * coneScale);
+        c.quadraticCurveTo(side * 22 * coneScale, 4, side * 34 * coneScale, -48 * coneScale);
+        c.stroke();
+      }
+      c.strokeStyle = `rgba(${spotRgb}, ${(coneAlpha * 0.62).toFixed(3)})`;
+      c.lineWidth = 4.2;
+      for (const side of [-1, 1]) {
+        c.beginPath();
+        c.moveTo(0, 24 * coneScale);
+        c.quadraticCurveTo(side * 16 * coneScale, 2, side * 24 * coneScale, -34 * coneScale);
+        c.stroke();
+      }
+      c.restore();
+    }
+
     // Hook + Lure + Caught Fish
     c.save();
     c.translate(hookX, hookY);
     const sway = isPlunging
-      ? Math.sin(animTs * 0.025) * 0.06
+      ? Math.sin(animTs * 0.032) * 0.08
       : da.failRecoil
         ? da.failRecoil * 0.45
         : Math.sin(animTs * 0.0032) * 0.1;
     c.rotate(sway);
+    if (!state.settings.reducedMotion && boostAmt > 0.05 && !isShowingCatchAtBoat) {
+      const stretch = Math.min(0.22, boostAmt * 0.16);
+      c.scale(1 - stretch * 0.45, 1 + stretch);
+    }
 
     const auraColor = da.lastPts === 0 && da.activePlunge
       ? 'rgba(244, 63, 94, 0.55)'
       : (isShowingCatchAtBoat && da.caughtFish)
         ? 'rgba(253, 224, 71, 0.6)'
         : da.lastPts === 100
-          ? 'rgba(232, 121, 249, 0.68)'
+          ? 'rgba(232, 121, 249, 0.78)'
           : da.lastPts >= 85
-            ? 'rgba(251, 146, 60, 0.58)'
-            : 'rgba(56, 189, 248, 0.5)';
-    const aura = c.createRadialGradient(0, 0, 4, 0, 0, isPlunging || isShowingCatchAtBoat ? 56 : 36);
+            ? 'rgba(251, 146, 60, 0.68)'
+            : 'rgba(56, 189, 248, 0.56)';
+    const auraRadius = isPlunging ? 74 : isShowingCatchAtBoat ? 56 : 42;
+    const aura = c.createRadialGradient(0, 0, 4, 0, 0, auraRadius);
     aura.addColorStop(0, auraColor);
     aura.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = aura;
     c.beginPath();
-    c.arc(0, 0, isPlunging || isShowingCatchAtBoat ? 56 : 36, 0, Math.PI * 2);
+    c.arc(0, 0, auraRadius, 0, Math.PI * 2);
     c.fill();
 
     c.fillStyle = da.lastPts === 0 && da.activePlunge
@@ -2731,7 +2946,7 @@ function drawOcean(ts) {
   // 11. Screen Flash, Sonar Shockwaves & Outcome Particle Bursts
   if (screenFlash.alpha > 0.005) {
     c.fillStyle = `rgba(${screenFlash.color}, ${screenFlash.alpha})`;
-    c.fillRect(0, 0, w, h);
+    c.fillRect(-20, -20, w + 40, h + 40);
     screenFlash.alpha *= 0.9;
   }
 

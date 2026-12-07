@@ -44,6 +44,7 @@ function savePersisted() {
 }
 
 function createInitialDiverAnim(overrides = {}) {
+  const initialDepth = typeof overrides.displayDepth === 'number' ? overrides.displayDepth : 0;
   return Object.assign({
     displayDepth: 0,
     fromDepth: 0,
@@ -57,6 +58,9 @@ function createInitialDiverAnim(overrides = {}) {
     reelStart: 0,
     reelActive: false,
     caughtFish: null,
+    lastMilestone500: Math.floor(Math.max(0, initialDepth) / 500),
+    milestoneFlash: 0,
+    milestoneRings: [],
     planeTrails: [],
     planeThrowAt: 0,
     planeLandingStart: 0,

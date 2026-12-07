@@ -506,6 +506,67 @@ const SoundFX = (() => {
         [392, 493.88, 587.33].forEach((f, i) => playTone(f, 0.28, 'sine', 0.07, i * 0.07));
       }
     },
+    depthMilestone(meters = 500, delay = 0) {
+      if (!state.settings.sound) return;
+      const c = ensureCtx();
+      if (!c) return;
+      const now = c.currentTime + delay;
+      const step = Math.max(1, Math.round(meters / 500));
+      const isThousand = meters % 1000 === 0;
+
+      // Pentatonic pitch progression so rapid multi-milestone plunges cascade musically
+      const scale = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5];
+      const pingFreq = scale[(step - 1) % scale.length] * (isThousand ? 1.0 : 0.995);
+
+      // 1. Hydro-bubble upward pitch-sweep ("bloop" passing through a 500m depth layer)
+      const bloopOsc = c.createOscillator();
+      const bloopGain = c.createGain();
+      bloopOsc.type = 'sine';
+      const bloopStart = 220 + ((step - 1) % 4) * 28;
+      bloopOsc.frequency.setValueAtTime(bloopStart, now);
+      bloopOsc.frequency.exponentialRampToValueAtTime(bloopStart * 2.6, now + 0.075);
+      bloopGain.gain.setValueAtTime(0.0001, now);
+      bloopGain.gain.linearRampToValueAtTime(0.065, now + 0.012);
+      bloopGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.095);
+      bloopOsc.connect(bloopGain);
+      bloopGain.connect(c.destination);
+      bloopOsc.start(now);
+      bloopOsc.stop(now + 0.11);
+
+      // 2. Submerged resonant sonar ping
+      const filter = c.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(isThousand ? 2800 : 2200, now);
+      filter.Q.setValueAtTime(2.4, now);
+      filter.connect(c.destination);
+
+      const pingOsc = c.createOscillator();
+      const pingGain = c.createGain();
+      pingOsc.type = 'sine';
+      pingOsc.frequency.setValueAtTime(pingFreq, now + 0.03);
+      pingGain.gain.setValueAtTime(0.0001, now + 0.03);
+      pingGain.gain.linearRampToValueAtTime(isThousand ? 0.08 : 0.062, now + 0.042);
+      pingGain.gain.exponentialRampToValueAtTime(0.0001, now + (isThousand ? 0.36 : 0.26));
+      pingOsc.connect(pingGain);
+      pingGain.connect(filter);
+      pingOsc.start(now + 0.03);
+      pingOsc.stop(now + (isThousand ? 0.39 : 0.29));
+
+      // 3. Every 1,000m milestone adds a warm sub-octave shimmer
+      if (isThousand) {
+        const subOsc = c.createOscillator();
+        const subGain = c.createGain();
+        subOsc.type = 'triangle';
+        subOsc.frequency.setValueAtTime(pingFreq * 0.5, now + 0.045);
+        subGain.gain.setValueAtTime(0.0001, now + 0.045);
+        subGain.gain.linearRampToValueAtTime(0.045, now + 0.06);
+        subGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.42);
+        subOsc.connect(subGain);
+        subGain.connect(filter);
+        subOsc.start(now + 0.045);
+        subOsc.stop(now + 0.45);
+      }
+    },
     syncIdleMusic,
     setIdleMusicVolume,
     setIdleMusicTrack,
