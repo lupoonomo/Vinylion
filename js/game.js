@@ -19,14 +19,23 @@ function showToast(msg, tone = 'info') {
   }, 2400);
 }
 
-function openModal(html) {
+let modalLocked = false;
+
+function openModal(html, opts = {}) {
+  modalLocked = Boolean(opts.locked);
+  const closeBtn = document.getElementById('modalCloseBtn');
+  if (closeBtn) closeBtn.classList.toggle('hidden', modalLocked);
   document.getElementById('modalContent').innerHTML = html;
   const overlay = document.getElementById('modalOverlay');
   overlay.classList.remove('hidden');
   overlay.classList.add('flex');
 }
 
-function closeModal() {
+function closeModal(force = false) {
+  if (modalLocked && !force) return;
+  modalLocked = false;
+  const closeBtn = document.getElementById('modalCloseBtn');
+  if (closeBtn) closeBtn.classList.remove('hidden');
   const overlay = document.getElementById('modalOverlay');
   overlay.classList.add('hidden');
   overlay.classList.remove('flex');

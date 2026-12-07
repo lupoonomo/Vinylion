@@ -21,10 +21,18 @@ document.getElementById('soundToggleBtn').addEventListener('click', () => {
   showToast(state.settings.sound ? 'Sound On' : 'Sound Muted', 'info');
 });
 
+document.getElementById('userProfileBtn')?.addEventListener('click', () => {
+  if (typeof openUsernameModal === 'function') {
+    openUsernameModal({
+      required: !state.user?.username,
+      mode: state.user?.token ? 'rename' : 'create'
+    });
+  }
+});
 document.getElementById('statsBtn').addEventListener('click', openStatsModal);
 document.getElementById('howToBtn').addEventListener('click', openHowToModal);
 document.getElementById('settingsBtn').addEventListener('click', openSettingsModal);
-document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+document.getElementById('modalCloseBtn').addEventListener('click', () => closeModal());
 document.getElementById('modalOverlay').addEventListener('click', e => {
   if (e.target.id === 'modalOverlay') closeModal();
 });
@@ -73,5 +81,8 @@ window.onload = () => {
   enterView(startView === 'multiplayer' ? 'multiplayer' : 'daily');
   if (typeof tryRejoinMultiplayerSession === 'function') {
     tryRejoinMultiplayerSession();
+  }
+  if (typeof ensureUserOnboarded === 'function') {
+    ensureUserOnboarded();
   }
 };

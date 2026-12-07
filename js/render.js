@@ -1618,7 +1618,10 @@ function openStatsModal() {
     : 0;
   const totalAns = Object.values(themeStats.tierCounts).reduce((a, b) => a + b, 0) || 1;
   openModal(`
-    <h2 class="text-xl font-extrabold text-white">${world ? 'Your Flight Stats' : 'Your Diving Stats'}</h2>
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+      <h2 class="text-xl font-extrabold text-white">${world ? 'Your Flight Stats' : 'Your Diving Stats'}</h2>
+      ${state.user?.username ? `<span class="text-xs font-mono-num font-bold px-2.5 py-1 rounded-full bg-slate-900/85 border border-sky-400/30 text-sky-300">@${escapeHtml(state.user.username)}</span>` : ''}
+    </div>
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-4 text-center">
       <div class="rounded-xl bg-slate-900/70 p-3 border border-slate-800">
         <div class="font-mono-num text-xl font-bold text-sky-300">${themeStats.divesCompleted}</div>
@@ -1782,6 +1785,17 @@ function openSettingsModal() {
   openModal(`
     <h2 class="text-xl font-extrabold text-white">Settings</h2>
     <div class="mt-4 space-y-3">
+      <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-sm font-bold text-white">Player Username</div>
+          <div class="text-xs text-slate-400 truncate">
+            ${state.user?.username ? `Signed in as <span class="text-sky-300 font-semibold">@${escapeHtml(state.user.username)}</span>` : 'No username claimed yet'}
+          </div>
+        </div>
+        <button id="settingsChangeUsernameBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30 transition-colors shrink-0">
+          ${state.user?.username ? 'Change' : 'Create'}
+        </button>
+      </div>
       <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
         <div class="flex items-center justify-between gap-2 mb-2.5">
           <div class="text-sm font-bold text-white">Theme</div>
@@ -2067,6 +2081,14 @@ function openSettingsModal() {
     state.settings.reducedMotion = e.target.checked;
     savePersisted();
     updateNavStyles();
+  });
+  document.getElementById('settingsChangeUsernameBtn')?.addEventListener('click', () => {
+    if (typeof openUsernameModal === 'function') {
+      openUsernameModal({
+        required: !state.user?.username,
+        mode: state.user?.token ? 'rename' : 'create'
+      });
+    }
   });
   document.getElementById('resetStatsBtn')?.addEventListener('click', () => {
     openResetConfirmModal();

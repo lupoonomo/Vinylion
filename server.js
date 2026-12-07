@@ -14,6 +14,7 @@ const {
 } = require('./lib/mp-engine');
 const { getStorageMode } = require('./lib/mp-store');
 const { handleMultiplayerApi } = require('./lib/mp-router');
+const { handleUserApi } = require('./lib/user-router');
 
 const DEFAULT_PORT = 3000;
 const explicitPort = process.env.PORT ? Number(process.env.PORT) : null;
@@ -158,6 +159,10 @@ const server = http.createServer((req, res) => {
   const parsedUrl = new URL(req.url || '/', 'http://localhost');
   if (parsedUrl.pathname.startsWith('/api/mp/')) {
     handleMultiplayerApi(req, res, parsedUrl, { sseManager });
+    return;
+  }
+  if (parsedUrl.pathname.startsWith('/api/user/')) {
+    handleUserApi(req, res, parsedUrl);
     return;
   }
   const reqUrl = parsedUrl.pathname;

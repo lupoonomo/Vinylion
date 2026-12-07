@@ -36,7 +36,8 @@ function savePersisted() {
       gkCompletedDives: state.gkCompletedDives,
       gkUnlimitedDeck: state.gkUnlimitedDeck,
       gkLastPlayedIds: state.gkLastPlayedIds,
-      mpName: state.mp.playerName
+      mpName: state.mp.playerName,
+      user: state.user
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch (e) {}
@@ -98,8 +99,17 @@ const state = {
   gkCompletedDives: saved?.gkCompletedDives || {},
   gkUnlimitedDeck: Array.isArray(saved?.gkUnlimitedDeck) ? saved.gkUnlimitedDeck : [],
   gkLastPlayedIds: Array.isArray(saved?.gkLastPlayedIds) ? saved.gkLastPlayedIds : [],
+  user: (saved?.user && typeof saved.user.username === 'string' && typeof saved.user.token === 'string')
+    ? {
+        id: saved.user.id ?? null,
+        username: saved.user.username,
+        token: saved.user.token
+      }
+    : null,
   mp: {
-    playerName: typeof saved?.mpName === 'string' ? saved.mpName : '',
+    playerName: typeof saved?.mpName === 'string' && saved.mpName
+      ? saved.mpName
+      : (typeof saved?.user?.username === 'string' ? saved.user.username : ''),
     playerId: null,
     code: null,
     room: null,
