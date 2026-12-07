@@ -551,7 +551,7 @@ function renderPlaying() {
                 enterkeyhint="go"
                 autocapitalize="off"
                 autocorrect="off"
-                placeholder="${isWorldTheme() ? 'Type a Grade 1–12 answer (planet, element, place, history)...' : 'Type a rare song, artist, or term...'}"
+                placeholder="Type your answer..."
                 class="sonar-input flex-1 px-4 py-3 sm:py-3.5 rounded-2xl bg-slate-950/90 border border-sky-400/30 focus:border-sky-300 focus:outline-none text-white placeholder-slate-500 text-base font-semibold"
                 autocomplete="off"
                 spellcheck="false"
