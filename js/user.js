@@ -1,48 +1,19 @@
 // =========================================================================
 // Player Username Onboarding & Profile API
 // =========================================================================
-const USER_MIN_LEN = 3;
-const USER_MAX_LEN = 20;
-const USER_FORMAT_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{2,19}$/;
-const USER_RESERVED = new Set([
-  'admin',
-  'administrator',
-  'mod',
-  'moderator',
-  'system',
-  'support',
-  'vinylion',
-  'atlassion',
-  'null',
-  'undefined',
-  'anonymous',
-  'guest',
-  'root',
-  'staff',
-  'official'
-]);
-
 function validateUsernameClient(raw) {
+  if (typeof UsernameFilter !== 'undefined' && typeof UsernameFilter.validateUsername === 'function') {
+    const res = UsernameFilter.validateUsername(raw);
+    if (res.isEmpty) {
+      return { valid: false, username: '', error: '3–20 chars · letters, numbers, _ or -', isEmpty: true };
+    }
+    return res;
+  }
   const username = String(raw || '').trim();
   if (!username) {
     return { valid: false, username: '', error: '3–20 chars · letters, numbers, _ or -', isEmpty: true };
   }
-  if (username.length < USER_MIN_LEN) {
-    return { valid: false, username, error: `At least ${USER_MIN_LEN} characters required.` };
-  }
-  if (username.length > USER_MAX_LEN) {
-    return { valid: false, username, error: `Max ${USER_MAX_LEN} characters allowed.` };
-  }
-  if (!/^[A-Za-z0-9]/.test(username)) {
-    return { valid: false, username, error: 'Must start with a letter or number.' };
-  }
-  if (!USER_FORMAT_RE.test(username)) {
-    return { valid: false, username, error: 'Only letters, numbers, _ and - allowed.' };
-  }
-  if (USER_RESERVED.has(username.toLowerCase())) {
-    return { valid: false, username, error: 'That username is reserved.' };
-  }
-  return { valid: true, username, error: '' };
+  return { valid: username.length >= 3 && username.length <= 20, username, error: '' };
 }
 
 async function userApiRequest(path, body = null) {
