@@ -24,9 +24,9 @@
   <div class="relative z-10 h-[100dvh] w-full max-w-full flex flex-col overflow-hidden">
     <!-- Top Header -->
     <header class="relative shrink-0 z-30 border-b border-slate-700/40 bg-slate-950/80 backdrop-blur-md safe-top">
-      <div class="max-w-5xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <div class="w-full px-3 sm:px-6 xl:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-4">
         <!-- Brand & Theme Switcher -->
-        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
+        <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 xl:justify-self-start">
           <button id="themeSwitchBtn" type="button" aria-label="Switch theme" title="Switch Theme: VINYLION ⇄ ATLASION" class="theme-switch-btn relative shrink-0 group focus:outline-none">
             <span class="theme-orbit-ring" aria-hidden="true"></span>
             <div id="brandIconWrap" class="relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-full bg-gradient-to-tr from-sky-500 via-indigo-500 to-fuchsia-500 p-[2px] shadow-lg shadow-sky-500/20 transition-transform duration-300 group-hover:scale-105 group-active:scale-95">
@@ -64,7 +64,7 @@
         </div>
 
         <!-- Primary Mode Tabs (Desktop) -->
-        <nav class="hidden md:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/40" aria-label="Game modes">
+        <nav class="hidden md:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/40 xl:justify-self-center shrink-0" aria-label="Game modes">
           <button data-nav="daily" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Daily Dive</button>
           <button data-nav="unlimited" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Unlimited</button>
           <button data-nav="packs" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Packs</button>
@@ -73,7 +73,7 @@
         </nav>
 
         <!-- Utility Buttons -->
-        <div class="flex items-center gap-0.5 sm:gap-1.5">
+        <div class="flex items-center gap-0.5 sm:gap-1.5 xl:justify-self-end">
           <button id="userProfileBtn" type="button" title="Your Username" class="hidden max-w-[104px] sm:max-w-[150px] items-center gap-1.5 px-2.5 py-1.5 mr-0.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-400/30 text-xs font-bold text-sky-200 transition-colors shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
             <span id="userProfileName" class="truncate"></span>
