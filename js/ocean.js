@@ -1080,17 +1080,18 @@ function triggerSouvenirEffect(caught) {
 function triggerDivePlunge(fromMeters, toMeters, pts) {
   const da = state.diverAnim;
   const world = typeof isWorldTheme === 'function' && isWorldTheme();
+  const isExaggerated = pts > 15;
   da.fromDepth = fromMeters;
   da.toDepth = toMeters;
   da.plungeStart = performance.now();
   da.plungeDuration = world
     ? (pts >= 100 ? 1580 : pts >= 85 ? 1450 : pts >= 60 ? 1220 : pts > 0 ? 960 : 680)
-    : (pts >= 100 ? 1850 : pts >= 85 ? 1700 : pts >= 60 ? 1450 : pts > 0 ? 1050 : 720);
+    : (pts >= 100 ? 1850 : pts >= 85 ? 1700 : pts >= 60 ? 1450 : pts >= 30 ? 1180 : pts > 0 ? 940 : 680);
   da.activePlunge = true;
   da.lastPts = pts;
   da.failRecoil = pts === 0 ? 1 : 0;
   da.lastBoostAt = performance.now();
-  da.boostEnergy = pts > 0 ? Math.min(1.35, 0.55 + pts / 90) : 0;
+  da.boostEnergy = isExaggerated ? Math.min(1.35, 0.45 + (pts - 15) / 85) : 0;
   if (world && fromMeters < 15 && toMeters > 0) {
     da.planeThrowAt = performance.now();
   }
@@ -1110,29 +1111,30 @@ function triggerDivePlunge(fromMeters, toMeters, pts) {
   } else {
     if (fromMeters < 40 && toMeters > 0) {
       if (!da.splashDrops) da.splashDrops = [];
-      for (let i = 0; i < 44; i++) {
+      const dropCount = isExaggerated ? 44 : 24;
+      for (let i = 0; i < dropCount; i++) {
         da.splashDrops.push({
-          ox: (Math.random() - 0.5) * 64,
+          ox: (Math.random() - 0.5) * (isExaggerated ? 64 : 40),
           oy: 0,
-          vx: (Math.random() - 0.5) * 7.4,
-          vy: -(4.2 + Math.random() * 7.2),
-          r: 2.2 + Math.random() * 4.0,
+          vx: (Math.random() - 0.5) * (isExaggerated ? 7.4 : 4.6),
+          vy: -(isExaggerated ? (4.2 + Math.random() * 7.2) : (2.8 + Math.random() * 4.4)),
+          r: 2.0 + Math.random() * (isExaggerated ? 4.0 : 2.8),
           life: 1,
-          decay: 0.017 + Math.random() * 0.012
+          decay: (isExaggerated ? 0.017 : 0.022) + Math.random() * 0.012
         });
       }
     }
-    const burstCount = pts === 0 ? 24 : pts >= 100 ? 105 : pts >= 85 ? 82 : pts >= 60 ? 64 : 44;
+    const burstCount = pts === 0 ? 22 : pts >= 100 ? 105 : pts >= 85 ? 82 : pts >= 60 ? 64 : pts >= 30 ? 46 : 26;
     if (!da.plungeBubbles) da.plungeBubbles = [];
     for (let i = 0; i < burstCount; i++) {
       da.plungeBubbles.push({
-        ox: (Math.random() - 0.5) * 84,
-        oy: (Math.random() - 0.5) * 34,
-        vx: (Math.random() - 0.5) * 2.8,
-        vy: -(2.8 + Math.random() * (pts >= 85 ? 9.5 : 5.6)),
-        r: 1.8 + Math.random() * 6.0,
+        ox: (Math.random() - 0.5) * (isExaggerated ? 84 : 52),
+        oy: (Math.random() - 0.5) * (isExaggerated ? 34 : 24),
+        vx: (Math.random() - 0.5) * (isExaggerated ? 2.8 : 1.8),
+        vy: -((isExaggerated ? 2.8 : 1.6) + Math.random() * (pts >= 85 ? 9.5 : isExaggerated ? 6.0 : 3.4)),
+        r: 1.8 + Math.random() * (isExaggerated ? 6.0 : 4.4),
         life: 1,
-        decay: 0.008 + Math.random() * 0.01,
+        decay: (isExaggerated ? 0.008 : 0.011) + Math.random() * 0.01,
         tint: pts === 0 ? '251, 113, 133' : pts === 100 ? '232, 121, 249' : pts >= 85 ? '253, 186, 116' : '186, 230, 253'
       });
     }
@@ -1993,14 +1995,19 @@ function drawOcean(ts) {
     const elapsed = performance.now() - da.plungeStart;
     const p = Math.min(1, elapsed / da.plungeDuration);
     plungeProgress = p;
-    // Exaggerated dive curve: brief 7% snap anticipation, then explosive surge & deep glide
+    const isExaggeratedPts = (da.lastPts || 0) > 15;
+    // Exaggerated dive curve only above Too Clever (> 15 pts); calm ease otherwise
     let eased;
-    if (p < 0.07) {
-      const k = p / 0.07;
-      eased = 0.025 * k * k;
+    if (isExaggeratedPts) {
+      if (p < 0.07) {
+        const k = p / 0.07;
+        eased = 0.025 * k * k;
+      } else {
+        const k = (p - 0.07) / 0.93;
+        eased = 0.025 + 0.975 * (1 - Math.pow(1 - k, 3.6));
+      }
     } else {
-      const k = (p - 0.07) / 0.93;
-      eased = 0.025 + 0.975 * (1 - Math.pow(1 - k, 3.6));
+      eased = 1 - Math.pow(1 - p, 4);
     }
     const prev = da.displayDepth;
     da.displayDepth = da.fromDepth + (da.toDepth - da.fromDepth) * Math.min(1, Math.max(0, eased));
@@ -2008,10 +2015,13 @@ function drawOcean(ts) {
     if (da.lastPts === 0) {
       da.failRecoil = Math.sin(p * Math.PI * 3) * (1 - p);
       da.boostEnergy = 0;
-    } else {
-      const tierScale = Math.min(1.4, 0.5 + (da.lastPts || 30) / 85);
+    } else if (isExaggeratedPts) {
+      const tierScale = Math.min(1.4, 0.55 + ((da.lastPts || 30) - 15) / 85);
       plungeIntensity = Math.sin(Math.pow(p, 0.65) * Math.PI) * tierScale;
       da.boostEnergy = Math.max(plungeIntensity, (da.boostEnergy || 0) * 0.92);
+    } else {
+      plungeIntensity = 0;
+      da.boostEnergy = Math.max(0, (da.boostEnergy || 0) * 0.88);
     }
     if (p >= 1) {
       da.displayDepth = da.toDepth;
@@ -2072,10 +2082,15 @@ function drawOcean(ts) {
   const depthM = Math.max(0, da.displayDepth);
   const depthRatio = Math.min(1, depthM / maxMeters);
   const isPlunging = da.activePlunge && da.lastPts > 0;
+  const isExaggeratedPlunge = isPlunging && (da.lastPts || 0) > 15;
   const boostAmt = Math.min(1.35, da.boostEnergy || 0);
-  const scrollBoost = isPlunging ? Math.min(34, 1 + plungeVel * 0.34 + boostAmt * 5.5) : Math.max(1, 1 + boostAmt * 4);
+  const scrollBoost = isExaggeratedPlunge
+    ? Math.min(34, 1 + plungeVel * 0.34 + boostAmt * 5.5)
+    : isPlunging
+      ? Math.min(12, 1 + plungeVel * 0.14)
+      : Math.max(1, 1 + boostAmt * 4);
 
-  const camShakeAmp = (!state.settings.reducedMotion && boostAmt > 0.08 && isPlunging)
+  const camShakeAmp = (!state.settings.reducedMotion && isExaggeratedPlunge && boostAmt > 0.08)
     ? Math.min(6.5, boostAmt * 4.2)
     : 0;
   const camShakeX = camShakeAmp ? Math.sin(animTs * 0.085) * camShakeAmp * 0.72 : 0;
@@ -2320,11 +2335,11 @@ function drawOcean(ts) {
     c.restore();
   }
 
-  // 7. Hook Plunge Kinematics & Vertical Hydro Speed-Lines
-  const tierScale = Math.min(1.4, 0.5 + (da.lastPts || 30) / 85);
+  // 7. Hook Plunge Kinematics & Vertical Hydro Speed-Lines (exaggerated only above Too Clever)
+  const tierScale = Math.min(1.4, 0.55 + Math.max(0, (da.lastPts || 30) - 15) / 85);
   let plungeDropY = 0;
   let plungeJitterX = 0;
-  if (!state.settings.reducedMotion && isPlunging) {
+  if (!state.settings.reducedMotion && isExaggeratedPlunge) {
     if (plungeProgress < 0.07) {
       plungeDropY = -Math.sin((plungeProgress / 0.07) * Math.PI) * 14 * tierScale;
     } else {
@@ -2695,9 +2710,11 @@ function drawOcean(ts) {
 
       const bend = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish)
         ? 15
-        : isPlunging
+        : isExaggeratedPlunge
           ? 16 + Math.min(10, boostAmt * 9)
-          : 4 + Math.min(8, boostAmt * 6);
+          : isPlunging
+            ? 9
+            : 4 + Math.min(8, boostAmt * 6);
       drawCandyCaneRod(c, () => {
         c.moveTo(15, -21);
         c.quadraticCurveTo(36, -42 - (bend * 0.2), 48, -32 + bend);
@@ -2735,24 +2752,13 @@ function drawOcean(ts) {
       ? Math.min(waterlineY - 4, rodTipY + 40 + (state.settings.reducedMotion ? 0 : Math.sin((ts || 0) * 0.005) * 3.5))
       : drawDiverY;
 
-    // Dramatic Fishing-Hook Spotlight Vignette (always frames the hook, squeezes tighter on plunge & depth)
+    // Exaggerated Fishing-Hook Spotlight Vignette during higher-rarity plunges (> Too Clever),
+    // falling back to a calm deep-sea vignette at depth on lower tiers
     const maxDim = Math.max(w, h);
-    const plungeVigBoost = state.settings.reducedMotion ? 0 : Math.min(1, boostAmt) * 0.36;
-    const depthVig = Math.min(0.52, depthRatio * 0.58);
-    const baseVig = 0.36;
-    const vigStrength = Math.min(0.94, baseVig + depthVig + plungeVigBoost);
-    const innerR = Math.max(30, 66 - (state.settings.reducedMotion ? 0 : Math.min(1, boostAmt) * 28) - depthRatio * 14);
-    const outerR = Math.max(220, maxDim * (0.58 - (state.settings.reducedMotion ? 0 : Math.min(1, boostAmt) * 0.21) - depthRatio * 0.08));
+    const exagFactor = state.settings.reducedMotion ? 0 : Math.min(1, boostAmt);
+    const depthVig = depthRatio > 0.2 ? Math.min(0.84, (depthRatio - 0.2) * 1.05) : 0;
+    const vigStrength = Math.min(0.94, Math.max(depthVig, exagFactor > 0.02 ? 0.32 + depthVig * 0.55 + exagFactor * 0.42 : 0));
 
-    const vig = c.createRadialGradient(hookX, hookY, innerR, hookX, hookY, outerR);
-    vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-    vig.addColorStop(0.32, `rgba(2, 8, 24, ${(vigStrength * 0.26).toFixed(3)})`);
-    vig.addColorStop(0.68, `rgba(1, 4, 16, ${(vigStrength * 0.68).toFixed(3)})`);
-    vig.addColorStop(1, `rgba(0, 1, 7, ${vigStrength.toFixed(3)})`);
-    c.fillStyle = vig;
-    c.fillRect(-20, -20, w + 40, h + 40);
-
-    // Subtle inner spotlight rim around the hook so it pops vividly out of the vignette
     const spotRgb = da.lastPts === 0 && da.activePlunge
       ? '244, 63, 94'
       : da.lastPts === 100
@@ -2762,14 +2768,29 @@ function drawOcean(ts) {
           : da.lastPts >= 60
             ? '45, 212, 191'
             : '56, 189, 248';
-    const spotHalo = c.createRadialGradient(hookX, hookY, 8, hookX, hookY, innerR * 1.9);
-    spotHalo.addColorStop(0, `rgba(${spotRgb}, ${(0.16 + boostAmt * 0.16).toFixed(3)})`);
-    spotHalo.addColorStop(0.55, `rgba(${spotRgb}, ${(0.05 + boostAmt * 0.06).toFixed(3)})`);
-    spotHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    c.fillStyle = spotHalo;
-    c.beginPath();
-    c.arc(hookX, hookY, innerR * 1.9, 0, Math.PI * 2);
-    c.fill();
+
+    if (vigStrength > 0.01) {
+      const innerR = Math.max(30, 74 - exagFactor * 38 - depthRatio * 14);
+      const outerR = Math.max(220, maxDim * (0.72 - exagFactor * 0.34));
+      const vig = c.createRadialGradient(hookX, hookY, innerR, hookX, hookY, outerR);
+      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      vig.addColorStop(0.38, `rgba(2, 8, 24, ${(vigStrength * (0.28 + exagFactor * 0.12)).toFixed(3)})`);
+      vig.addColorStop(0.72, `rgba(1, 4, 16, ${(vigStrength * (0.64 + exagFactor * 0.1)).toFixed(3)})`);
+      vig.addColorStop(1, `rgba(0, 1, 7, ${vigStrength.toFixed(3)})`);
+      c.fillStyle = vig;
+      c.fillRect(-20, -20, w + 40, h + 40);
+
+      if (exagFactor > 0.02) {
+        const spotHalo = c.createRadialGradient(hookX, hookY, 8, hookX, hookY, innerR * 1.9);
+        spotHalo.addColorStop(0, `rgba(${spotRgb}, ${(exagFactor * 0.28).toFixed(3)})`);
+        spotHalo.addColorStop(0.55, `rgba(${spotRgb}, ${(exagFactor * 0.09).toFixed(3)})`);
+        spotHalo.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        c.fillStyle = spotHalo;
+        c.beginPath();
+        c.arc(hookX, hookY, innerR * 1.9, 0, Math.PI * 2);
+        c.fill();
+      }
+    }
 
     // 500m Sonar Milestone Rings radiating from the hook
     if (da.milestoneRings && da.milestoneRings.length > 0 && !state.settings.reducedMotion) {
@@ -2799,18 +2820,18 @@ function drawOcean(ts) {
       c.restore();
     }
 
-    // Rising bubble wake behind hook (amplified during plunge)
+    // Rising bubble wake behind hook (amplified only on higher-rarity plunges)
     if (!state.settings.reducedMotion && hookY > waterlineY) {
-      da.hookWakeOffset = (da.hookWakeOffset || 0) + dt * (isPlunging ? 0.28 + boostAmt * 0.14 : 0.05);
+      da.hookWakeOffset = (da.hookWakeOffset || 0) + dt * (isExaggeratedPlunge ? 0.28 + boostAmt * 0.14 : isPlunging ? 0.14 : 0.05);
       c.save();
-      const wakeCount = isPlunging ? 32 : 8;
-      const wakeSpan = isPlunging ? 185 : 115;
+      const wakeCount = isExaggeratedPlunge ? 32 : isPlunging ? 16 : 8;
+      const wakeSpan = isExaggeratedPlunge ? 185 : 115;
       for (let i = 0; i < wakeCount; i++) {
         const phase = ((da.hookWakeOffset + i * (wakeSpan / wakeCount)) % wakeSpan);
-        const bx = hookX + Math.sin(animTs * 0.009 + i * 1.6) * (isPlunging ? 30 : 11);
+        const bx = hookX + Math.sin(animTs * 0.009 + i * 1.6) * (isExaggeratedPlunge ? 30 : isPlunging ? 18 : 11);
         const by = hookY - 14 - phase;
         if (by < waterlineY) continue;
-        const br = Math.max(1.2, (isPlunging ? 5.6 : 4.8) - phase * 0.025);
+        const br = Math.max(1.2, (isExaggeratedPlunge ? 5.6 : 4.8) - phase * 0.025);
         const a = Math.min(phase / 18, 1) * (1 - phase / wakeSpan);
         c.beginPath();
         c.arc(bx, by, br, 0, Math.PI * 2);
@@ -2823,15 +2844,15 @@ function drawOcean(ts) {
       c.restore();
     }
 
-    // Taut Fishing Line (with tension glow & vibration when plunging)
+    // Taut Fishing Line (with tension glow & vibration on higher-rarity plunges)
     c.save();
-    c.strokeStyle = isPlunging
+    c.strokeStyle = isExaggeratedPlunge
       ? `rgba(${spotRgb}, 0.9)`
       : (depthRatio > 0.5 ? 'rgba(186, 230, 253, 0.72)' : 'rgba(241, 245, 249, 0.86)');
-    c.lineWidth = isPlunging ? 2.1 : 1.6;
+    c.lineWidth = isExaggeratedPlunge ? 2.1 : 1.6;
     c.beginPath();
     c.moveTo(rodTipX, rodTipY);
-    const midX = (rodTipX + hookX) * 0.5 + (isPlunging ? Math.sin(animTs * 0.05) * 2.2 : Math.sin(animTs * 0.003) * 3.5);
+    const midX = (rodTipX + hookX) * 0.5 + (isExaggeratedPlunge ? Math.sin(animTs * 0.05) * 2.2 : isPlunging ? 0 : Math.sin(animTs * 0.003) * 3.5);
     const midY = (rodTipY + hookY) * 0.5;
     c.quadraticCurveTo(midX, midY, hookX, hookY - 15);
     c.stroke();
@@ -2866,11 +2887,13 @@ function drawOcean(ts) {
     // Hook + Lure + Caught Fish
     c.save();
     c.translate(hookX, hookY);
-    const sway = isPlunging
+    const sway = isExaggeratedPlunge
       ? Math.sin(animTs * 0.032) * 0.08
-      : da.failRecoil
-        ? da.failRecoil * 0.45
-        : Math.sin(animTs * 0.0032) * 0.1;
+      : isPlunging
+        ? Math.sin(animTs * 0.02) * 0.05
+        : da.failRecoil
+          ? da.failRecoil * 0.45
+          : Math.sin(animTs * 0.0032) * 0.1;
     c.rotate(sway);
     if (!state.settings.reducedMotion && boostAmt > 0.05 && !isShowingCatchAtBoat) {
       const stretch = Math.min(0.22, boostAmt * 0.16);
@@ -2886,7 +2909,7 @@ function drawOcean(ts) {
           : da.lastPts >= 85
             ? 'rgba(251, 146, 60, 0.68)'
             : 'rgba(56, 189, 248, 0.56)';
-    const auraRadius = isPlunging ? 74 : isShowingCatchAtBoat ? 56 : 42;
+    const auraRadius = isExaggeratedPlunge ? 74 : isShowingCatchAtBoat ? 56 : isPlunging ? 48 : 38;
     const aura = c.createRadialGradient(0, 0, 4, 0, 0, auraRadius);
     aura.addColorStop(0, auraColor);
     aura.addColorStop(1, 'rgba(0,0,0,0)');
