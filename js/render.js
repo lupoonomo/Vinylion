@@ -127,7 +127,7 @@ function renderDepthGauge(totalPts, currentStep, totalSteps) {
         </div>
       </div>
       <div class="relative h-1.5 sm:h-2 rounded-full bg-slate-950/80 border border-slate-700/60 overflow-hidden">
-        <div class="h-full rounded-full transition-all duration-700 ease-out bg-gradient-to-r from-sky-400 via-teal-400 via-amber-400 to-fuchsia-500" style="width:${Math.max(4, pct)}%"></div>
+        <div class="h-full rounded-full transition-all duration-700 ease-out bg-gradient-to-r ${world ? 'from-sky-400 via-teal-400 to-amber-400' : 'from-sky-400 via-teal-400 via-amber-400 to-fuchsia-500'}" style="width:${Math.max(4, pct)}%"></div>
       </div>
       <div class="flex items-center gap-1 sm:gap-1.5">
         ${Array.from({ length: totalSteps }, (_, i) => {
@@ -299,7 +299,7 @@ function renderUnlimitedView() {
     <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
     <div class="max-w-2xl w-full min-w-0 mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center pop-in mb-4 sm:mb-8">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30 flex items-center justify-center mb-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br ${world ? 'from-sky-500/30 to-amber-500/30 border border-amber-400/30' : 'from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30'} flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
       </div>
       <h1 class="text-2xl sm:text-3xl font-extrabold text-white">${world ? 'Unlimited World Flight' : 'Unlimited Crate Dive'}</h1>
@@ -488,7 +488,7 @@ function renderPlaying() {
 
         ${showTimer ? `
           <div class="h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden mb-5">
-            <div id="timerBar" class="h-full rounded-full bg-gradient-to-r from-sky-400 to-fuchsia-400 transition-all duration-1000 linear" style="width:${(state.timeLeft / 25) * 100}%"></div>
+            <div id="timerBar" class="h-full rounded-full bg-gradient-to-r ${world ? 'from-sky-400 via-teal-400 to-amber-400' : 'from-sky-400 to-fuchsia-400'} transition-all duration-1000 linear" style="width:${(state.timeLeft / 25) * 100}%"></div>
           </div>
         ` : ''}
 
@@ -712,7 +712,7 @@ function renderRoundReveal() {
         </div>
 
         ${last.pts < 100 && gems.length ? `
-          <div class="mt-4 inline-block px-3.5 py-2 rounded-xl bg-fuchsia-500/10 border border-fuchsia-400/25 text-xs text-fuchsia-200">
+          <div class="mt-4 inline-block px-3.5 py-2 rounded-xl ${world ? 'bg-amber-500/10 border border-amber-400/25 text-amber-200' : 'bg-fuchsia-500/10 border border-fuchsia-400/25 text-fuchsia-200'} text-xs">
             <span class="inline-flex items-center gap-1.5 align-middle">${getTierIcon(100, 'w-4 h-4')}<span>${world ? 'Valedictorian hint:' : 'One in a Vinylion hint:'}</span></span> <strong>${gems[0]}</strong>
           </div>
         ` : ''}
@@ -845,6 +845,7 @@ function renderRecap() {
 }
 
 function renderAnswerExplorer(promptObj, userCanonical, oppCanonical = null) {
+  const world = isWorldTheme();
   const tierOrder = [100, 85, 60, 30, 15, 10];
   const tiers = getActiveTiers();
   return `
@@ -874,7 +875,7 @@ function renderAnswerExplorer(promptObj, userCanonical, oppCanonical = null) {
                   cls = `${t.css} ring-2 ring-white/70 font-bold`;
                   tag = oppCanonical !== null ? ' ★ You' : ' ★';
                 } else if (isOpp) {
-                  cls = `${t.css} ring-2 ring-fuchsia-400/80 font-bold`;
+                  cls = `${t.css} ring-2 ${world ? 'ring-amber-400/80' : 'ring-fuchsia-400/80'} font-bold`;
                   tag = ' ◆ Opp';
                 }
                 return `
@@ -909,7 +910,7 @@ function renderMultiplayerView() {
         <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/30">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-300 font-mono-num text-[11px] font-bold uppercase tracking-wider">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full ${world ? 'bg-amber-500/15 border border-amber-400/35 text-amber-300' : 'bg-fuchsia-500/15 border border-fuchsia-400/35 text-fuchsia-300'} font-mono-num text-[11px] font-bold uppercase tracking-wider">
                 ${world ? 'Atlassion · 1v1 Versus' : 'Vinylion · 1v1 Versus'}
               </span>
               <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white mt-2">${world ? 'Multiplayer Flight Lobby' : 'Multiplayer Dive Lobby'}</h1>
@@ -957,9 +958,9 @@ function renderMultiplayerView() {
             </div>
 
             <!-- Join Lobby -->
-            <form id="mpJoinForm" class="rounded-2xl bg-slate-900/75 border border-fuchsia-400/25 p-4 flex flex-col justify-between gap-3">
+            <form id="mpJoinForm" class="rounded-2xl bg-slate-900/75 border ${world ? 'border-amber-400/25' : 'border-fuchsia-400/25'} p-4 flex flex-col justify-between gap-3">
               <div class="space-y-2.5">
-                <div class="text-xs font-bold uppercase tracking-wider text-fuchsia-300">Enter Friend's Room</div>
+                <div class="text-xs font-bold uppercase tracking-wider ${world ? 'text-amber-300' : 'text-fuchsia-300'}">Enter Friend's Room</div>
                 <h2 class="text-lg font-extrabold text-white">Join with 4-Digit Code</h2>
                 <div>
                   <label for="mpCodeInput" class="block text-[11px] text-slate-400 font-semibold mb-1">4-Digit Lobby Code</label>
@@ -970,12 +971,12 @@ function renderMultiplayerView() {
                     pattern="[0-9]*"
                     maxlength="4"
                     placeholder="0000"
-                    class="sonar-input w-full px-4 py-2 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-fuchsia-400 focus:outline-none text-center font-mono-num text-xl font-extrabold tracking-[0.35em] text-white placeholder-slate-600"
+                    class="sonar-input w-full px-4 py-2 rounded-xl bg-slate-950/90 border border-slate-700 ${world ? 'focus:border-amber-400' : 'focus:border-fuchsia-400'} focus:outline-none text-center font-mono-num text-xl font-extrabold tracking-[0.35em] text-white placeholder-slate-600"
                     autocomplete="off"
                   />
                 </div>
               </div>
-              <button id="mpJoinBtn" type="submit" ${state.mp.loading ? 'disabled' : ''} class="w-full py-3 rounded-xl font-display font-extrabold text-sm bg-gradient-to-r from-fuchsia-500 to-indigo-500 text-white hover:brightness-110 transition-all disabled:opacity-60">
+              <button id="mpJoinBtn" type="submit" ${state.mp.loading ? 'disabled' : ''} class="w-full py-3 rounded-xl font-display font-extrabold text-sm ${world ? 'bg-gradient-to-r from-amber-500 to-orange-500 shadow-lg shadow-amber-500/25' : 'bg-gradient-to-r from-fuchsia-500 to-indigo-500'} text-white hover:brightness-110 transition-all disabled:opacity-60">
                 ${state.mp.loading ? 'Joining...' : 'Join Lobby'}
               </button>
             </form>
@@ -1031,7 +1032,7 @@ function renderMultiplayerView() {
             <div class="text-xs text-emerald-300 font-semibold mt-1">● Ready</div>
           </div>
           <div class="rounded-2xl bg-slate-900/80 border ${opp ? 'border-emerald-400/40' : 'border-slate-700/70 border-dashed'} p-3.5">
-            <div class="text-[10px] uppercase tracking-wider font-bold ${opp ? 'text-fuchsia-300' : 'text-slate-500'}">${isHost ? 'Player 2 (Opponent)' : 'Player 1 (Host)'}</div>
+            <div class="text-[10px] uppercase tracking-wider font-bold ${opp ? (world ? 'text-amber-300' : 'text-fuchsia-300') : 'text-slate-500'}">${isHost ? 'Player 2 (Opponent)' : 'Player 1 (Host)'}</div>
             ${opp ? `
               <div class="text-base font-extrabold text-white mt-1 truncate">${escapeHtml(opp.name)}</div>
               <div class="text-xs ${opp.connected ? 'text-emerald-300' : 'text-amber-300'} font-semibold mt-1">
@@ -1135,8 +1136,8 @@ function renderMultiplayerRecap() {
   const outcomeTone = diff > 0
     ? 'from-emerald-400 via-sky-300 to-amber-300'
     : diff < 0
-      ? 'from-rose-300 via-fuchsia-300 to-indigo-300'
-      : 'from-sky-300 via-teal-200 to-indigo-300';
+      ? (world ? 'from-rose-300 via-amber-300 to-orange-300' : 'from-rose-300 via-fuchsia-300 to-indigo-300')
+      : (world ? 'from-sky-300 via-teal-200 to-amber-300' : 'from-sky-300 via-teal-200 to-indigo-300');
   const marginText = diff === 0
     ? `Tied at ${you.score} pts (${you.meters.toLocaleString()}m)`
     : `${diff > 0 ? '+' : ''}${diff} pts · ${you.meters >= opponent.meters ? '+' : ''}${(you.meters - opponent.meters).toLocaleString()}m difference`;
@@ -1154,9 +1155,9 @@ function renderMultiplayerRecap() {
     const strip = p.results.map(r => `<span class="w-7 h-7 rounded-lg border flex items-center justify-center ${tiers[r?.pts || 0].css}">${getTierIcon(r?.pts || 0, 'w-3.5 h-3.5')}</span>`).join('');
     const isWinner = (isYou && diff > 0) || (!isYou && diff < 0);
     return `
-      <div class="rounded-2xl p-4 bg-slate-900/80 border ${isWinner ? 'border-amber-400/60 ring-1 ring-amber-400/30' : isYou ? 'border-sky-400/35' : 'border-fuchsia-400/30'} text-left space-y-2.5 min-w-0">
+      <div class="rounded-2xl p-4 bg-slate-900/80 border ${isWinner ? 'border-amber-400/60 ring-1 ring-amber-400/30' : isYou ? 'border-sky-400/35' : (world ? 'border-amber-400/30' : 'border-fuchsia-400/30')} text-left space-y-2.5 min-w-0">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-mono-num font-bold uppercase tracking-wider ${isYou ? 'text-sky-300' : 'text-fuchsia-300'}">${isYou ? 'You' : 'Opponent'}</span>
+          <span class="text-[11px] font-mono-num font-bold uppercase tracking-wider ${isYou ? 'text-sky-300' : (world ? 'text-amber-300' : 'text-fuchsia-300')}">${isYou ? 'You' : 'Opponent'}</span>
           ${isWinner ? '<span class="text-[10px] font-mono-num font-extrabold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/40">WINNER</span>' : ''}
         </div>
         <div class="font-display text-lg font-extrabold text-white truncate">${escapeHtml(p.name)}</div>
@@ -1248,7 +1249,7 @@ function renderMultiplayerRecap() {
                     </div>
                     <div class="rounded-xl px-3 py-2 bg-slate-950/75 border ${or.pts > yr.pts ? 'border-emerald-400/45' : 'border-slate-800'} flex items-center justify-between gap-2 min-w-0">
                       <div class="min-w-0 flex-1">
-                        <div class="text-[10px] uppercase tracking-wider text-fuchsia-300 font-bold truncate">${escapeHtml(opponent.name)}</div>
+                        <div class="text-[10px] uppercase tracking-wider ${world ? 'text-amber-300' : 'text-fuchsia-300'} font-bold truncate">${escapeHtml(opponent.name)}</div>
                         <div class="text-sm font-bold text-white truncate">${or.matched ? escapeHtml(or.canonical) : (or.userInput ? `Miss ("${escapeHtml(or.userInput)}")` : 'Skipped / Timeout')}</div>
                       </div>
                       <span class="px-2 py-0.5 rounded-lg text-xs font-bold border inline-flex items-center gap-1 shrink-0 ${oTier.css}">${getTierIcon(or.pts, 'w-3.5 h-3.5')} ${or.pts}</span>
@@ -1628,7 +1629,7 @@ function openStatsModal() {
         <div class="text-[10px] uppercase text-slate-400 mt-0.5">Streak</div>
       </div>
       <div class="rounded-xl bg-slate-900/70 p-3 border border-slate-800">
-        <div class="font-mono-num text-xl font-bold text-fuchsia-300">${getBestMeters(themeStats).toLocaleString()}m</div>
+        <div class="font-mono-num text-xl font-bold ${world ? 'text-amber-300' : 'text-fuchsia-300'}">${getBestMeters(themeStats).toLocaleString()}m</div>
         <div class="text-[10px] uppercase text-slate-400 mt-0.5">${world ? 'Farthest' : 'Best Depth'}</div>
       </div>
       <div class="rounded-xl bg-slate-900/70 p-3 border border-slate-800">
