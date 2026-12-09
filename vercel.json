@@ -4,7 +4,7 @@
   "outputDirectory": "public",
   "functions": {
     "api/mp/[action].js": {
-      "includeFiles": "js/{data,matcher}.js"
+      "includeFiles": "js/{data,gk_data,matcher}.js"
     },
     "api/user/[action].js": {
       "includeFiles": "js/username-filter.js"

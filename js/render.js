@@ -562,7 +562,7 @@ function renderPlaying() {
                 autocomplete="off"
                 spellcheck="false"
               />
-              <button type="submit" class="px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 hover:brightness-110 active:scale-[0.99] transition-all shrink-0">
+              <button id="submitGuessBtn" type="submit" class="px-6 py-3.5 rounded-2xl font-bold text-sm sm:text-base bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 hover:brightness-110 active:scale-[0.99] transition-all shrink-0">
                 Lock In
               </button>
             </div>
@@ -1194,7 +1194,7 @@ function renderMultiplayerRecap() {
       <div class="h-24 sm:h-44 flex items-start justify-center pt-1 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
           <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>
-          <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `CAUGHT: ${dive.caughtFish.rarity.toUpperCase()}!` : '1V1 COMPLETE'}</span>
+          <span id="liveZoneBadge" class="font-mono-num text-[11px] font-bold tracking-wider uppercase text-amber-200">${dive.caughtFish ? `${world ? 'SOUVENIR' : 'CAUGHT'}: ${dive.caughtFish.rarity.toUpperCase()}!` : '1V1 COMPLETE'}</span>
         </div>
       </div>
 
@@ -1235,8 +1235,8 @@ function renderMultiplayerRecap() {
           ${dive.prompts.map((promptObj, idx) => {
             const yr = you.results[idx] || { pts: 0, matched: false };
             const or = opponent.results[idx] || { pts: 0, matched: false };
-            const yTier = TIERS[yr.pts || 0];
-            const oTier = TIERS[or.pts || 0];
+            const yTier = tiers[yr.pts || 0];
+            const oTier = tiers[or.pts || 0];
             const isExpanded = state.expandedPromptIdx === idx;
             return `
               <div class="rounded-2xl bg-slate-900/65 border border-slate-800 overflow-hidden min-w-0">

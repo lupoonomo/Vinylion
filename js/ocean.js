@@ -1230,7 +1230,7 @@ function drawAnglerHead(c) {
   c.fill();
 }
 
-function drawGiftBox(c, x, y, w, h, boxColor, ribbonColor) {
+function drawBoatGiftBox(c, x, y, w, h, boxColor, ribbonColor) {
   c.fillStyle = boxColor;
   c.beginPath();
   c.roundRect(x, y, w, h, 1.5);
@@ -1269,13 +1269,13 @@ function drawCandyCaneRod(c, pathFn) {
 
 function drawBoatChristmasDecor(c, ts, isIdleOnBoat) {
   // Stacked Christmas gifts at the stern
-  drawGiftBox(c, -30, -12, 9.5, 8, '#dc2626', '#fbbf24');
-  drawGiftBox(c, -21, -10.5, 8, 6.5, '#16a34a', '#f8fafc');
-  drawGiftBox(c, -27.5, -18, 7, 6, '#0284c7', '#fbbf24');
+  drawBoatGiftBox(c, -30, -12, 9.5, 8, '#dc2626', '#fbbf24');
+  drawBoatGiftBox(c, -21, -10.5, 8, 6.5, '#16a34a', '#f8fafc');
+  drawBoatGiftBox(c, -27.5, -18, 7, 6, '#0284c7', '#fbbf24');
 
   // Small gift near the bow when actively fishing (radio sits there when idle)
   if (!isIdleOnBoat) {
-    drawGiftBox(c, 21, -11, 8.5, 7, '#dc2626', '#f8fafc');
+    drawBoatGiftBox(c, 21, -11, 8.5, 7, '#dc2626', '#f8fafc');
     // Mini festive pine tree on the bow
     c.fillStyle = '#15803d';
     c.beginPath();

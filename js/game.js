@@ -376,7 +376,7 @@ function finalizeRoundResult(matched, cleanedRaw, timedOut = false) {
     state.mp.submittingRound = dive.index;
     const inputEl = document.getElementById('guessInput');
     const submitBtn = document.getElementById('submitGuessBtn');
-    const skipBtn = document.getElementById('skipRoundBtn');
+    const skipBtn = document.getElementById('skipPromptBtn');
     if (inputEl) inputEl.disabled = true;
     if (submitBtn) {
       submitBtn.disabled = true;
@@ -859,6 +859,7 @@ function finishMultiplayerDive(room) {
     title: world ? '1v1 Atlasion Battle' : '1v1 Vinylion Battle',
     subtitle: `${room.packTitle || 'Unlimited Mix'} · Room ${room.code}`,
     mode: 'multiplayer',
+    mpTheme,
     prompts,
     index: prompts.length,
     results: you.results || [],
@@ -883,6 +884,9 @@ function syncMultiplayerRoom(room) {
     state.settings.theme = room.theme;
     state.packFilter = 'All';
     savePersisted({ immediate: true });
+  }
+  if (room.packId) {
+    state.mp.selectedPackId = room.packId;
   }
   const prevRoom = state.mp.room;
   const prevSig = getMultiplayerRoomSignature(prevRoom);
@@ -1139,15 +1143,18 @@ async function tryRejoinMultiplayerSession() {
 function buildMultiplayerShareText(dive) {
   const mp = dive?.mpResult;
   if (!mp) return '';
+  const mpTheme = dive?.mpTheme || state.settings.theme;
+  const world = isWorldTheme(mpTheme);
+  const tiers = getActiveTiers(mpTheme);
   const { you, opponent } = mp;
-  const iconStrip = res => res.map(r => TIERS[r?.pts || 0].emoji).join('');
+  const iconStrip = res => res.map(r => tiers[r?.pts || 0].emoji).join('');
   const headline = you.score > opponent.score
     ? `🏆 ${you.name} beat ${opponent.name}`
     : you.score < opponent.score
       ? `🥈 ${opponent.name} beat ${you.name}`
       : `🤝 ${you.name} tied ${opponent.name}`;
   return [
-    `🎣 VINYLION 1v1 — ${dive.subtitle}`,
+    `${world ? '✈️ ATLASION' : '🎣 VINYLION'} 1v1 — ${dive.subtitle}`,
     headline,
     `${you.name}: ${you.score}/700 pts (${you.meters.toLocaleString()}m) ${iconStrip(you.results)}`,
     `${opponent.name}: ${opponent.score}/700 pts (${opponent.meters.toLocaleString()}m) ${iconStrip(opponent.results)}`

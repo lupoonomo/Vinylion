@@ -186,6 +186,7 @@ const server = http.createServer((req, res) => {
   const hasDotSegment = normalizedRel.split('/').some(seg => seg.startsWith('.'));
   const isAllowedPublicAsset = normalizedRel === '/index.html' ||
     normalizedRel === '/favicon.ico' ||
+    normalizedRel.startsWith('/assets/') ||
     normalizedRel.startsWith('/css/') ||
     normalizedRel.startsWith('/js/');
   if (hasDotSegment || !isAllowedPublicAsset) {
