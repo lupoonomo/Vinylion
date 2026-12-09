@@ -74,10 +74,6 @@
 
         <!-- Utility Buttons -->
         <div class="flex items-center gap-0.5 sm:gap-1.5 xl:justify-self-end">
-          <button id="userProfileBtn" type="button" title="Your Username" class="hidden max-w-[104px] sm:max-w-[150px] items-center gap-1.5 px-2.5 py-1.5 mr-0.5 rounded-xl bg-slate-900/80 hover:bg-slate-800 border border-sky-400/30 text-xs font-bold text-sky-200 transition-colors shrink-0">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
-            <span id="userProfileName" class="truncate"></span>
-          </button>
           <button id="soundToggleBtn" type="button" title="Toggle Sound" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Toggle Sound">
             <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
             <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>
@@ -90,6 +86,20 @@
           </button>
           <button id="settingsBtn" type="button" title="Settings" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Settings">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          </button>
+          <button id="signInBtn" type="button" title="Sign in with Google to save progress" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 ml-1 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-sm shadow-sky-500/20 transition-all active:scale-95 shrink-0">
+            <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24z"/>
+              <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14z"/>
+              <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96z"/>
+            </svg>
+            <span>Sign in</span>
+          </button>
+          <button id="userProfileBtn" type="button" title="Your Account" class="hidden max-w-[116px] sm:max-w-[175px] items-center gap-1.5 px-2.5 py-1.5 ml-1 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-sky-400/35 text-xs font-bold text-sky-100 transition-colors shrink-0">
+            <img id="userProfileAvatar" class="hidden w-4 h-4 rounded-full object-cover shrink-0 ring-1 ring-sky-300/40" alt="" referrerpolicy="no-referrer" />
+            <span id="userProfileDot" class="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0"></span>
+            <span id="userProfileName" class="truncate"></span>
           </button>
         </div>
       </div>
@@ -147,17 +157,18 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
   <script src="js/data.js?v=20261206d"></script>
   <script src="js/gk_data.js?v=20261207a"></script>
   <script src="js/audio.js?v=20261207d"></script>
   <script src="js/matcher.js?v=20261205"></script>
-  <script src="js/state.js?v=20261207d"></script>
+  <script src="js/state.js?v=20261209a"></script>
   <script src="js/username-filter.js?v=20261207"></script>
-  <script src="js/user.js?v=20261207c"></script>
+  <script src="js/user.js?v=20261209a"></script>
   <script src="js/ocean.js?v=20261207d"></script>
   <script src="js/world.js?v=20261205"></script>
-  <script src="js/game.js?v=20261207a"></script>
-  <script src="js/render.js?v=20261207b"></script>
-  <script src="js/main.js?v=20261207"></script>
+  <script src="js/game.js?v=20261209a"></script>
+  <script src="js/render.js?v=20261209a"></script>
+  <script src="js/main.js?v=20261209a"></script>
 </body>
 </html>

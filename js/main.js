@@ -21,12 +21,23 @@ document.getElementById('soundToggleBtn').addEventListener('click', () => {
   showToast(state.settings.sound ? 'Sound On' : 'Sound Muted', 'info');
 });
 
+document.getElementById('signInBtn')?.addEventListener('click', () => {
+  if (typeof openSignInModal === 'function') {
+    openSignInModal();
+  }
+});
+
 document.getElementById('userProfileBtn')?.addEventListener('click', () => {
-  if (typeof openUsernameModal === 'function') {
-    openUsernameModal({
-      required: !state.user?.username,
-      mode: state.user?.token ? 'rename' : 'create'
-    });
+  if (!state.user?.authUserId) {
+    if (typeof openSignInModal === 'function') openSignInModal();
+    return;
+  }
+  if (!state.user?.username && typeof openUsernameModal === 'function') {
+    openUsernameModal({ required: false, mode: 'create' });
+    return;
+  }
+  if (typeof openAccountModal === 'function') {
+    openAccountModal();
   }
 });
 document.getElementById('statsBtn').addEventListener('click', openStatsModal);
@@ -82,7 +93,7 @@ window.onload = () => {
   if (typeof tryRejoinMultiplayerSession === 'function') {
     tryRejoinMultiplayerSession();
   }
-  if (typeof ensureUserOnboarded === 'function') {
-    ensureUserOnboarded();
+  if (typeof initUserAuth === 'function') {
+    initUserAuth();
   }
 };

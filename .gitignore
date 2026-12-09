@@ -5,3 +5,6 @@ node_modules/
 .vercel
 .DS_Store
 Thumbs.db
+
+google client id/
+client_secret_*.json

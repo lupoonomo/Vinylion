@@ -3,6 +3,19 @@
 // =========================================================================
 const STORAGE_KEY = 'vinylion_state_v1';
 
+function createDefaultSettings() {
+  return {
+    sound: true,
+    idleMusic: true,
+    idleMusicVolume: 0.75,
+    idleMusicTrack: 'jingle_bells',
+    idleMusicAutoCycle: true,
+    timed: true,
+    reducedMotion: false,
+    theme: 'music'
+  };
+}
+
 function createEmptyStats() {
   return {
     divesCompleted: 0,
@@ -16,6 +29,23 @@ function createEmptyStats() {
   };
 }
 
+function normalizeStats(raw) {
+  const base = createEmptyStats();
+  if (!raw || typeof raw !== 'object') return base;
+  return {
+    divesCompleted: Number(raw.divesCompleted) || 0,
+    streak: Number(raw.streak) || 0,
+    lastDailyDateKey: raw.lastDailyDateKey || null,
+    bestScore: Number(raw.bestScore) || 0,
+    bestMeters: Number(raw.bestMeters) || 0,
+    totalPoints: Number(raw.totalPoints) || 0,
+    tierCounts: Object.assign(base.tierCounts, raw.tierCounts && typeof raw.tierCounts === 'object' ? raw.tierCounts : {}),
+    caughtSpecies: (raw.caughtSpecies && typeof raw.caughtSpecies === 'object' && !Array.isArray(raw.caughtSpecies))
+      ? { ...raw.caughtSpecies }
+      : {}
+  };
+}
+
 function loadPersisted() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -24,9 +54,193 @@ function loadPersisted() {
   return null;
 }
 
-function savePersisted() {
+function getProgressSnapshot() {
+  return {
+    settings: { ...createDefaultSettings(), ...state.settings },
+    stats: normalizeStats(state.stats),
+    completedDives: state.completedDives && typeof state.completedDives === 'object' ? { ...state.completedDives } : {},
+    unlimitedDeck: Array.isArray(state.unlimitedDeck) ? [...state.unlimitedDeck] : [],
+    lastPlayedIds: Array.isArray(state.lastPlayedIds) ? [...state.lastPlayedIds] : [],
+    gkStats: normalizeStats(state.gkStats),
+    gkCompletedDives: state.gkCompletedDives && typeof state.gkCompletedDives === 'object' ? { ...state.gkCompletedDives } : {},
+    gkUnlimitedDeck: Array.isArray(state.gkUnlimitedDeck) ? [...state.gkUnlimitedDeck] : [],
+    gkLastPlayedIds: Array.isArray(state.gkLastPlayedIds) ? [...state.gkLastPlayedIds] : [],
+    mpName: typeof state.mp?.playerName === 'string' ? state.mp.playerName : '',
+    updatedAt: state.progressUpdatedAt || Date.now()
+  };
+}
+
+function applyProgressSnapshot(snapshot) {
+  if (!snapshot || typeof snapshot !== 'object') return;
+  state.settings = Object.assign(createDefaultSettings(), snapshot.settings || {});
+  state.stats = normalizeStats(snapshot.stats);
+  state.completedDives = (snapshot.completedDives && typeof snapshot.completedDives === 'object' && !Array.isArray(snapshot.completedDives))
+    ? { ...snapshot.completedDives }
+    : {};
+  state.unlimitedDeck = Array.isArray(snapshot.unlimitedDeck) ? [...snapshot.unlimitedDeck] : [];
+  state.lastPlayedIds = Array.isArray(snapshot.lastPlayedIds) ? [...snapshot.lastPlayedIds] : [];
+  state.gkStats = normalizeStats(snapshot.gkStats);
+  state.gkCompletedDives = (snapshot.gkCompletedDives && typeof snapshot.gkCompletedDives === 'object' && !Array.isArray(snapshot.gkCompletedDives))
+    ? { ...snapshot.gkCompletedDives }
+    : {};
+  state.gkUnlimitedDeck = Array.isArray(snapshot.gkUnlimitedDeck) ? [...snapshot.gkUnlimitedDeck] : [];
+  state.gkLastPlayedIds = Array.isArray(snapshot.gkLastPlayedIds) ? [...snapshot.gkLastPlayedIds] : [];
+  if (typeof snapshot.mpName === 'string' && snapshot.mpName) {
+    state.mp.playerName = snapshot.mpName;
+  } else if (state.user?.username && !state.mp.playerName) {
+    state.mp.playerName = state.user.username;
+  }
+  state.progressUpdatedAt = Number(snapshot.updatedAt) || Date.now();
+}
+
+function hasAnyProgressInSnapshot(p) {
+  if (!p || typeof p !== 'object') return false;
+  return (
+    (Number(p.stats?.divesCompleted) || 0) > 0 ||
+    (Number(p.gkStats?.divesCompleted) || 0) > 0 ||
+    Object.keys(p.completedDives || {}).length > 0 ||
+    Object.keys(p.gkCompletedDives || {}).length > 0
+  );
+}
+
+function mergeThemeStatsPair(cloudStatsRaw, localStatsRaw) {
+  const c = normalizeStats(cloudStatsRaw);
+  const l = normalizeStats(localStatsRaw);
+  const tierCounts = { 100: 0, 85: 0, 60: 0, 30: 0, 15: 0, 10: 0, 0: 0 };
+  for (const k of Object.keys(tierCounts)) {
+    tierCounts[k] = (Number(c.tierCounts[k]) || 0) + (Number(l.tierCounts[k]) || 0);
+  }
+  const caughtSpecies = { ...c.caughtSpecies };
+  for (const [spId, cnt] of Object.entries(l.caughtSpecies)) {
+    caughtSpecies[spId] = (Number(caughtSpecies[spId]) || 0) + (Number(cnt) || 0);
+  }
+  let lastDailyDateKey = c.lastDailyDateKey || l.lastDailyDateKey || null;
+  let streak = c.streak || 0;
+  if (l.lastDailyDateKey && (!c.lastDailyDateKey || l.lastDailyDateKey > c.lastDailyDateKey)) {
+    lastDailyDateKey = l.lastDailyDateKey;
+    streak = Math.max(c.streak || 0, l.streak || 0);
+  } else if (l.lastDailyDateKey && l.lastDailyDateKey === c.lastDailyDateKey) {
+    streak = Math.max(c.streak || 0, l.streak || 0);
+  }
+  return {
+    divesCompleted: c.divesCompleted + l.divesCompleted,
+    streak,
+    lastDailyDateKey,
+    bestScore: Math.max(c.bestScore, l.bestScore),
+    bestMeters: Math.max(c.bestMeters, l.bestMeters),
+    totalPoints: c.totalPoints + l.totalPoints,
+    tierCounts,
+    caughtSpecies
+  };
+}
+
+function mergeProgressSnapshots(cloud, local, localOwnerId, currentAuthUserId) {
+  const hasCloud = Boolean(cloud && typeof cloud === 'object' && Object.keys(cloud).length > 0);
+  const localHasProgress = hasAnyProgressInSnapshot(local);
+
+  // Different Google account previously cached in this browser: never leak its progress into the new account
+  if (localOwnerId && localOwnerId !== currentAuthUserId) {
+    if (hasCloud) {
+      return { merged: cloud, shouldUpload: false };
+    }
+    return {
+      merged: {
+        settings: local.settings || createDefaultSettings(),
+        stats: createEmptyStats(),
+        completedDives: {},
+        unlimitedDeck: [],
+        lastPlayedIds: [],
+        gkStats: createEmptyStats(),
+        gkCompletedDives: {},
+        gkUnlimitedDeck: [],
+        gkLastPlayedIds: [],
+        mpName: '',
+        updatedAt: Date.now()
+      },
+      shouldUpload: false
+    };
+  }
+
+  // First cloud save for this Google account: upload local progress if any exists
+  if (!hasCloud) {
+    return { merged: local, shouldUpload: localHasProgress };
+  }
+
+  // Same Google user cached locally: resolve by timestamp + union of completed dives
+  if (localOwnerId === currentAuthUserId) {
+    const localTs = Number(local.updatedAt) || 0;
+    const cloudTs = Number(cloud.updatedAt) || 0;
+    const extraMusicDives = Object.keys(local.completedDives || {}).some(k => !cloud.completedDives?.[k]);
+    const extraGkDives = Object.keys(local.gkCompletedDives || {}).some(k => !cloud.gkCompletedDives?.[k]);
+    if (localTs > cloudTs && localHasProgress) {
+      return {
+        merged: {
+          ...local,
+          completedDives: { ...(cloud.completedDives || {}), ...(local.completedDives || {}) },
+          gkCompletedDives: { ...(cloud.gkCompletedDives || {}), ...(local.gkCompletedDives || {}) },
+          updatedAt: Date.now()
+        },
+        shouldUpload: true
+      };
+    }
+    if (extraMusicDives || extraGkDives) {
+      return {
+        merged: {
+          ...cloud,
+          completedDives: { ...(local.completedDives || {}), ...(cloud.completedDives || {}) },
+          gkCompletedDives: { ...(local.gkCompletedDives || {}), ...(cloud.gkCompletedDives || {}) },
+          updatedAt: Date.now()
+        },
+        shouldUpload: true
+      };
+    }
+    return { merged: cloud, shouldUpload: false };
+  }
+
+  // Pure guest played locally, now signing into an existing Google account with cloud progress
+  if (!localHasProgress) {
+    return { merged: cloud, shouldUpload: false };
+  }
+
+  return {
+    merged: {
+      settings: Object.assign(createDefaultSettings(), local.settings || {}, cloud.settings || {}),
+      stats: mergeThemeStatsPair(cloud.stats, local.stats),
+      completedDives: { ...(local.completedDives || {}), ...(cloud.completedDives || {}) },
+      unlimitedDeck: Array.isArray(cloud.unlimitedDeck) && cloud.unlimitedDeck.length ? cloud.unlimitedDeck : (local.unlimitedDeck || []),
+      lastPlayedIds: Array.isArray(cloud.lastPlayedIds) && cloud.lastPlayedIds.length ? cloud.lastPlayedIds : (local.lastPlayedIds || []),
+      gkStats: mergeThemeStatsPair(cloud.gkStats, local.gkStats),
+      gkCompletedDives: { ...(local.gkCompletedDives || {}), ...(cloud.gkCompletedDives || {}) },
+      gkUnlimitedDeck: Array.isArray(cloud.gkUnlimitedDeck) && cloud.gkUnlimitedDeck.length ? cloud.gkUnlimitedDeck : (local.gkUnlimitedDeck || []),
+      gkLastPlayedIds: Array.isArray(cloud.gkLastPlayedIds) && cloud.gkLastPlayedIds.length ? cloud.gkLastPlayedIds : (local.gkLastPlayedIds || []),
+      mpName: cloud.mpName || local.mpName || '',
+      updatedAt: Date.now()
+    },
+    shouldUpload: true
+  };
+}
+
+function resetProgressForSignOut() {
+  state.ownerAuthUserId = null;
+  state.stats = createEmptyStats();
+  state.completedDives = {};
+  state.unlimitedDeck = [];
+  state.lastPlayedIds = [];
+  state.gkStats = createEmptyStats();
+  state.gkCompletedDives = {};
+  state.gkUnlimitedDeck = [];
+  state.gkLastPlayedIds = [];
+  state.mp.playerName = '';
+  state.progressUpdatedAt = Date.now();
+}
+
+function savePersisted(opts = {}) {
+  const syncCloud = opts.syncCloud !== false;
+  const immediate = Boolean(opts.immediate);
+  state.progressUpdatedAt = Date.now();
   try {
     const payload = {
+      ownerAuthUserId: state.ownerAuthUserId || null,
       settings: state.settings,
       stats: state.stats,
       completedDives: state.completedDives,
@@ -37,10 +251,15 @@ function savePersisted() {
       gkUnlimitedDeck: state.gkUnlimitedDeck,
       gkLastPlayedIds: state.gkLastPlayedIds,
       mpName: state.mp.playerName,
-      user: state.user
+      user: state.user,
+      updatedAt: state.progressUpdatedAt
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch (e) {}
+
+  if (syncCloud && typeof scheduleCloudProgressSave === 'function') {
+    scheduleCloudProgressSave(immediate);
+  }
 }
 
 function createInitialDiverAnim(overrides = {}) {
@@ -94,26 +313,31 @@ const state = {
   worldSkyIntro: true,
   expandedPromptIdx: null,
   pendingConfirmation: null, // { userInput, timedOut, suggestions: [{ canonical, pts }] }
-  settings: Object.assign({ sound: true, idleMusic: true, idleMusicVolume: 0.75, idleMusicTrack: 'jingle_bells', idleMusicAutoCycle: true, timed: true, reducedMotion: false, theme: 'music' }, saved?.settings || {}),
-  stats: Object.assign(createEmptyStats(), saved?.stats || {}),
+  settings: Object.assign(createDefaultSettings(), saved?.settings || {}),
+  stats: normalizeStats(saved?.stats),
   completedDives: saved?.completedDives || {}, // keyed by diveId -> { score, results, date }
   unlimitedDeck: Array.isArray(saved?.unlimitedDeck) ? saved.unlimitedDeck : [],
   lastPlayedIds: Array.isArray(saved?.lastPlayedIds) ? saved.lastPlayedIds : [],
-  gkStats: Object.assign(createEmptyStats(), saved?.gkStats || {}),
+  gkStats: normalizeStats(saved?.gkStats),
   gkCompletedDives: saved?.gkCompletedDives || {},
   gkUnlimitedDeck: Array.isArray(saved?.gkUnlimitedDeck) ? saved.gkUnlimitedDeck : [],
   gkLastPlayedIds: Array.isArray(saved?.gkLastPlayedIds) ? saved.gkLastPlayedIds : [],
-  user: (saved?.user && typeof saved.user.username === 'string' && typeof saved.user.token === 'string')
+  ownerAuthUserId: typeof saved?.ownerAuthUserId === 'string' ? saved.ownerAuthUserId : null,
+  progressUpdatedAt: Number(saved?.updatedAt) || 0,
+  user: (saved?.user && typeof saved.user.authUserId === 'string')
     ? {
+        authUserId: saved.user.authUserId,
+        email: saved.user.email || '',
+        fullName: saved.user.fullName || '',
+        avatarUrl: saved.user.avatarUrl || '',
         id: saved.user.id ?? null,
-        username: saved.user.username,
-        token: saved.user.token
+        username: typeof saved.user.username === 'string' ? saved.user.username : ''
       }
     : null,
   mp: {
     playerName: typeof saved?.mpName === 'string' && saved.mpName
       ? saved.mpName
-      : (typeof saved?.user?.username === 'string' ? saved.user.username : ''),
+      : (saved?.user?.authUserId && typeof saved?.user?.username === 'string' ? saved.user.username : ''),
     playerId: null,
     code: null,
     room: null,

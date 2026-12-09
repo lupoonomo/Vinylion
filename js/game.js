@@ -581,7 +581,7 @@ function finishDive() {
       date: new Date().toISOString()
     };
   }
-  savePersisted();
+  savePersisted({ immediate: true });
   state.phase = 'recap';
   applyRecapDiverAnim(totalMeters, caughtFish);
 
@@ -880,7 +880,7 @@ function syncMultiplayerRoom(room) {
   if (room.theme && room.theme !== state.settings.theme) {
     state.settings.theme = room.theme;
     state.packFilter = 'All';
-    savePersisted();
+    savePersisted({ immediate: true });
   }
   const prevRoom = state.mp.room;
   const prevSig = getMultiplayerRoomSignature(prevRoom);
@@ -983,7 +983,7 @@ async function runMpLobbyEntry({ name, packId, btnId, busyText, fallbackError, e
   state.mp.error = '';
   state.mp.playerName = (name || '').trim().slice(0, 20);
   if (packId !== undefined) state.mp.selectedPackId = packId || 'all';
-  savePersisted();
+  savePersisted({ immediate: true });
   const btn = document.getElementById(btnId);
   if (btn) {
     btn.disabled = true;

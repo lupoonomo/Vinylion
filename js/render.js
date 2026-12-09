@@ -1955,13 +1955,17 @@ function openSettingsModal() {
     <div class="mt-4 space-y-3">
       <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-3">
         <div class="min-w-0">
-          <div class="text-sm font-bold text-white">Player Username</div>
+          <div class="text-sm font-bold text-white">${state.user?.authUserId ? 'Google Account' : 'Google Account &amp; Sync'}</div>
           <div class="text-xs text-slate-400 truncate">
-            ${state.user?.username ? `Signed in as <span class="text-sky-300 font-semibold">@${escapeHtml(state.user.username)}</span>` : 'No username claimed yet'}
+            ${state.user?.authUserId
+              ? (state.user?.username
+                  ? `Signed in as <span class="text-sky-300 font-semibold">@${escapeHtml(state.user.username)}</span>${state.user.email ? ` · ${escapeHtml(state.user.email)}` : ''}`
+                  : `Signed in${state.user.email ? ` (${escapeHtml(state.user.email)})` : ''} · Pick a username`)
+              : 'Not signed in — progress saved locally only'}
           </div>
         </div>
-        <button id="settingsChangeUsernameBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30 transition-colors shrink-0">
-          ${state.user?.username ? 'Change' : 'Create'}
+        <button id="settingsAccountBtn" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold ${state.user?.authUserId ? 'bg-slate-800 hover:bg-slate-700 text-sky-200 border border-sky-400/30' : 'bg-white hover:bg-slate-100 text-slate-900'} transition-colors shrink-0">
+          ${state.user?.authUserId ? (state.user?.username ? 'Account' : 'Set Username') : 'Sign in'}
         </button>
       </div>
       <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800">
@@ -2250,12 +2254,17 @@ function openSettingsModal() {
     savePersisted();
     updateNavStyles();
   });
-  document.getElementById('settingsChangeUsernameBtn')?.addEventListener('click', () => {
-    if (typeof openUsernameModal === 'function') {
-      openUsernameModal({
-        required: !state.user?.username,
-        mode: state.user?.token ? 'rename' : 'create'
-      });
+  document.getElementById('settingsAccountBtn')?.addEventListener('click', () => {
+    if (!state.user?.authUserId) {
+      if (typeof openSignInModal === 'function') openSignInModal();
+      return;
+    }
+    if (!state.user?.username && typeof openUsernameModal === 'function') {
+      openUsernameModal({ required: false, mode: 'create' });
+      return;
+    }
+    if (typeof openAccountModal === 'function') {
+      openAccountModal();
     }
   });
   document.getElementById('resetStatsBtn')?.addEventListener('click', () => {
@@ -2297,9 +2306,9 @@ function openResetConfirmModal() {
   document.getElementById('confirmResetBtn')?.addEventListener('click', () => {
     setThemeStats(createEmptyStats());
     setThemeCompleted({});
-    savePersisted();
+    savePersisted({ immediate: true });
     closeModal();
-    showToast('Local stats reset.', 'info');
+    showToast(state.user?.authUserId ? 'Progress reset and synced.' : 'Local stats reset.', 'info');
     if (state.phase === 'recap') {
       state.phase = 'home';
       state.activeDive = null;
