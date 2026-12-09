@@ -799,16 +799,18 @@ function updateMultiplayerOpponentBadge(room) {
   const badge = document.getElementById('mpOpponentBadge');
   if (!badge || !room || !room.opponent) return;
   const opp = room.opponent;
-  if (!opp.connected) {
-    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-amber-500/15 text-amber-300 border border-amber-400/35';
-    badge.textContent = `${opp.name} reconnecting...`;
-  } else if (opp.submittedCurrentRound) {
-    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-emerald-500/15 text-emerald-300 border border-emerald-400/35';
-    badge.textContent = `${opp.name} locked in ✓`;
-  } else {
-    badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-sky-500/15 text-sky-300 border border-sky-400/30';
-    badge.textContent = `${opp.name} is thinking...`;
-  }
+  const nextCls = !opp.connected
+    ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-amber-500/15 text-amber-300 border border-amber-400/35'
+    : opp.submittedCurrentRound
+      ? 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-emerald-500/15 text-emerald-300 border border-emerald-400/35'
+      : 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-sky-500/15 text-sky-300 border border-sky-400/30';
+  const nextText = !opp.connected
+    ? `${opp.name} reconnecting...`
+    : opp.submittedCurrentRound
+      ? `${opp.name} locked in ✓`
+      : `${opp.name} is thinking...`;
+  if (badge.className !== nextCls) badge.className = nextCls;
+  if (badge.textContent !== nextText) badge.textContent = nextText;
 }
 
 function startMultiplayerDiveInstance(room) {

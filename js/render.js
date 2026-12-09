@@ -3,6 +3,7 @@
 // =========================================================================
 function updateNavStyles() {
   const world = isWorldTheme();
+  const themeKey = world ? 'world' : 'music';
   document.body.classList.toggle('theme-world', world);
   document.title = world
     ? 'ATLASION — Grade 1–12 World Flight Trivia'
@@ -16,7 +17,8 @@ function updateNavStyles() {
   const themeSwitchTooltip = document.getElementById('themeSwitchTooltip');
   const footerNote = document.getElementById('footerNote');
 
-  if (brandIconWrap) {
+  if (brandIconWrap && brandIconWrap.dataset.renderedTheme !== themeKey) {
+    brandIconWrap.dataset.renderedTheme = themeKey;
     if (world) {
       brandIconWrap.className = 'relative w-8 h-8 sm:w-9 sm:h-9 shrink-0 rounded-xl bg-gradient-to-tr from-sky-400 via-teal-400 to-amber-400 p-[2px] shadow-lg shadow-amber-500/20';
       brandIconWrap.innerHTML = `
@@ -41,13 +43,15 @@ function updateNavStyles() {
       `;
     }
   }
-  if (brandTitle) {
+  if (brandTitle && brandTitle.dataset.renderedTheme !== themeKey) {
+    brandTitle.dataset.renderedTheme = themeKey;
     brandTitle.textContent = world ? 'ATLASION' : 'VINYLION';
     brandTitle.className = world
       ? 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-teal-200 to-amber-300 bg-clip-text text-transparent leading-none'
       : 'font-display text-base sm:text-xl font-extrabold tracking-tight bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 bg-clip-text text-transparent leading-none';
   }
-  if (themeSwitchBtn) {
+  if (themeSwitchBtn && themeSwitchBtn.dataset.renderedTheme !== themeKey) {
+    themeSwitchBtn.dataset.renderedTheme = themeKey;
     themeSwitchBtn.setAttribute(
       'aria-label',
       world ? 'Switch theme to VINYLION (Music Ocean Dive)' : 'Switch theme to ATLASION (World Flight)'
@@ -56,7 +60,8 @@ function updateNavStyles() {
       ? 'Switch to VINYLION · Music Dive'
       : 'Switch to ATLASION · World Flight';
   }
-  if (themePeekBadge) {
+  if (themePeekBadge && themePeekBadge.dataset.renderedTheme !== themeKey) {
+    themePeekBadge.dataset.renderedTheme = themeKey;
     themePeekBadge.innerHTML = world
       ? `<svg viewBox="0 0 24 24" class="w-2.5 h-2.5 sm:w-3 sm:h-3" fill="none">
           <circle cx="12" cy="12" r="9.5" stroke="#38bdf8" stroke-width="1.8" />
@@ -66,7 +71,8 @@ function updateNavStyles() {
           <path d="M3 13L21 5L16 19L11.5 14.5L3 13Z" fill="#f8fafc" stroke="#f59e0b" stroke-width="1.8" stroke-linejoin="round"/>
         </svg>`;
   }
-  if (themeSwitchTooltip) {
+  if (themeSwitchTooltip && themeSwitchTooltip.dataset.renderedTheme !== themeKey) {
+    themeSwitchTooltip.dataset.renderedTheme = themeKey;
     themeSwitchTooltip.innerHTML = world
       ? `<span class="w-2 h-2 rounded-full bg-fuchsia-400 shadow-[0_0_8px_#e879f9]"></span><span>Switch to <strong class="text-sky-300">VINYLION</strong></span><span class="text-slate-400 font-medium">· Music</span>`
       : `<span class="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24]"></span><span>Switch to <strong class="text-amber-300">ATLASION</strong></span><span class="text-slate-400 font-medium">· World</span>`;

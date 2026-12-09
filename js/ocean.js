@@ -802,9 +802,16 @@ function updateAndDrawPassingBoat(c, w, h, waterlineY, dt, animTs, now) {
 }
 
 function resizeCanvas() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  if (w <= 0 || h <= 0) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
-  canvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+  const nextW = Math.max(1, Math.round(w * dpr));
+  const nextH = Math.max(1, Math.round(h * dpr));
+  if (canvas.width !== nextW || canvas.height !== nextH) {
+    canvas.width = nextW;
+    canvas.height = nextH;
+  }
 }
 
 function randomAmbientBubble(bubble = {}, initial = false) {
@@ -1955,6 +1962,10 @@ function drawOcean(ts) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = window.innerWidth;
   const h = window.innerHeight;
+  if (w <= 0 || h <= 0) {
+    animFrameId = requestAnimationFrame(drawOcean);
+    return;
+  }
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     resizeCanvas();
   }
@@ -2067,16 +2078,25 @@ function drawOcean(ts) {
 
   const odo = document.getElementById('liveDepthOdometer');
   if (odo) {
-    odo.textContent = Math.round(da.displayDepth).toLocaleString();
+    const nextOdo = Math.round(da.displayDepth).toLocaleString();
+    if (odo.textContent !== nextOdo) {
+      odo.textContent = nextOdo;
+    }
   }
   const zonePillEl = document.getElementById('liveZoneBadge');
   if (zonePillEl) {
     const scaledPts = Math.round((da.displayDepth / maxMeters) * 700);
     const z = getRankInfo(scaledPts);
-    zonePillEl.textContent = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish)
+    const nextZoneText = ((state.phase === 'recap' || state.phase === 'mp_recap') && da.caughtFish)
       ? (da.reelActive ? 'REELING IN CATCH...' : `CAUGHT: ${da.caughtFish.rarity.toUpperCase()}!`)
       : (da.displayDepth < 15 ? 'OCEAN SURFACE · 0M' : z.name.toUpperCase());
-    zonePillEl.style.color = z.color;
+    if (zonePillEl.textContent !== nextZoneText) {
+      zonePillEl.textContent = nextZoneText;
+    }
+    if (zonePillEl.dataset.zoneColor !== z.color) {
+      zonePillEl.dataset.zoneColor = z.color;
+      zonePillEl.style.color = z.color;
+    }
   }
 
   const depthM = Math.max(0, da.displayDepth);

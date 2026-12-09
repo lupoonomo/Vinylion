@@ -4,6 +4,7 @@
 let supabaseBrowserClientPromise = null;
 let activeAuthSession = null;
 let authHydratingForToken = null;
+let lastHydratedUserId = null;
 let cloudSyncTimer = null;
 let cloudSyncPending = false;
 let cloudSyncInFlight = false;
@@ -251,6 +252,7 @@ async function signOutGoogle() {
 
   activeAuthSession = null;
   authHydratingForToken = null;
+  lastHydratedUserId = null;
   state.user = null;
   resetProgressForSignOut();
   savePersisted({ syncCloud: false });
@@ -702,6 +704,11 @@ async function hydrateAuthenticatedUser(session, { promptUsernameIfMissing = tru
   activeAuthSession = session;
 
   try {
+    const prevTheme = state.settings.theme;
+    const prevVisibleStatsSig = JSON.stringify(getThemeStats(prevTheme));
+    const prevVisibleCompletedSig = JSON.stringify(getThemeCompleted(prevTheme));
+    const prevTodayDone = typeof hasCompletedTodayDaily === 'function' ? hasCompletedTodayDaily() : false;
+
     const data = await userApiRequest('/api/user/me', null, { accessToken: session.access_token });
     const authUser = data.authUser || {};
     const player = data.user || null;
@@ -718,6 +725,7 @@ async function hydrateAuthenticatedUser(session, { promptUsernameIfMissing = tru
       id: player?.id ?? null,
       username: player?.username || ''
     };
+    lastHydratedUserId = state.user.authUserId;
 
     const { merged, shouldUpload } = mergeProgressSnapshots(
       cloudProgress,
@@ -747,10 +755,19 @@ async function hydrateAuthenticatedUser(session, { promptUsernameIfMissing = tru
     if (typeof updateNavStyles === 'function') {
       updateNavStyles();
     }
+
+    const nextTheme = state.settings.theme;
+    const nextVisibleStatsSig = JSON.stringify(getThemeStats(nextTheme));
+    const nextVisibleCompletedSig = JSON.stringify(getThemeCompleted(nextTheme));
+    const nextTodayDone = typeof hasCompletedTodayDaily === 'function' ? hasCompletedTodayDaily() : false;
+    const uiDataChanged = nextTheme !== prevTheme
+      || nextVisibleStatsSig !== prevVisibleStatsSig
+      || nextVisibleCompletedSig !== prevVisibleCompletedSig;
+
     if (state.phase === 'home' || state.phase === 'recap') {
-      if (state.view === 'daily' && typeof hasCompletedTodayDaily === 'function' && hasCompletedTodayDaily() && state.phase === 'home') {
+      if (state.view === 'daily' && nextTodayDone && state.phase === 'home' && (!prevTodayDone || uiDataChanged)) {
         startDailyDive(0);
-      } else if (typeof render === 'function') {
+      } else if (uiDataChanged && typeof render === 'function') {
         render();
       }
     }
@@ -832,6 +849,7 @@ async function initUserAuth() {
   client.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_OUT') {
       activeAuthSession = null;
+      lastHydratedUserId = null;
       if (state.user) {
         state.user = null;
         savePersisted({ syncCloud: false });
@@ -841,7 +859,7 @@ async function initUserAuth() {
     }
     if (session && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION')) {
       activeAuthSession = session;
-      if (event === 'SIGNED_IN') {
+      if (event === 'SIGNED_IN' && session.user?.id && session.user.id !== lastHydratedUserId) {
         stripOAuthUrlParams();
         hydrateAuthenticatedUser(session, { promptUsernameIfMissing: true });
       }

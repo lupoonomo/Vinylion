@@ -70,7 +70,10 @@ function tickDailyResetClock() {
   const now = new Date();
   const countdownEl = document.getElementById('dailyResetCountdown');
   if (countdownEl) {
-    countdownEl.textContent = formatResetCountdown(getMsUntilLocalMidnight(now));
+    const nextText = formatResetCountdown(getMsUntilLocalMidnight(now));
+    if (countdownEl.textContent !== nextText) {
+      countdownEl.textContent = nextText;
+    }
   }
   const currentKey = getLocalDateKey(now);
   if (currentKey !== activeLocalDateKey) {

@@ -4191,6 +4191,7 @@ function drawWorldStreet(ts) {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   const w = window.innerWidth;
   const h = window.innerHeight;
+  if (w <= 0 || h <= 0) return;
   if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
     resizeCanvas();
   }
@@ -4242,15 +4243,22 @@ function drawWorldStreet(ts) {
   }
 
   const odo = document.getElementById('liveDepthOdometer');
-  if (odo) odo.textContent = Math.round(da.displayDepth).toLocaleString();
+  if (odo) {
+    const nextOdo = Math.round(da.displayDepth).toLocaleString();
+    if (odo.textContent !== nextOdo) odo.textContent = nextOdo;
+  }
   const zonePillEl = document.getElementById('liveZoneBadge');
   if (zonePillEl) {
     const scaledPts = Math.round((da.displayDepth / maxMeters) * 700);
     const z = getGKRankInfo(scaledPts);
-    zonePillEl.textContent = (state.phase === 'recap' && da.caughtFish)
+    const nextZoneText = (state.phase === 'recap' && da.caughtFish)
       ? `SOUVENIR: ${da.caughtFish.rarity.toUpperCase()}!`
       : (da.displayDepth < 15 ? 'STREET START · 0M' : z.name.toUpperCase());
-    zonePillEl.style.color = z.color;
+    if (zonePillEl.textContent !== nextZoneText) zonePillEl.textContent = nextZoneText;
+    if (zonePillEl.dataset.zoneColor !== z.color) {
+      zonePillEl.dataset.zoneColor = z.color;
+      zonePillEl.style.color = z.color;
+    }
   }
 
   const distM = Math.max(0, da.displayDepth);

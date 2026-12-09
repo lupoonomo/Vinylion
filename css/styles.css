@@ -52,14 +52,6 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-@media (max-width: 639px) {
-  .glass-panel {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    background: linear-gradient(155deg, rgba(10, 20, 46, 0.86) 0%, rgba(5, 11, 26, 0.90) 100%);
-  }
-}
-
 #oceanCanvas {
   position: fixed;
   inset: 0;
@@ -67,10 +59,25 @@ body {
   height: 100%;
   z-index: 0;
   pointer-events: none;
+  transform: translateZ(0);
+  backface-visibility: hidden;
+  contain: strict;
+}
+
+header,
+footer,
+.backdrop-blur-md,
+.backdrop-blur-xl,
+.backdrop-blur-sm {
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 .glass-panel {
   position: relative;
+  isolation: isolate;
+  transform: translateZ(0);
+  backface-visibility: hidden;
   background: linear-gradient(155deg, rgba(10, 20, 46, 0.76) 0%, rgba(5, 11, 26, 0.82) 100%);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -78,6 +85,14 @@ body {
   box-shadow:
     0 24px 60px rgba(2, 6, 23, 0.65),
     inset 0 1px 0 rgba(224, 242, 254, 0.12);
+}
+
+@media (max-width: 639px) {
+  .glass-panel {
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    background: linear-gradient(155deg, rgba(10, 20, 46, 0.86) 0%, rgba(5, 11, 26, 0.90) 100%);
+  }
 }
 
 .glass-panel::before {
@@ -91,6 +106,9 @@ body {
 }
 
 .glass-card {
+  isolation: isolate;
+  transform: translateZ(0);
+  backface-visibility: hidden;
   background: linear-gradient(160deg, rgba(15, 30, 62, 0.82), rgba(8, 16, 36, 0.86));
   border: 1px solid rgba(125, 211, 252, 0.18);
   box-shadow: 0 16px 40px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -142,6 +160,7 @@ body {
   border-radius: 999px;
   transform-origin: bottom;
   animation: eqBounce 0.9s ease-in-out infinite;
+  will-change: transform;
 }
 
 .reduced-motion .eq-bar {
@@ -175,6 +194,7 @@ body {
 
 .spin-vinyl {
   animation: spinSlow 8s linear infinite;
+  will-change: transform;
 }
 
 .reduced-motion .spin-vinyl,
@@ -186,17 +206,32 @@ body {
 @keyframes popIn {
   0% {
     opacity: 0;
-    transform: translateY(12px) scale(0.965);
+    transform: translate3d(0, 12px, 0) scale(0.965);
   }
 
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+/* Transform-only entrance for backdrop-filter panels so Chromium doesn't flash blur when opacity hits 1 */
+@keyframes glassPopIn {
+  0% {
+    transform: translate3d(0, 10px, 0) scale(0.982);
+  }
+
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .pop-in {
-  animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.glass-panel.pop-in {
+  animation: glassPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 @keyframes planeFloat {
@@ -213,6 +248,7 @@ body {
 
 body.theme-world #brandIconWrap svg {
   animation: planeFloat 3.2s ease-in-out infinite;
+  will-change: transform;
 }
 
 /* Top Icon Theme Switcher */
@@ -253,6 +289,7 @@ body.theme-world #brandIconWrap svg {
   opacity: 0.72;
   transition: opacity 0.25s ease, transform 0.35s ease;
   animation: orbitSpin 16s linear infinite;
+  will-change: transform;
 }
 
 body.theme-world .theme-orbit-ring {
@@ -909,6 +946,7 @@ body.theme-world .btn-neon:hover {
 
 .vol-eq-bar.is-lit.is-dancing {
   animation: volBarDance 1.05s ease-in-out infinite;
+  will-change: transform;
 }
 
 .reduced-motion .vol-eq-bar.is-lit.is-dancing {
@@ -945,6 +983,7 @@ body.theme-world .vol-track.is-dragging .vol-knob {
   padding: 0 1.25rem;
   pointer-events: none;
   z-index: 40;
+  contain: layout style;
 }
 
 .holiday-garland::before {
@@ -977,6 +1016,7 @@ body.theme-world .vol-track.is-dragging .vol-knob {
   height: 8px;
   border-radius: 999px 999px 6px 6px;
   animation: fairyTwinkle 2.4s ease-in-out infinite;
+  will-change: transform, opacity;
 }
 
 .fairy-bulb::before {
@@ -1053,6 +1093,7 @@ body.theme-world .vol-track.is-dragging .vol-knob {
   transform-origin: top center;
   animation: ornamentSway 4.2s ease-in-out infinite;
   transition: filter 0.2s ease;
+  will-change: transform;
 }
 
 .xmas-ornament:hover {
