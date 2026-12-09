@@ -199,7 +199,7 @@ function renderHomeDaily() {
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
     <!-- Hero Card -->
-    <section class="relative max-w-2xl w-full min-w-0 mx-auto glass-panel xmas-frost vinyl-groove-bg rounded-3xl p-4 sm:p-5 pop-in overflow-hidden">
+    <section class="relative max-w-2xl w-full min-w-0 mx-auto glass-panel xmas-frost vinyl-groove-bg rounded-3xl p-4 sm:p-5 overflow-hidden">
       <!-- Hanging Interactive Christmas Ornaments -->
       <div class="hidden sm:flex items-start gap-3 absolute top-0 right-5 z-10">
         <button type="button" aria-label="Jingle ruby ornament" class="xmas-ornament focus:outline-none cursor-pointer" style="animation-delay:0s">
@@ -304,7 +304,7 @@ function renderUnlimitedView() {
   return `
     <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
     <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
-    <div class="max-w-2xl w-full min-w-0 mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center pop-in mb-4 sm:mb-8">
+    <div class="max-w-2xl w-full min-w-0 mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center mb-4 sm:mb-8">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br ${world ? 'from-sky-500/30 to-amber-500/30 border border-amber-400/30' : 'from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30'} flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
       </div>
@@ -340,7 +340,7 @@ function renderPacksView() {
   const visibleGroups = state.packFilter === 'All' ? baseGroups : [state.packFilter];
 
   return `
-    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area pop-in space-y-4 py-1 pb-4">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area space-y-4 py-1 pb-4">
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white">${world ? 'Grade 1–12 Subjects &amp; Packs' : 'Music Packs &amp; Modes'}</h1>
@@ -376,7 +376,7 @@ function renderPacksView() {
               ${items.map(pk => {
                 const count = getPackPrompts(pk).length;
                 return `
-                  <div class="glass-panel rounded-2xl p-5 border bg-gradient-to-br ${pk.gradient} flex flex-col justify-between gap-4 hover:scale-[1.01] transition-transform">
+                  <div class="glass-panel rounded-2xl p-5 border bg-gradient-to-br ${pk.gradient} flex flex-col justify-between gap-4 hover:border-sky-400/40 transition-colors">
                     <div>
                       <div class="flex items-center justify-between gap-2">
                         <span class="w-11 h-11 rounded-xl bg-slate-950/70 border border-slate-700/60 flex items-center justify-center">${getUiIcon(pk.icon, 'w-6 h-6')}</span>
@@ -405,7 +405,7 @@ function renderArchiveView() {
   const archive = getActiveDailyArchive(7);
   const completedMap = getThemeCompleted();
   return `
-    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area pop-in py-1 pb-4">
+    <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
       <div class="mb-5 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
         <div>
           <h1 class="text-2xl sm:text-3xl font-extrabold text-white">${world ? 'Daily Flight Archive' : 'Daily Dive Archive'}</h1>
@@ -466,7 +466,7 @@ function renderPlaying() {
       <div class="${world ? 'h-[calc(44dvh-9.5rem)] sm:h-[calc(42dvh-8.25rem)] min-h-[116px] shrink-0' : 'flex-1 min-h-0'} pointer-events-none"></div>
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
-      <div id="promptCard" class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in">
+      <div id="promptCard" class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)]">
         <div class="flex items-center justify-between gap-2 mb-4 flex-wrap">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs text-slate-400 font-semibold uppercase tracking-wider">${promptObj.pack}</span>
@@ -685,7 +685,7 @@ function renderRoundReveal() {
       </div>
 
       <!-- Stylized Floating Result Pop-Up -->
-      <div class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in ${
+      <div class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] ${
         last.pts === 0 ? 'fail-shake' : last.pts === 100 ? 'legendary-glow' : last.pts >= 60 ? 'success-glow' : ''
       }">
         <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 relative z-10">
@@ -749,7 +749,7 @@ function renderRecap() {
 
   return `
     <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
-    <div class="max-w-2xl w-full min-w-0 mx-auto space-y-3 pop-in">
+    <div class="max-w-2xl w-full min-w-0 mx-auto space-y-3">
       <!-- Top Status Pill -->
       <div class="flex items-start justify-center pt-1 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
@@ -912,7 +912,7 @@ function renderMultiplayerView() {
     return `
       <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
       <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
-      <div class="max-w-2xl w-full min-w-0 mx-auto space-y-4 pop-in">
+      <div class="max-w-2xl w-full min-w-0 mx-auto space-y-4">
         <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/30">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -998,12 +998,11 @@ function renderMultiplayerView() {
   const opp = room.opponent;
   const isHost = Boolean(you?.isHost);
   const canStart = isHost && Boolean(opp);
-  const alreadyShowingSameRoom = Boolean(document.getElementById('mpLobbyCodeText')?.textContent === room.code);
 
   return `
     <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
     <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
-    <div class="max-w-xl w-full min-w-0 mx-auto ${alreadyShowingSameRoom ? '' : 'pop-in'} mb-4">
+    <div class="max-w-xl w-full min-w-0 mx-auto mb-4">
       <section class="glass-panel rounded-3xl p-5 sm:p-7 border border-sky-400/35 text-center space-y-5">
         <div>
           <div class="text-xs uppercase tracking-widest text-sky-300 font-bold">${world ? '1v1 Atlasion Lobby' : '1v1 Vinylion Lobby'}</div>
@@ -1090,7 +1089,7 @@ function renderMultiplayerWaiting() {
 
       <div class="flex-1 min-h-[100px] sm:min-h-[170px] pointer-events-none"></div>
 
-      <section class="glass-panel rounded-3xl p-6 sm:p-8 text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] pop-in space-y-4">
+      <section class="glass-panel rounded-3xl p-6 sm:p-8 text-center border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] space-y-4">
         <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center">
           <span class="w-3 h-3 rounded-full bg-sky-300 animate-ping"></span>
         </div>
@@ -1190,7 +1189,7 @@ function renderMultiplayerRecap() {
 
   return `
     <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
-    <div class="max-w-3xl w-full min-w-0 mx-auto space-y-4 sm:space-y-5 pop-in">
+    <div class="max-w-3xl w-full min-w-0 mx-auto space-y-4 sm:space-y-5">
       <div class="h-24 sm:h-44 flex items-start justify-center pt-1 pointer-events-none">
         <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-950/70 backdrop-blur-md border border-sky-400/35 shadow-lg">
           <span class="w-2 h-2 rounded-full bg-amber-300 animate-pulse"></span>

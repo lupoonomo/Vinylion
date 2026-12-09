@@ -64,20 +64,8 @@ body {
   contain: strict;
 }
 
-header,
-footer,
-.backdrop-blur-md,
-.backdrop-blur-xl,
-.backdrop-blur-sm {
-  transform: translateZ(0);
-  backface-visibility: hidden;
-}
-
 .glass-panel {
   position: relative;
-  isolation: isolate;
-  transform: translateZ(0);
-  backface-visibility: hidden;
   background: linear-gradient(155deg, rgba(10, 20, 46, 0.76) 0%, rgba(5, 11, 26, 0.82) 100%);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
@@ -106,9 +94,6 @@ footer,
 }
 
 .glass-card {
-  isolation: isolate;
-  transform: translateZ(0);
-  backface-visibility: hidden;
   background: linear-gradient(160deg, rgba(15, 30, 62, 0.82), rgba(8, 16, 36, 0.86));
   border: 1px solid rgba(125, 211, 252, 0.18);
   box-shadow: 0 16px 40px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
@@ -215,23 +200,13 @@ footer,
   }
 }
 
-/* Transform-only entrance for backdrop-filter panels so Chromium doesn't flash blur when opacity hits 1 */
-@keyframes glassPopIn {
-  0% {
-    transform: translate3d(0, 10px, 0) scale(0.982);
-  }
-
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
 .pop-in {
   animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* Never animate opacity or transform on backdrop-filter panels so Chromium doesn't snap blur/opacity */
 .glass-panel.pop-in {
-  animation: glassPopIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: none;
 }
 
 @keyframes planeFloat {
