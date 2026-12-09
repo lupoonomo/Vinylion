@@ -149,11 +149,11 @@
 
   <!-- Modal Overlay -->
   <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div id="modalBox" class="glass-panel rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[88dvh] overflow-y-auto p-5 sm:p-6 pb-7 sm:pb-6 relative pop-in safe-bottom">
-      <button id="modalCloseBtn" type="button" class="absolute top-3.5 right-3.5 min-w-[38px] min-h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/80 transition-colors" aria-label="Close modal">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    <div id="modalBox" class="glass-panel rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden relative pop-in safe-bottom">
+      <div id="modalContent" class="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 pb-7 sm:pb-6"></div>
+      <button id="modalCloseBtn" type="button" class="absolute top-3.5 right-3.5 z-20 w-[38px] h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/85 active:scale-95 transition-all cursor-pointer" aria-label="Close modal">
+        <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
       </button>
-      <div id="modalContent"></div>
     </div>
   </div>
 
@@ -164,11 +164,11 @@
   <script src="js/matcher.js?v=20261205"></script>
   <script src="js/state.js?v=20261209a"></script>
   <script src="js/username-filter.js?v=20261207"></script>
-  <script src="js/user.js?v=20261209b"></script>
+  <script src="js/user.js?v=20261209c"></script>
   <script src="js/ocean.js?v=20261209c"></script>
   <script src="js/world.js?v=20261209b"></script>
-  <script src="js/game.js?v=20261209c"></script>
-  <script src="js/render.js?v=20261209c"></script>
+  <script src="js/game.js?v=20261209d"></script>
+  <script src="js/render.js?v=20261209d"></script>
   <script src="js/main.js?v=20261209b"></script>
 </body>
 </html>

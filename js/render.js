@@ -1668,7 +1668,7 @@ function openHowToModal() {
   };
 
   openModal(`
-    <div class="pr-8">
+    <div class="pr-11">
       <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full ${cfg.accentBg} border ${cfg.accentBorder} ${cfg.accentText} font-mono-num text-[10px] font-bold uppercase tracking-wider mb-1.5">
         <span>${cfg.badge}</span>
       </div>
@@ -1957,7 +1957,7 @@ function openSettingsModal() {
     `;
   }).join('');
   openModal(`
-    <h2 class="text-xl font-extrabold text-white">Settings</h2>
+    <h2 class="text-xl font-extrabold text-white pr-11">Settings</h2>
     <div class="mt-4 space-y-3">
       <div class="p-3.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between gap-3">
         <div class="min-w-0">
@@ -2281,7 +2281,7 @@ function openSettingsModal() {
 function openResetConfirmModal() {
   const world = isWorldTheme();
   openModal(`
-    <div class="flex items-start gap-3 pr-8">
+    <div class="flex items-start gap-3 pr-11">
       <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0 text-rose-400">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>

@@ -23,9 +23,15 @@ let modalLocked = false;
 
 function openModal(html, opts = {}) {
   modalLocked = Boolean(opts.locked);
+  const hideClose = modalLocked || Boolean(opts.hideClose);
   const closeBtn = document.getElementById('modalCloseBtn');
-  if (closeBtn) closeBtn.classList.toggle('hidden', modalLocked || Boolean(opts.hideClose));
-  document.getElementById('modalContent').innerHTML = html;
+  if (closeBtn) {
+    closeBtn.classList.toggle('hidden', hideClose);
+    closeBtn.classList.toggle('flex', !hideClose);
+  }
+  const contentEl = document.getElementById('modalContent');
+  contentEl.innerHTML = html;
+  contentEl.scrollTop = 0;
   const overlay = document.getElementById('modalOverlay');
   overlay.classList.remove('hidden');
   overlay.classList.add('flex');
@@ -35,7 +41,10 @@ function closeModal(force = false) {
   if (modalLocked && !force) return;
   modalLocked = false;
   const closeBtn = document.getElementById('modalCloseBtn');
-  if (closeBtn) closeBtn.classList.remove('hidden');
+  if (closeBtn) {
+    closeBtn.classList.remove('hidden');
+    closeBtn.classList.add('flex');
+  }
   const overlay = document.getElementById('modalOverlay');
   overlay.classList.add('hidden');
   overlay.classList.remove('flex');

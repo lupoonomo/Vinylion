@@ -277,7 +277,7 @@ function openSignInModal(opts = {}) {
 
   openModal(`
     <div class="pop-in">
-      <div class="flex items-center gap-2 mb-2.5">
+      <div class="flex items-center gap-2 mb-2.5 pr-11">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-mono-num font-bold uppercase tracking-wider ${accentBadge}">
           <span class="w-1.5 h-1.5 rounded-full ${world ? 'bg-amber-400' : 'bg-sky-400'}"></span>
           Cloud Account Sync
@@ -358,7 +358,7 @@ function openAccountModal() {
 
   openModal(`
     <div class="pop-in">
-      <div class="flex items-center gap-3 pr-8">
+      <div class="flex items-center gap-3 pr-11">
         ${u.avatarUrl
           ? `<img src="${escapeHtml(u.avatarUrl)}" alt="" referrerpolicy="no-referrer" class="w-12 h-12 rounded-full object-cover ring-2 ${world ? 'ring-amber-400/50' : 'ring-sky-400/50'} shrink-0" />`
           : `<div class="w-12 h-12 rounded-full bg-slate-800 border border-sky-400/40 flex items-center justify-center font-display font-extrabold text-lg text-sky-200 shrink-0">${escapeHtml((u.username || u.email || 'P')[0].toUpperCase())}</div>`
@@ -439,7 +439,7 @@ function openUsernameModal(opts = {}) {
 
   openModal(`
     <div class="pop-in">
-      <div class="flex items-center justify-between gap-2 mb-2.5 pr-8 flex-wrap">
+      <div class="flex items-center justify-between gap-2 mb-2.5 pr-11 flex-wrap">
         <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-[11px] font-mono-num font-bold uppercase tracking-wider ${accentBadge}">
           <span class="w-1.5 h-1.5 rounded-full ${world ? 'bg-amber-400' : 'bg-sky-400'}"></span>
           ${isRename ? 'Player Profile' : 'Google Connected'}
