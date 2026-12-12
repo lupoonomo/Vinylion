@@ -39,6 +39,15 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  touch-action: manipulation;
+}
+
 .scroll-area {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
@@ -66,21 +75,47 @@ body {
 
 .glass-panel {
   position: relative;
-  background: linear-gradient(155deg, rgba(10, 20, 46, 0.76) 0%, rgba(5, 11, 26, 0.82) 100%);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: linear-gradient(155deg, rgba(10, 20, 46, 0.80) 0%, rgba(5, 11, 26, 0.86) 100%);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(125, 211, 252, 0.18);
   box-shadow:
     0 24px 60px rgba(2, 6, 23, 0.65),
     inset 0 1px 0 rgba(224, 242, 254, 0.12);
+  contain: layout style;
 }
 
 @media (max-width: 639px) {
   .glass-panel {
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    background: linear-gradient(155deg, rgba(10, 20, 46, 0.86) 0%, rgba(5, 11, 26, 0.90) 100%);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    background: linear-gradient(155deg, rgba(10, 20, 46, 0.90) 0%, rgba(5, 11, 26, 0.94) 100%);
   }
+}
+
+#modalBox.glass-panel {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: linear-gradient(155deg, rgba(10, 20, 46, 0.96) 0%, rgba(5, 11, 26, 0.98) 100%);
+}
+
+@keyframes modalIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.975);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.modal-pop {
+  animation: modalIn 0.18s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.reduced-motion .modal-pop {
+  animation: none !important;
 }
 
 .glass-panel::before {
@@ -201,7 +236,7 @@ body {
 }
 
 .pop-in {
-  animation: popIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  animation: popIn 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
 /* Never animate opacity or transform on backdrop-filter panels so Chromium doesn't snap blur/opacity */
@@ -991,7 +1026,6 @@ body.theme-world .vol-track.is-dragging .vol-knob {
   height: 8px;
   border-radius: 999px 999px 6px 6px;
   animation: fairyTwinkle 2.4s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 
 .fairy-bulb::before {
@@ -1110,4 +1144,57 @@ body.theme-world .vol-track.is-dragging .vol-knob {
     0 24px 60px rgba(2, 6, 23, 0.65),
     inset 0 1px 0 rgba(224, 242, 254, 0.26),
     inset 0 2px 12px rgba(186, 230, 253, 0.08);
+}
+
+/* Adaptive Viewport Scaling (720p short screens -> 1440p+ large monitors) */
+.scenic-spacer {
+  height: clamp(88px, 27dvh, 240px);
+}
+
+.scenic-spacer-world {
+  height: clamp(104px, 30dvh, 260px);
+}
+
+.scenic-spacer-play-world {
+  height: clamp(96px, 32dvh, 280px);
+}
+
+@media (max-height: 760px) and (min-width: 640px) {
+  .scenic-spacer {
+    height: clamp(44px, 14dvh, 100px);
+  }
+  .scenic-spacer-world {
+    height: clamp(56px, 17dvh, 120px);
+  }
+  .scenic-spacer-play-world {
+    height: clamp(52px, 18dvh, 120px);
+  }
+  .compact-720-card {
+    padding: 0.9rem 1.25rem !important;
+  }
+  #promptCard,
+  #revealCard {
+    padding: 1rem 1.25rem !important;
+  }
+  #promptCard #guessForm {
+    margin-top: 0.75rem !important;
+  }
+  #promptCard #timerBarWrap {
+    margin-bottom: 0.75rem !important;
+  }
+}
+
+@media (min-width: 1920px) and (min-height: 1050px) {
+  .scenic-spacer {
+    height: clamp(180px, 26dvh, 310px);
+  }
+  .scenic-spacer-world {
+    height: clamp(200px, 28dvh, 330px);
+  }
+  .scenic-spacer-play-world {
+    height: clamp(190px, 30dvh, 340px);
+  }
+  #modalBox {
+    max-width: 38rem;
+  }
 }

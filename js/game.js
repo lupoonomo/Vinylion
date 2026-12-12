@@ -174,7 +174,7 @@ function triggerWorldSkyPan() {
 
   state.diverAnim.worldPanning = true;
   state.diverAnim.worldPanStart = performance.now();
-  state.diverAnim.worldPanDuration = 1600;
+  state.diverAnim.worldPanDuration = 950;
   worldPanTimer = setTimeout(() => {
     worldPanTimer = null;
     state.diverAnim.worldPanning = false;
@@ -202,6 +202,7 @@ function startDive({ id, title, subtitle, mode, prompts, dateKey = null }) {
   state.phase = 'playing';
   state.expandedPromptIdx = null;
   state.pendingConfirmation = null;
+  state.mp.pendingFailedReveal = null;
   state.targetDepthMeters = 0;
   resetDiverAnim({ planeThrowAt: performance.now() });
   startRoundTimer();
@@ -343,10 +344,16 @@ function updateTimerUI() {
     numEl.className = `font-mono-num text-lg font-bold ${state.timeLeft <= 5 ? 'text-rose-400 animate-pulse' : 'text-sky-300'}`;
   }
   if (barEl) {
-    const pct = (state.timeLeft / 25) * 100;
-    barEl.style.width = `${pct}%`;
-    barEl.className = `h-full rounded-full transition-all duration-1000 linear ${state.timeLeft <= 5 ? 'bg-rose-500' : state.timeLeft <= 12 ? 'bg-amber-400' : 'bg-gradient-to-r from-sky-400 to-fuchsia-400'
-      }`;
+    const scale = Math.max(0, Math.min(1, state.timeLeft / 25));
+    barEl.style.transform = `scaleX(${scale})`;
+    const colorClass = state.timeLeft <= 5
+      ? 'bg-rose-500'
+      : state.timeLeft <= 12
+        ? 'bg-amber-400'
+        : isWorldTheme()
+          ? 'bg-gradient-to-r from-sky-400 via-teal-400 to-amber-400'
+          : 'bg-gradient-to-r from-sky-400 to-fuchsia-400';
+    barEl.className = `h-full w-full origin-left rounded-full transition-transform duration-1000 linear ${colorClass}`;
   }
 }
 
@@ -383,6 +390,16 @@ function finalizeRoundResult(matched, cleanedRaw, timedOut = false) {
 
   if (dive.mode === 'multiplayer') {
     state.mp.submittingRound = dive.index;
+    if (pts === 0) {
+      state.mp.pendingFailedReveal = {
+        roundIndex: dive.index,
+        result: roundResult
+      };
+      state.phase = 'round_reveal';
+      render();
+      submitMultiplayerRoundResult(dive.index, roundResult, prevMeters);
+      return;
+    }
     const inputEl = document.getElementById('guessInput');
     const submitBtn = document.getElementById('submitGuessBtn');
     const skipBtn = document.getElementById('skipPromptBtn');
@@ -515,6 +532,15 @@ function rejectSuggestionAndRetype() {
 function advanceAfterReveal() {
   if (state.phase !== 'round_reveal' || !state.activeDive) return;
   const dive = state.activeDive;
+  if (dive.mode === 'multiplayer') {
+    state.mp.pendingFailedReveal = null;
+    if (state.mp.room) {
+      syncMultiplayerRoom(state.mp.room);
+    } else {
+      enterView('multiplayer');
+    }
+    return;
+  }
   dive.index += 1;
   if (dive.index >= dive.prompts.length) {
     finishDive();
@@ -605,7 +631,7 @@ function finishDive() {
     if (state.phase === 'recap' && state.activeDive === dive && caughtFish) {
       openSouvenirRevealModal(caughtFish, { isNew: isNewDiscovery, meters: totalMeters });
     }
-  }, state.settings.reducedMotion ? 40 : 620);
+  }, state.settings.reducedMotion ? 40 : 420);
 }
 
 function buildShareText(dive) {
@@ -825,6 +851,7 @@ function updateMultiplayerOpponentBadge(room) {
 function startMultiplayerDiveInstance(room) {
   clearActiveTimers();
   state.mp.submittingRound = null;
+  state.mp.pendingFailedReveal = null;
   const mpTheme = room.theme || state.settings.theme;
   const world = isWorldTheme(mpTheme);
   const prompts = (room.promptIds || []).map(id => getPromptById(id, mpTheme)).filter(Boolean);
@@ -839,6 +866,7 @@ function startMultiplayerDiveInstance(room) {
   };
   state.expandedPromptIdx = null;
   state.pendingConfirmation = null;
+  state.mp.pendingFailedReveal = null;
   const startMeters = getResultsMeters(state.activeDive.results);
   state.targetDepthMeters = startMeters;
   resetDiverAnim({
@@ -908,6 +936,7 @@ function syncMultiplayerRoom(room) {
   if (state.view !== 'multiplayer') return;
 
   if (room.status === 'waiting') {
+    state.mp.pendingFailedReveal = null;
     const alreadyShowingLobby = state.phase === 'home' && !state.activeDive && prevSig === nextSig && document.getElementById('mpCopyCodeBtn');
     if (alreadyShowingLobby) return;
     clearTimer();
@@ -921,6 +950,13 @@ function syncMultiplayerRoom(room) {
     const needFreshDive = !state.activeDive || state.activeDive.mode !== 'multiplayer' || prevStatus !== 'playing';
     if (needFreshDive) {
       startMultiplayerDiveInstance(room);
+    }
+    if (state.mp.pendingFailedReveal) {
+      if (state.phase !== 'round_reveal') {
+        state.phase = 'round_reveal';
+        render();
+      }
+      return;
     }
     const dive = state.activeDive;
     if (room.you?.submittedCurrentRound) {
@@ -960,6 +996,13 @@ function syncMultiplayerRoom(room) {
   }
 
   if (room.status === 'finished') {
+    if (state.mp.pendingFailedReveal) {
+      if (state.phase !== 'round_reveal') {
+        state.phase = 'round_reveal';
+        render();
+      }
+      return;
+    }
     if (state.phase !== 'mp_recap') {
       finishMultiplayerDive(room);
     } else {
@@ -1086,6 +1129,7 @@ async function submitMultiplayerRoundResult(roundIndex, roundResult, prevMeters 
       data = await mpApi('/api/mp/submit', payload);
     }
     state.mp.submittingRound = null;
+  state.mp.pendingFailedReveal = null;
     if (data.room) {
       if (state.activeDive && Array.isArray(data.room.you?.results)) {
         state.activeDive.results = data.room.you.results.slice();
@@ -1095,6 +1139,7 @@ async function submitMultiplayerRoundResult(roundIndex, roundResult, prevMeters 
     }
   } catch (err) {
     state.mp.submittingRound = null;
+  state.mp.pendingFailedReveal = null;
     if (state.activeDive && state.activeDive.mode === 'multiplayer' && state.activeDive.results.length > roundIndex) {
       state.activeDive.results.pop();
       state.targetDepthMeters = prevMeters;
@@ -1120,6 +1165,7 @@ async function leaveMultiplayerLobby(silent = false) {
   state.mp.error = '';
   state.mp.loading = false;
   state.mp.submittingRound = null;
+  state.mp.pendingFailedReveal = null;
   if (state.activeDive?.mode === 'multiplayer') {
     state.activeDive = null;
     state.phase = 'home';

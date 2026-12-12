@@ -85,7 +85,22 @@ function tickDailyResetClock() {
   }
 }
 
-window.addEventListener('resize', resizeCanvas);
+let resizeRafId = null;
+window.addEventListener('resize', () => {
+  if (resizeRafId) return;
+  resizeRafId = requestAnimationFrame(() => {
+    resizeRafId = null;
+    resizeCanvas();
+  });
+}, { passive: true });
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !animFrameId && typeof drawOcean === 'function') {
+    lastOceanTs = 0;
+    lastWorldTs = 0;
+    animFrameId = requestAnimationFrame(drawOcean);
+  }
+});
 window.onload = () => {
   resizeCanvas();
   if (animFrameId) cancelAnimationFrame(animFrameId);

@@ -4188,13 +4188,11 @@ function drawWorldStreet(ts) {
   const dt = lastWorldTs && ts ? Math.min(50, Math.max(0, ts - lastWorldTs)) : 16;
   if (ts) lastWorldTs = ts;
   const animTs = state.settings.reducedMotion ? 0 : (ts || 0);
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+  if (!canvasLogicalW || !canvasLogicalH) resizeCanvas();
+  const dpr = canvasDpr;
+  const w = canvasLogicalW;
+  const h = canvasLogicalH;
   if (w <= 0 || h <= 0) return;
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    resizeCanvas();
-  }
 
   const c = ctx2d;
   c.save();

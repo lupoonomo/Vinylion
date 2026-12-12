@@ -801,13 +801,25 @@ function updateAndDrawPassingBoat(c, w, h, waterlineY, dt, animTs, now) {
   c.restore();
 }
 
+let canvasLogicalW = 0;
+let canvasLogicalH = 0;
+let canvasDpr = 1;
+
+function getCanvasDpr() {
+  const raw = window.devicePixelRatio || 1;
+  return Math.min(raw, window.innerWidth < 640 ? 1.25 : 1.5);
+}
+
 function resizeCanvas() {
   const w = window.innerWidth;
   const h = window.innerHeight;
   if (w <= 0 || h <= 0) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = getCanvasDpr();
   const nextW = Math.max(1, Math.round(w * dpr));
   const nextH = Math.max(1, Math.round(h * dpr));
+  canvasLogicalW = w;
+  canvasLogicalH = h;
+  canvasDpr = dpr;
   if (canvas.width !== nextW || canvas.height !== nextH) {
     canvas.width = nextW;
     canvas.height = nextH;
@@ -1950,6 +1962,10 @@ function drawCreatureSilhouette(c, cr, ts, depthRatio) {
 let animFrameId = null;
 let lastOceanTs = 0;
 function drawOcean(ts) {
+  if (document.hidden) {
+    animFrameId = null;
+    return;
+  }
   if (typeof isWorldTheme === 'function' && isWorldTheme() && typeof drawWorldStreet === 'function') {
     if (ts) lastOceanTs = ts;
     drawWorldStreet(ts);
@@ -1959,15 +1975,13 @@ function drawOcean(ts) {
   const dt = lastOceanTs && ts ? Math.min(50, Math.max(0, ts - lastOceanTs)) : 16;
   if (ts) lastOceanTs = ts;
   initDiveCreatures();
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth;
-  const h = window.innerHeight;
+  if (!canvasLogicalW || !canvasLogicalH) resizeCanvas();
+  const dpr = canvasDpr;
+  const w = canvasLogicalW;
+  const h = canvasLogicalH;
   if (w <= 0 || h <= 0) {
     animFrameId = requestAnimationFrame(drawOcean);
     return;
-  }
-  if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
-    resizeCanvas();
   }
 
   const animTs = state.settings.reducedMotion ? 0 : (ts || 0);

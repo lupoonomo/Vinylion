@@ -197,9 +197,9 @@ function renderHomeDaily() {
   return `
     <div class="flex-1 min-h-0 w-full flex flex-col overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
     <!-- Open Scenic Window Spacer (keeps boat/street & landmarks clear of cards) -->
-    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
+    <div class="${world ? 'scenic-spacer-world' : 'scenic-spacer'} shrink-0 pointer-events-none"></div>
     <!-- Hero Card -->
-    <section class="relative max-w-2xl w-full min-w-0 mx-auto glass-panel xmas-frost vinyl-groove-bg rounded-3xl p-4 sm:p-5 overflow-hidden">
+    <section class="compact-720-card relative max-w-2xl min-[1920px]:max-w-3xl w-full min-w-0 mx-auto glass-panel xmas-frost vinyl-groove-bg rounded-3xl p-4 sm:p-5 overflow-hidden">
       <!-- Hanging Interactive Christmas Ornaments -->
       <div class="hidden sm:flex items-start gap-3 absolute top-0 right-5 z-10">
         <button type="button" aria-label="Jingle ruby ornament" class="xmas-ornament focus:outline-none cursor-pointer" style="animation-delay:0s">
@@ -303,8 +303,8 @@ function renderUnlimitedView() {
   state.targetDepthMeters = world ? 0 : 1800;
   return `
     <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-4">
-    <div class="${world ? 'h-[calc(41dvh-5.5rem)] sm:h-[calc(40dvh-3.75rem)] min-h-[152px]' : 'h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px]'} shrink-0 pointer-events-none"></div>
-    <div class="max-w-2xl w-full min-w-0 mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center mb-4 sm:mb-8">
+    <div class="${world ? 'scenic-spacer-world' : 'scenic-spacer'} shrink-0 pointer-events-none"></div>
+    <div class="compact-720-card max-w-2xl min-[1920px]:max-w-3xl w-full min-w-0 mx-auto glass-panel rounded-3xl p-5 sm:p-6 text-center mb-4 sm:mb-8">
       <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br ${world ? 'from-sky-500/30 to-amber-500/30 border border-amber-400/30' : 'from-sky-500/30 to-fuchsia-500/30 border border-sky-400/30'} flex items-center justify-center mb-4">
         ${getUiIcon('infinity', 'w-8 h-8')}
       </div>
@@ -372,7 +372,7 @@ function renderPacksView() {
               <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">${groupName} Modes</h2>
               <span class="text-xs text-slate-500 font-mono-num">(${items.length})</span>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 min-[1800px]:grid-cols-4 gap-4">
               ${items.map(pk => {
                 const count = getPackPrompts(pk).length;
                 return `
@@ -415,7 +415,7 @@ function renderArchiveView() {
           Next local reset in <span id="dailyResetCountdown">${formatResetCountdown(getMsUntilLocalMidnight())}</span>
         </span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
         ${archive.map((d, idx) => {
           const comp = completedMap[d.id];
           return `
@@ -457,13 +457,13 @@ function renderPlaying() {
   const opp = mpRoom?.opponent || null;
 
   return `
-    <div class="flex-1 min-h-0 max-w-xl w-full min-w-0 mx-auto flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overflow-x-hidden scroll-area">
+    <div class="flex-1 min-h-0 max-w-xl min-[1920px]:max-w-2xl w-full min-w-0 mx-auto flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overflow-x-hidden scroll-area">
       <div class="shrink-0 w-full">
         ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
       </div>
 
       <!-- Open Full-Screen Scenic Window Spacer (keeps character, plane & landmarks visible!) -->
-      <div class="${world ? 'h-[calc(44dvh-9.5rem)] sm:h-[calc(42dvh-8.25rem)] min-h-[116px] shrink-0' : 'flex-1 min-h-0'} pointer-events-none"></div>
+      <div class="${world ? 'scenic-spacer-play-world shrink-0' : 'flex-1 min-h-0'} pointer-events-none"></div>
 
       <!-- Stylized Floating Prompt & Answer Pop-Up -->
       <div id="promptCard" class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)]">
@@ -493,8 +493,8 @@ function renderPlaying() {
         </div>
 
         ${showTimer ? `
-          <div class="h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden mb-5">
-            <div id="timerBar" class="h-full rounded-full bg-gradient-to-r ${world ? 'from-sky-400 via-teal-400 to-amber-400' : 'from-sky-400 to-fuchsia-400'} transition-all duration-1000 linear" style="width:${(state.timeLeft / 25) * 100}%"></div>
+          <div id="timerBarWrap" class="h-1.5 w-full rounded-full bg-slate-800/90 overflow-hidden mb-5">
+            <div id="timerBar" class="h-full w-full origin-left rounded-full bg-gradient-to-r ${world ? 'from-sky-400 via-teal-400 to-amber-400' : 'from-sky-400 to-fuchsia-400'} transition-transform duration-1000 linear" style="transform:scaleX(${Math.max(0, Math.min(1, state.timeLeft / 25))})"></div>
           </div>
         ` : ''}
 
@@ -584,8 +584,31 @@ function renderPlaying() {
 }
 
 function renderCenterRarityBanner(last, tier) {
-  if (last.pts <= 0) return '';
   const world = isWorldTheme();
+  if (last.pts <= 0) {
+    const headline = last.timedOut && !last.userInput
+      ? "TIME'S UP!"
+      : last.userInput
+        ? 'MISSED!'
+        : 'SKIPPED!';
+    return `
+      <div class="relative flex flex-col items-center justify-center text-center ${world ? 'py-1 sm:py-2' : 'py-2 sm:py-4'} select-none pointer-events-none max-w-full">
+        <div class="rarity-pop flex flex-col items-center max-w-[92vw]">
+          <div class="font-mono-num text-[10px] sm:text-xs font-bold tracking-[0.22em] uppercase text-rose-200/90 drop-shadow mb-1">
+            ✕ ROUND FAILED ✕
+          </div>
+          <div class="font-display ${world ? 'text-2xl sm:text-4xl' : 'text-2xl sm:text-5xl'} font-extrabold uppercase tracking-tight bg-gradient-to-r from-rose-200 via-rose-400 to-amber-300 bg-clip-text text-transparent drop-shadow-[0_0_20px_rgba(244,63,94,0.65)] leading-tight px-2 break-words">
+            ${headline}
+          </div>
+          <div class="mt-2 inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1 rounded-full border backdrop-blur-sm font-mono-num text-[11px] sm:text-sm font-bold shadow-lg bg-rose-500/20 border-rose-400/50 text-rose-100">
+            <span>+0 PTS</span>
+            <span class="opacity-50">·</span>
+            <span>0M ${world ? 'DISTANCE' : 'DEPTH'}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
   const styles = {
     100: {
       anim: 'rarity-slam',
@@ -667,16 +690,19 @@ function renderCenterRarityBanner(last, tier) {
 function renderRoundReveal() {
   const world = isWorldTheme();
   const dive = state.activeDive;
-  const last = dive.results[dive.results.length - 1];
+  const mpFailed = dive.mode === 'multiplayer' ? state.mp.pendingFailedReveal : null;
+  const roundIdx = mpFailed ? mpFailed.roundIndex : dive.index;
+  const last = mpFailed ? mpFailed.result : dive.results[dive.results.length - 1];
   const tier = getActiveTiers()[last.pts];
   const totalPts = dive.results.reduce((s, r) => s + r.pts, 0);
-  const promptObj = dive.prompts[dive.index];
-  const gems = promptObj.answers.filter(a => a[1] === 100).map(a => a[0]);
+  const promptObj = dive.prompts[roundIdx];
+  const gems = promptObj ? promptObj.answers.filter(a => a[1] === 100).map(a => a[0]) : [];
+  const stepCount = mpFailed ? Math.min(dive.prompts.length, roundIdx + 1) : dive.results.length;
 
   return `
-    <div class="flex-1 min-h-0 max-w-xl w-full min-w-0 mx-auto flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overflow-x-hidden scroll-area">
+    <div class="flex-1 min-h-0 max-w-xl min-[1920px]:max-w-2xl w-full min-w-0 mx-auto flex flex-col justify-between gap-2 sm:gap-3 overflow-y-auto overflow-x-hidden scroll-area">
       <div class="shrink-0 w-full">
-        ${renderDepthGauge(totalPts, dive.index, dive.prompts.length)}
+        ${renderDepthGauge(totalPts, roundIdx, dive.prompts.length)}
       </div>
 
       <!-- Center-Screen Stylized Rarity Splash over the Live Scene! -->
@@ -685,7 +711,7 @@ function renderRoundReveal() {
       </div>
 
       <!-- Stylized Floating Result Pop-Up -->
-      <div class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] ${
+      <div id="revealCard" class="shrink-0 glass-panel rounded-2xl sm:rounded-3xl p-4 sm:p-5 text-center relative overflow-hidden border border-sky-400/35 shadow-[0_24px_70px_rgba(2,6,23,0.8)] ${
         last.pts === 0 ? 'fail-shake' : last.pts === 100 ? 'legendary-glow' : last.pts >= 60 ? 'success-glow' : ''
       }">
         <div class="text-xs uppercase tracking-wider text-slate-400 font-semibold mb-2 relative z-10">
@@ -727,7 +753,7 @@ function renderRoundReveal() {
           <button id="nextPromptBtn" type="button" class="btn-neon w-full sm:w-auto px-8 py-3.5 rounded-2xl font-display font-extrabold text-base text-white inline-flex items-center justify-center gap-2.5">
             <span>Continue</span>
             <span class="px-1.5 py-0.5 rounded-md bg-slate-950/30 border border-white/25 font-mono-num text-xs leading-none">↵</span>
-            <span class="font-mono-num text-sm opacity-90">${dive.results.length}/${dive.prompts.length}</span>
+            <span class="font-mono-num text-sm opacity-90">${stepCount}/${dive.prompts.length}</span>
           </button>
         </div>
       </div>
@@ -911,8 +937,8 @@ function renderMultiplayerView() {
   if (!room) {
     return `
       <div class="flex-1 min-h-0 w-full overflow-y-auto overflow-x-hidden scroll-area py-1 pb-6">
-      <div class="h-[calc(35dvh-3.75rem)] sm:h-[calc(35dvh-2rem)] min-h-[120px] sm:min-h-[150px] shrink-0 pointer-events-none"></div>
-      <div class="max-w-2xl w-full min-w-0 mx-auto space-y-4">
+      <div class="${world ? 'scenic-spacer-world' : 'scenic-spacer'} shrink-0 pointer-events-none"></div>
+      <div class="max-w-2xl min-[1920px]:max-w-3xl w-full min-w-0 mx-auto space-y-4">
         <section class="glass-panel rounded-3xl p-5 sm:p-6 border border-sky-400/30">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div>
@@ -1397,8 +1423,8 @@ function attachPlayingListeners() {
       if (window.innerWidth < 640) {
         setTimeout(() => {
           const card = document.getElementById('promptCard');
-          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'end' });
-        }, 260);
+          if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }, 180);
       }
     });
   }

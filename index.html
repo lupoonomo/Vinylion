@@ -23,7 +23,7 @@
   <!-- Main Shell -->
   <div class="relative z-10 h-[100dvh] w-full max-w-full flex flex-col overflow-hidden">
     <!-- Top Header -->
-    <header class="relative shrink-0 z-30 border-b border-slate-700/40 bg-slate-950/80 backdrop-blur-md safe-top">
+    <header class="relative shrink-0 z-30 border-b border-slate-700/40 bg-slate-950/85 backdrop-blur-sm safe-top">
       <div class="w-full px-3 sm:px-6 xl:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 xl:grid xl:grid-cols-[1fr_auto_1fr] xl:gap-4">
         <!-- Brand & Theme Switcher -->
         <div class="flex items-center gap-2 sm:gap-2.5 min-w-0 xl:justify-self-start">
@@ -65,27 +65,27 @@
 
         <!-- Primary Mode Tabs (Desktop) -->
         <nav class="hidden md:flex items-center gap-1 bg-slate-900/70 p-1 rounded-xl border border-slate-700/40 xl:justify-self-center shrink-0" aria-label="Game modes">
-          <button data-nav="daily" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Daily Dive</button>
-          <button data-nav="unlimited" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Unlimited</button>
-          <button data-nav="packs" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Packs</button>
-          <button data-nav="multiplayer" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">1v1</button>
-          <button data-nav="archive" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-all">Archive</button>
+          <button data-nav="daily" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors">Daily Dive</button>
+          <button data-nav="unlimited" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors">Unlimited</button>
+          <button data-nav="packs" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors">Packs</button>
+          <button data-nav="multiplayer" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors">1v1</button>
+          <button data-nav="archive" class="nav-tab px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors">Archive</button>
         </nav>
 
         <!-- Utility Buttons -->
         <div class="flex items-center gap-0.5 sm:gap-1.5 xl:justify-self-end">
-          <button id="soundToggleBtn" type="button" title="Toggle Sound" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Toggle Sound">
-            <svg id="soundOnIcon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
-            <svg id="soundOffIcon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>
+          <button id="soundToggleBtn" type="button" title="Toggle Sound" class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Toggle Sound">
+            <svg id="soundOnIcon" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+            <svg id="soundOffIcon" class="w-4 h-4 sm:w-5 sm:h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/></svg>
           </button>
-          <button id="statsBtn" type="button" title="Your Stats" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Your Stats">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6"/></svg>
+          <button id="statsBtn" type="button" title="Your Stats" class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Your Stats">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 20V10M12 20V4M6 20v-6"/></svg>
           </button>
-          <button id="howToBtn" type="button" title="How to Play" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="How to Play">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          <button id="howToBtn" type="button" title="How to Play" class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="How to Play">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
           </button>
-          <button id="settingsBtn" type="button" title="Settings" class="w-9 h-9 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Settings">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <button id="settingsBtn" type="button" title="Settings" class="w-8 h-8 sm:w-10 sm:h-10 shrink-0 flex items-center justify-center rounded-xl text-slate-300 hover:text-white hover:bg-slate-800/70 transition-colors" aria-label="Settings">
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
           </button>
           <button id="signInBtn" type="button" title="Sign in with Google to save progress" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 ml-1 rounded-xl bg-white/95 hover:bg-white text-slate-900 text-xs font-extrabold shadow-sm shadow-sky-500/20 transition-all active:scale-95 shrink-0">
             <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
@@ -105,12 +105,12 @@
       </div>
 
       <!-- Mobile Nav Tabs -->
-      <div id="mobileNavBar" class="md:hidden border-t border-slate-800/70 px-2.5 py-1.5 flex items-center justify-around gap-1 bg-slate-950/75">
-        <button data-nav="daily" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Daily</button>
-        <button data-nav="unlimited" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Unlimited</button>
-        <button data-nav="packs" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Packs</button>
-        <button data-nav="multiplayer" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">1v1</button>
-        <button data-nav="archive" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-all">Archive</button>
+      <div id="mobileNavBar" class="md:hidden border-t border-slate-800/70 px-2 py-1 flex items-center justify-around gap-1 bg-slate-950/80">
+        <button data-nav="daily" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-colors">Daily</button>
+        <button data-nav="unlimited" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-colors">Unlimited</button>
+        <button data-nav="packs" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-colors">Packs</button>
+        <button data-nav="multiplayer" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-colors">1v1</button>
+        <button data-nav="archive" class="nav-tab flex-1 py-2 rounded-xl text-xs font-bold text-center transition-colors">Archive</button>
       </div>
 
       <!-- Festive Fairy-Light Garland -->
@@ -137,19 +137,19 @@
     </header>
 
     <!-- Main Content -->
-    <main class="flex-1 min-h-0 max-w-5xl w-full mx-auto px-3 sm:px-6 py-2 sm:py-3 flex flex-col overflow-hidden">
+    <main class="flex-1 min-h-0 max-w-5xl 2xl:max-w-6xl min-[1920px]:max-w-7xl w-full mx-auto px-3 sm:px-6 xl:px-8 py-2 sm:py-3 flex flex-col overflow-hidden">
       <div id="appRoot" class="flex-1 min-h-0 w-full flex flex-col overflow-hidden"></div>
     </main>
 
     <!-- Compact Footer -->
-    <footer id="footerNote" class="shrink-0 relative z-10 border-t border-slate-800/70 bg-slate-950/80 backdrop-blur-md py-2 px-4 text-center text-[11px] sm:text-xs text-slate-400 safe-bottom">
+    <footer id="footerNote" class="shrink-0 relative z-10 border-t border-slate-800/70 bg-slate-950/85 backdrop-blur-sm py-2 px-4 text-center text-[11px] sm:text-xs text-slate-400 safe-bottom">
       VINYLION · 7 music prompts, 25 seconds each. The rarer your pick, the deeper you dive.
     </footer>
   </div>
 
   <!-- Modal Overlay -->
-  <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-sm">
-    <div id="modalBox" class="glass-panel rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden relative safe-bottom">
+  <div id="modalOverlay" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-950/80 backdrop-blur-[3px]">
+    <div id="modalBox" class="glass-panel modal-pop rounded-t-3xl sm:rounded-2xl max-w-lg w-full max-h-[88dvh] flex flex-col overflow-hidden relative safe-bottom">
       <div id="modalContent" class="flex-1 min-h-0 overflow-y-auto p-5 sm:p-6 pb-7 sm:pb-6"></div>
       <button id="modalCloseBtn" type="button" class="absolute top-3.5 right-3.5 z-20 w-[38px] h-[38px] flex items-center justify-center rounded-xl text-slate-400 hover:text-white hover:bg-slate-800/85 active:scale-95 transition-all cursor-pointer" aria-label="Close modal">
         <svg class="w-5 h-5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
