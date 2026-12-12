@@ -1146,26 +1146,38 @@ body.theme-world .vol-track.is-dragging .vol-knob {
     inset 0 2px 12px rgba(186, 230, 253, 0.08);
 }
 
-/* Adaptive Viewport Scaling (720p short screens -> 1440p+ large monitors) */
+/* Adaptive Viewport Scaling (clear the 35dvh boat/character & 37-39dvh street horizon across all viewports) */
 .scenic-spacer {
-  height: clamp(88px, 27dvh, 240px);
+  height: max(84px, calc(35dvh - 72px - env(safe-area-inset-top, 0px)));
 }
 
 .scenic-spacer-world {
-  height: clamp(104px, 30dvh, 260px);
+  height: max(96px, calc(39dvh - 66px - env(safe-area-inset-top, 0px)));
 }
 
 .scenic-spacer-play-world {
   height: clamp(96px, 32dvh, 280px);
 }
 
-@media (max-height: 760px) and (min-width: 640px) {
+@media (min-width: 640px) {
   .scenic-spacer {
-    height: clamp(44px, 14dvh, 100px);
+    height: max(96px, calc(35dvh - 84px - env(safe-area-inset-top, 0px)));
   }
   .scenic-spacer-world {
-    height: clamp(56px, 17dvh, 120px);
+    height: max(108px, calc(37dvh - 78px - env(safe-area-inset-top, 0px)));
   }
+}
+
+@media (min-width: 768px) {
+  .scenic-spacer {
+    height: max(120px, calc(35dvh - 43px - env(safe-area-inset-top, 0px)));
+  }
+  .scenic-spacer-world {
+    height: max(130px, calc(37dvh - 37px - env(safe-area-inset-top, 0px)));
+  }
+}
+
+@media (max-height: 760px) and (min-width: 640px) {
   .scenic-spacer-play-world {
     height: clamp(52px, 18dvh, 120px);
   }
@@ -1185,12 +1197,6 @@ body.theme-world .vol-track.is-dragging .vol-knob {
 }
 
 @media (min-width: 1920px) and (min-height: 1050px) {
-  .scenic-spacer {
-    height: clamp(180px, 26dvh, 310px);
-  }
-  .scenic-spacer-world {
-    height: clamp(200px, 28dvh, 330px);
-  }
   .scenic-spacer-play-world {
     height: clamp(190px, 30dvh, 340px);
   }
