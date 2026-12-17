@@ -1129,7 +1129,7 @@ async function submitMultiplayerRoundResult(roundIndex, roundResult, prevMeters 
       data = await mpApi('/api/mp/submit', payload);
     }
     state.mp.submittingRound = null;
-  state.mp.pendingFailedReveal = null;
+    state.mp.pendingFailedReveal = null;
     if (data.room) {
       if (state.activeDive && Array.isArray(data.room.you?.results)) {
         state.activeDive.results = data.room.you.results.slice();
@@ -1139,7 +1139,7 @@ async function submitMultiplayerRoundResult(roundIndex, roundResult, prevMeters 
     }
   } catch (err) {
     state.mp.submittingRound = null;
-  state.mp.pendingFailedReveal = null;
+    state.mp.pendingFailedReveal = null;
     if (state.activeDive && state.activeDive.mode === 'multiplayer' && state.activeDive.results.length > roundIndex) {
       state.activeDive.results.pop();
       state.targetDepthMeters = prevMeters;
